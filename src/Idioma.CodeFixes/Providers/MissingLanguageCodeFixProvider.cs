@@ -29,7 +29,10 @@ public sealed partial class MissingLanguageCodeFixProvider : CodeFixProvider
     ];
 
     // Its own, because the batch fixer merges changes to documents and this fix adds documents.
-    public override FixAllProvider GetFixAllProvider() => AddSetsFixAllProvider.Instance;
+    public override FixAllProvider GetFixAllProvider()
+    {
+        return AddSetsFixAllProvider.Instance;
+    }
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
@@ -56,7 +59,10 @@ public sealed partial class MissingLanguageCodeFixProvider : CodeFixProvider
     /// <summary>
     /// The solution with each set in a file of its own, skipping a set whose file is taken.
     /// </summary>
-    private static async Task<Solution> AddAsync(Solution solution, IReadOnlyList<NewSet> sets, CancellationToken cancellationToken)
+    private static async Task<Solution> AddAsync(
+        Solution solution,
+        IReadOnlyList<NewSet> sets,
+        CancellationToken cancellationToken)
     {
         var importsPackage = new Dictionary<ProjectId, bool>();
         var compilations = new Dictionary<ProjectId, Compilation?>();
@@ -103,7 +109,11 @@ public sealed partial class MissingLanguageCodeFixProvider : CodeFixProvider
     /// <summary>
     /// The new set's file: its usings, its namespace, and the set without texts.
     /// </summary>
-    private static string Write(string @namespace, string declaration, ImmutableSortedSet<string> usings, string newLine)
+    private static string Write(
+        string @namespace,
+        string declaration,
+        ImmutableSortedSet<string> usings,
+        string newLine)
     {
         var text = new StringBuilder();
 
@@ -128,7 +138,10 @@ public sealed partial class MissingLanguageCodeFixProvider : CodeFixProvider
     /// </summary>
     private static string Escape(string @namespace)
     {
-        var escaped = String.Join(".", @namespace.Split('.').Select(static part => SyntaxFacts.GetKeywordKind(part) is SyntaxKind.None ? part : $"@{part}"));
+        var escaped = String.Join(".", @namespace.Split('.').Select(static part => SyntaxFacts.GetKeywordKind(part) is SyntaxKind.None
+            ? part
+            : $"@{part}"));
+
         return escaped;
     }
 
@@ -159,7 +172,10 @@ public sealed partial class MissingLanguageCodeFixProvider : CodeFixProvider
     {
         public static AddSetsFixAllProvider Instance { get; } = new();
 
-        public override IEnumerable<FixAllScope> GetSupportedFixAllScopes() => [FixAllScope.Document, FixAllScope.Project, FixAllScope.Solution];
+        public override IEnumerable<FixAllScope> GetSupportedFixAllScopes()
+        {
+            return [FixAllScope.Document, FixAllScope.Project, FixAllScope.Solution];
+        }
 
         public override async Task<CodeAction?> GetFixAsync(FixAllContext fixAllContext)
         {

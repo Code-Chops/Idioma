@@ -9,14 +9,22 @@ public sealed partial class MissingLanguageCodeFixProvider
     /// A set to add, whose file goes next to <c>Document</c>. <c>Declaration</c> has no body, and names each type as the
     /// diagnostic does, which <see cref="NameTypes"/> shortens once the fix is chosen.
     /// </summary>
-    private sealed record NewSet(Document Document, string Name, string Namespace, string Declaration, string FileName, string? FilePath)
+    private sealed record NewSet(
+        Document Document,
+        string Name,
+        string Namespace,
+        string Declaration,
+        string FileName,
+        string? FilePath)
     {
         /// <summary>
         /// The declaration with each type named as the new file reaches it, with the usings that takes
         /// (<see cref="NameTypesAsFileCan"/>).
         /// </summary>
         // Not when the light bulb asks, because each name tried compiles the project with the new file once more.
-        public (string Declaration, ImmutableSortedSet<string> Usings) NameTypes(Compilation compilation, CancellationToken cancellationToken)
+        public (string Declaration, ImmutableSortedSet<string> Usings) NameTypes(
+            Compilation compilation,
+            CancellationToken cancellationToken)
         {
             var named = NameTypesAsFileCan(this.Declaration, this.Namespace, compilation, cancellationToken);
             return named;
@@ -25,7 +33,11 @@ public sealed partial class MissingLanguageCodeFixProvider
         /// <summary>
         /// The set a diagnostic asks for, or <see langword="null"/> when it names none or the name is taken.
         /// </summary>
-        public static async Task<NewSet?> ReadAsync(Document document, Compilation compilation, Diagnostic diagnostic, CancellationToken cancellationToken)
+        public static async Task<NewSet?> ReadAsync(
+            Document document,
+            Compilation compilation,
+            Diagnostic diagnostic,
+            CancellationToken cancellationToken)
         {
             if (!diagnostic.Properties.TryGetValue(LocalizationSetsPart.SuggestedNameProperty, out var name) || name is null
                 || !diagnostic.Properties.TryGetValue(LocalizationSetsPart.SuggestedDeclarationProperty, out var declaration) || declaration is null)
@@ -57,7 +69,10 @@ public sealed partial class MissingLanguageCodeFixProvider
         /// <c>Shop.IShopLocalization</c> means <c>Contoso.Shop.IShopLocalization</c> inside <c>namespace Contoso.Shop</c>.
         /// A type the compilation lacks, such as a generated contract, stays as written.
         /// </remarks>
-        private static (string Declaration, ImmutableSortedSet<string> Usings) NameTypesAsFileCan(string declaration, string @namespace, Compilation compilation,
+        private static (string Declaration, ImmutableSortedSet<string> Usings) NameTypesAsFileCan(
+            string declaration,
+            string @namespace,
+            Compilation compilation,
             CancellationToken cancellationToken)
         {
             var usings = ImmutableSortedSet.Create<string>(StringComparer.Ordinal);
@@ -134,7 +149,12 @@ public sealed partial class MissingLanguageCodeFixProvider
         /// Whether a base type of the new file, or its type argument, binds to <paramref name="type"/>. Only the argument
         /// is checked, because the package's using is added later, so <c>ILocalizationSet&lt;TEnum&gt;</c> doesn't bind yet.
         /// </summary>
-        private static bool Binds(string file, int index, INamedTypeSymbol type, Compilation compilation, CancellationToken cancellationToken)
+        private static bool Binds(
+            string file,
+            int index,
+            INamedTypeSymbol type,
+            Compilation compilation,
+            CancellationToken cancellationToken)
         {
             var tree = CSharpSyntaxTree.ParseText(file, compilation.SyntaxTrees.FirstOrDefault()?.Options as CSharpParseOptions, cancellationToken: cancellationToken);
             var model = compilation.AddSyntaxTrees(tree).GetSemanticModel(tree);

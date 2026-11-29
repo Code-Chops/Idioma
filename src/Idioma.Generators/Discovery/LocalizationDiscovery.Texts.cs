@@ -150,7 +150,10 @@ internal static partial class LocalizationDiscovery
     /// method writes (<see cref="MethodWording"/>). A text has none when it isn't a constant, has no syntax here, or is
     /// implemented twice.
     /// </summary>
-    private static ImmutableArray<TextWording> GetWordings(INamedTypeSymbol type, WordingReader reader, CancellationToken cancellationToken)
+    private static ImmutableArray<TextWording> GetWordings(
+        INamedTypeSymbol type,
+        WordingReader reader,
+        CancellationToken cancellationToken)
     {
         var wordings = ImmutableArray.CreateBuilder<TextWording>();
 
@@ -230,8 +233,13 @@ internal static partial class LocalizationDiscovery
     /// A set of an enum gets a text for each enum member it declares none for, after the others, so the contract asks
     /// every set for it (<c>CS0535</c>).
     /// </remarks>
-    private static ImmutableArray<LocalizationMember> GetTextMembers(INamedTypeSymbol type, ImmutableArray<LocalizedEnum> enums, WordingReader reader,
-        CancellationToken cancellationToken, out ImmutableArray<UnsupportedText> unsupported, out RepeatedUsings usings)
+    private static ImmutableArray<LocalizationMember> GetTextMembers(
+        INamedTypeSymbol type,
+        ImmutableArray<LocalizedEnum> enums,
+        WordingReader reader,
+        CancellationToken cancellationToken,
+        out ImmutableArray<UnsupportedText> unsupported,
+        out RepeatedUsings usings)
     {
         // Each member of an enum by its name, with the enum it's of.
         var enumMembers = new Dictionary<string, string>(StringComparer.Ordinal);

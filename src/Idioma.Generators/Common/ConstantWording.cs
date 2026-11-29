@@ -8,7 +8,10 @@ internal static class ConstantWording
     /// <summary>
     /// The property's wording when it's a constant, else <see langword="null"/>.
     /// </summary>
-    public static string? Read(PropertyDeclarationSyntax declaration, SemanticModel semanticModel, CancellationToken cancellationToken)
+    public static string? Read(
+        PropertyDeclarationSyntax declaration,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
     {
         if (FindExpression(declaration) is not { } expression)
             return null;

@@ -30,7 +30,10 @@ public sealed class SetOfEnumCodeFixProvider : CodeFixProvider
 
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = [SetOfEnumAnalyzer.SetOfEnumDiagnosticId];
 
-    public override FixAllProvider GetFixAllProvider() => FixAll;
+    public override FixAllProvider GetFixAllProvider()
+    {
+        return FixAll;
+    }
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
@@ -57,17 +60,14 @@ public sealed class SetOfEnumCodeFixProvider : CodeFixProvider
         }
     }
 
-    private sealed record Fixing(Dictionary<TypeDeclarationSyntax, TypeDeclarationSyntax> Changes, string Title);
-
-    /// <summary>
-    /// The types that take the place of one base list entry. None removes it.
-    /// </summary>
-    private readonly record struct Operation(int Index, SimpleBaseTypeSyntax[] Replacement);
-
     /// <summary>
     /// What the fix of a diagnostic changes, or <see langword="null"/> when there's nothing to change.
     /// </summary>
-    private static Fixing? Find(SyntaxNode root, SemanticModel semanticModel, Diagnostic diagnostic, CancellationToken cancellationToken)
+    private static Fixing? Find(
+        SyntaxNode root,
+        SemanticModel semanticModel,
+        Diagnostic diagnostic,
+        CancellationToken cancellationToken)
     {
         if (root.FindToken(diagnostic.Location.SourceSpan.Start).Parent?.FirstAncestorOrSelf<TypeDeclarationSyntax>() is not { } declaration
             || semanticModel.GetDeclaredSymbol(declaration, cancellationToken) is not { } set
@@ -155,13 +155,17 @@ public sealed class SetOfEnumCodeFixProvider : CodeFixProvider
             _ => $"Replace {Join(removed)} with {Join(added)}",
         };
 
-        return new Fixing(changes, title);
+        var result = new Fixing(changes, title);
+        return result;
     }
 
     /// <summary>
     /// A part with its base list changed from the last entry to the first, so each earlier index holds.
     /// </summary>
-    private static TypeDeclarationSyntax Apply(TypeDeclarationSyntax part, IEnumerable<Operation> operations, bool insert = false)
+    private static TypeDeclarationSyntax Apply(
+        TypeDeclarationSyntax part,
+        IEnumerable<Operation> operations,
+        bool insert = false)
     {
         var result = part;
 
@@ -209,13 +213,17 @@ public sealed class SetOfEnumCodeFixProvider : CodeFixProvider
         if (index is 0)
             remaining = remaining.Replace(remaining[0], remaining[0].WithLeadingTrivia(removed.GetLeadingTrivia()));
 
-        return part.WithBaseList(baseList.WithTypes(remaining));
+        var result = part.WithBaseList(baseList.WithTypes(remaining));
+        return result;
     }
 
     /// <summary>
     /// The index of the first contract of an enum in a part's base list, or -1.
     /// </summary>
-    private static int IndexOfContract(TypeDeclarationSyntax part, SemanticModel semanticModel, CancellationToken cancellationToken)
+    private static int IndexOfContract(
+        TypeDeclarationSyntax part,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
     {
         var types = part.BaseList!.Types;
 
@@ -250,7 +258,11 @@ public sealed class SetOfEnumCodeFixProvider : CodeFixProvider
     /// <summary>
     /// <c>ILocalizationSet&lt;TEnum&gt;</c>, naming the enum by its name alone where that binds, else by its full name.
     /// </summary>
-    private static SimpleBaseTypeSyntax SetOfEnum(string setInterface, INamedTypeSymbol @enum, SemanticModel semanticModel, int position)
+    private static SimpleBaseTypeSyntax SetOfEnum(
+        string setInterface,
+        INamedTypeSymbol @enum,
+        SemanticModel semanticModel,
+        int position)
     {
         var enumName = CodeFixSupport.NameAt(semanticModel, position, @enum);
 
@@ -264,7 +276,10 @@ public sealed class SetOfEnumCodeFixProvider : CodeFixProvider
     private static string NameSetInterface(SemanticModel semanticModel, int position)
     {
         var bindsToSetInterface = CodeFixSupport.BindsAt(semanticModel, position, PackageNames.LocalizationSetName, PackageNames.IsLocalizationSet);
-        return bindsToSetInterface ? PackageNames.LocalizationSetName : PackageNames.LocalizationSet;
+
+        return bindsToSetInterface
+            ? PackageNames.LocalizationSetName
+            : PackageNames.LocalizationSet;
     }
 
     private static string Join(IEnumerable<string> types)
@@ -272,4 +287,11 @@ public sealed class SetOfEnumCodeFixProvider : CodeFixProvider
         var joined = String.Join(", ", types.Select(static type => $"'{type}'"));
         return joined;
     }
+
+    private sealed record Fixing(Dictionary<TypeDeclarationSyntax, TypeDeclarationSyntax> Changes, string Title);
+
+    /// <summary>
+    /// The types that take the place of one base list entry. None removes it.
+    /// </summary>
+    private readonly record struct Operation(int Index, SimpleBaseTypeSyntax[] Replacement);
 }

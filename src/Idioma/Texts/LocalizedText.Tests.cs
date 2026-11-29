@@ -601,14 +601,6 @@ namespace CodeChops.Idioma.Tests
         }
 
         [Test]
-        public void RegisterMemberTexts_WithNull_ShouldThrowArgumentNullException()
-        {
-            // Arrange & Act & Assert
-            Should.Throw<ArgumentNullException>(() => GeneratedCode.RegisterMemberTexts(null!, static (_, _) => null)).ParamName.ShouldBe("languages");
-            Should.Throw<ArgumentNullException>(() => GeneratedCode.RegisterMemberTexts(["en"], null!)).ParamName.ShouldBe("find");
-        }
-
-        [Test]
         public void LocalizedText_ShouldBeStatic()
         {
             // Arrange & Act

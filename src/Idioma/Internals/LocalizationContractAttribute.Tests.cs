@@ -56,11 +56,4 @@ public sealed class LocalizationContractAttributeTests
         // Assert
         attribute.Enums.ShouldBeEmpty();
     }
-
-    [Test]
-    public void Constructor_WithNull_ShouldThrow()
-    {
-        // Act & Assert
-        Should.Throw<ArgumentNullException>(() => new LocalizationContractAttribute(null!));
-    }
 }

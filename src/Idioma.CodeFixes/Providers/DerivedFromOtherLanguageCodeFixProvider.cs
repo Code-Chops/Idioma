@@ -22,7 +22,10 @@ public sealed class DerivedFromOtherLanguageCodeFixProvider : CodeFixProvider
 {
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = [LocalizationSetsPart.DerivedFromOtherLanguageDiagnosticId];
 
-    public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
+    public override FixAllProvider GetFixAllProvider()
+    {
+        return WellKnownFixAllProviders.BatchFixer;
+    }
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
@@ -59,7 +62,7 @@ public sealed class DerivedFromOtherLanguageCodeFixProvider : CodeFixProvider
 
         // A set of an enum lists ILocalizationSet<TEnum> for each enum its base set lists (LOC206).
         var setsOfEnums = baseSet.AllInterfaces.Where(PackageNames.IsLocalizationSetOfEnum).ToImmutableArray();
-        ImmutableArray<INamedTypeSymbol> setInterfaces = setsOfEnums.IsEmpty ? [localizationSet] : setsOfEnums;
+        var setInterfaces = setsOfEnums.IsEmpty ? [localizationSet] : setsOfEnums;
 
         context.RegisterCodeFix(
             CodeAction.Create(
@@ -72,7 +75,11 @@ public sealed class DerivedFromOtherLanguageCodeFixProvider : CodeFixProvider
     /// <summary>
     /// The nearest ancestor of the base set that serves the set's language, or <see langword="null"/>.
     /// </summary>
-    private static INamedTypeSymbol? FindSetOfOwnLanguage(INamedTypeSymbol type, INamedTypeSymbol baseSet, Compilation compilation, CancellationToken cancellationToken)
+    private static INamedTypeSymbol? FindSetOfOwnLanguage(
+        INamedTypeSymbol type,
+        INamedTypeSymbol baseSet,
+        Compilation compilation,
+        CancellationToken cancellationToken)
     {
         if (LocalizationDiscovery.ReadLanguage(type, compilation, cancellationToken) is not { } language)
             return null;
@@ -90,8 +97,13 @@ public sealed class DerivedFromOtherLanguageCodeFixProvider : CodeFixProvider
         return null;
     }
 
-    private static async Task<Solution> DeriveAsync(Solution solution, INamedTypeSymbol type, INamedTypeSymbol baseSet, INamedTypeSymbol setOfOwnLanguage,
-        Compilation compilation, CancellationToken cancellationToken)
+    private static async Task<Solution> DeriveAsync(
+        Solution solution,
+        INamedTypeSymbol type,
+        INamedTypeSymbol baseSet,
+        INamedTypeSymbol setOfOwnLanguage,
+        Compilation compilation,
+        CancellationToken cancellationToken)
     {
         foreach (var part in await CodeFixSupport.GetPartsAsync(type, cancellationToken).ConfigureAwait(false))
         {
@@ -112,8 +124,13 @@ public sealed class DerivedFromOtherLanguageCodeFixProvider : CodeFixProvider
     /// <summary>
     /// Lists the interfaces the class lacks in place of the base set, and detaches its members from that set.
     /// </summary>
-    private static async Task<Solution> ImplementAsync(Solution solution, INamedTypeSymbol type, INamedTypeSymbol baseSet, ImmutableArray<INamedTypeSymbol> interfaces,
-        Compilation compilation, CancellationToken cancellationToken)
+    private static async Task<Solution> ImplementAsync(
+        Solution solution,
+        INamedTypeSymbol type,
+        INamedTypeSymbol baseSet,
+        ImmutableArray<INamedTypeSymbol> interfaces,
+        Compilation compilation,
+        CancellationToken cancellationToken)
     {
         var added = interfaces.Where(@interface => !type.Interfaces.Contains(@interface, SymbolEqualityComparer.Default)).ToImmutableArray();
         var replacements = new Dictionary<TypeDeclarationSyntax, TypeDeclarationSyntax>();
@@ -137,13 +154,23 @@ public sealed class DerivedFromOtherLanguageCodeFixProvider : CodeFixProvider
                 replacements.Add(part, changed);
         }
 
-        return await CodeFixSupport.ReplaceNodesAsync(solution, replacements.Keys, original => replacements[original], cancellationToken).ConfigureAwait(false);
+        solution = await CodeFixSupport.ReplaceNodesAsync(
+            solution: solution,
+            nodes: replacements.Keys,
+            replace: original => replacements[original],
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        return solution;
     }
 
     /// <summary>
     /// Whether a part lists the base set, which stands first in its base list.
     /// </summary>
-    private static bool ListsBaseSet(TypeDeclarationSyntax part, SemanticModel partModel, INamedTypeSymbol baseSet, CancellationToken cancellationToken)
+    private static bool ListsBaseSet(
+        TypeDeclarationSyntax part,
+        SemanticModel partModel,
+        INamedTypeSymbol baseSet,
+        CancellationToken cancellationToken)
     {
         var listsBaseSet = part.BaseList is { Types.Count: > 0 } baseList
                            && SymbolEqualityComparer.Default.Equals(partModel.GetTypeInfo(baseList.Types[0].Type, cancellationToken).Type, baseSet);
@@ -170,13 +197,9 @@ public sealed class DerivedFromOtherLanguageCodeFixProvider : CodeFixProvider
             BaseTypeSyntax entry = SyntaxFactory.SimpleBaseType(SyntaxFactory.ParseTypeName(names[i]));
 
             if (i is 0)
-            {
                 entry = entry.WithLeadingTrivia(first.GetLeadingTrivia());
-            }
             else
-            {
                 items.Add(comma);
-            }
 
             if (i == names.Length - 1)
                 entry = entry.WithTrailingTrivia(first.GetTrailingTrivia());
@@ -191,11 +214,16 @@ public sealed class DerivedFromOtherLanguageCodeFixProvider : CodeFixProvider
     }
 
     /// <summary>
-    /// Turns <c>override</c> of a base set's member into <c>virtual</c>, so derived classes can still override it, or
-    /// drops it where sealed. Drops <c>new</c> where it hid one. Overrides of <see cref="object"/>'s members stay.
+    /// Turns <see langword="override"/> of a base set's member into <see langword="virtual"/>, so derived classes
+    /// can still override it, or drops it where sealed. Drops <see langword="new"/> where it hid one.
+    /// Overrides of <see cref="object"/>'s members stay.
     /// </summary>
-    private static MemberDeclarationSyntax Detach(MemberDeclarationSyntax original, MemberDeclarationSyntax rewritten, INamedTypeSymbol baseSet,
-        SemanticModel partModel, CancellationToken cancellationToken)
+    private static MemberDeclarationSyntax Detach(
+        MemberDeclarationSyntax original,
+        MemberDeclarationSyntax rewritten,
+        INamedTypeSymbol baseSet,
+        SemanticModel partModel,
+        CancellationToken cancellationToken)
     {
         var symbol = partModel.GetDeclaredSymbol(original, cancellationToken);
 

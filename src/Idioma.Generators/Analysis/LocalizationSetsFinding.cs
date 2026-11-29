@@ -19,6 +19,4 @@ internal readonly record struct LocalizationSetsFinding(
 /// namespace is empty for the global one, and <see langword="null"/> for a set of a library's contract, which gets the
 /// app's namespace.
 /// </summary>
-internal readonly record struct NewLocalizationSet(
-    string? Namespace,
-    string Declaration);
+internal readonly record struct NewLocalizationSet(string? Namespace, string Declaration);

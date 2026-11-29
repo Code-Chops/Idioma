@@ -92,7 +92,7 @@ internal static class PackageNames
 
     private static bool IsLocalizationSet(INamedTypeSymbol type, int arity)
     {
-        return type is
+        var isLocalizationSet = type is
         {
             Name: "ILocalizationSet",
             ContainingType: null,
@@ -102,6 +102,8 @@ internal static class PackageNames
                 ContainingNamespace: { Name: "CodeChops", ContainingNamespace.IsGlobalNamespace: true },
             },
         } && type.Arity == arity;
+
+        return isLocalizationSet;
     }
 
     /// <summary>
@@ -160,7 +162,7 @@ internal static class PackageNames
 
     private static bool IsLocalizationContractAttribute(INamedTypeSymbol type)
     {
-        return type is
+        var isLocalizationContractAttribute = type is
         {
             Name: "LocalizationContractAttribute",
             Arity: 0,
@@ -175,5 +177,7 @@ internal static class PackageNames
                 },
             },
         };
+
+        return isLocalizationContractAttribute;
     }
 }

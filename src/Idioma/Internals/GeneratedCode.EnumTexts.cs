@@ -67,7 +67,7 @@ public static partial class GeneratedCode
         where TEnum : struct, Enum
         where TContract : class
     {
-        ArgumentNullException.ThrowIfNull(getText);
+        Debug.Assert(getText is not null);
 
         EnumTexts<TEnum>.Add(typeof(TContract).Assembly, getText);
     }
@@ -134,7 +134,10 @@ public static partial class GeneratedCode
         /// <summary>
         /// The registration that wins, with the registrations and the app it was chosen from.
         /// </summary>
-        public sealed class ChosenTexts(ImmutableArray<Registration> registered, Assembly? application, Func<TEnum, string?>? getText)
+        public sealed class ChosenTexts(
+            ImmutableArray<Registration> registered,
+            Assembly? application,
+            Func<TEnum, string?>? getText)
         {
             public Func<TEnum, string?>? GetText { get; } = getText;
 

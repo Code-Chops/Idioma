@@ -221,7 +221,10 @@ internal sealed partial record LocalizationSetsAnalysis
     /// <summary>
     /// Whether a set lists a contract of that name that binds to nothing and that no set generates.
     /// </summary>
-    private static bool ListsMissingContract(DiscoveredLocalization set, string contract, GeneratedContracts generatedContracts)
+    private static bool ListsMissingContract(
+        DiscoveredLocalization set,
+        string contract,
+        GeneratedContracts generatedContracts)
     {
         var listsMissingContract = set.UnresolvedBaseTypes.Any(baseType => String.Equals(baseType.Name, contract, StringComparison.Ordinal)
                                                                            && LocalizationDiscovery.FindGeneratedContract(baseType, generatedContracts) is null);

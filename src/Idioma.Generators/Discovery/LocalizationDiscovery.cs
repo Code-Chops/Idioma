@@ -80,7 +80,9 @@ internal static partial class LocalizationDiscovery
     /// <summary>
     /// What discovery found in every class, as one part of the generator reads it.
     /// </summary>
-    private static IncrementalValueProvider<Discovery> Collect(IncrementalValuesProvider<DiscoveryResult> results, string trackingName)
+    private static IncrementalValueProvider<Discovery> Collect(
+        IncrementalValuesProvider<DiscoveryResult> results,
+        string trackingName)
     {
         var valueProvider = results
             .Collect()
@@ -148,8 +150,10 @@ internal static partial class LocalizationDiscovery
     /// The contracts the current compilation generates, for both parts of the generator. It reads the registrar's share
     /// (<see cref="DiscoveredTexts.OfRegistrar"/>), so it doesn't run again when a wording changes.
     /// </summary>
-    public static IncrementalValueProvider<GeneratedContracts> ReadGeneratedContracts(IncrementalValueProvider<Discovery> registrarDiscovery,
-        IncrementalValueProvider<DeclaredLanguages?> languages, IncrementalValueProvider<EquatableArray<ContractBinding>> bindings)
+    public static IncrementalValueProvider<GeneratedContracts> ReadGeneratedContracts(
+        IncrementalValueProvider<Discovery> registrarDiscovery,
+        IncrementalValueProvider<DeclaredLanguages?> languages,
+        IncrementalValueProvider<EquatableArray<ContractBinding>> bindings)
     {
         var contracts = registrarDiscovery
             .Combine(languages)
@@ -168,7 +172,9 @@ internal static partial class LocalizationDiscovery
     /// <summary>
     /// The contracts the current compilation generates, from its sets and languages.
     /// </summary>
-    public static GeneratedContracts GetGeneratedContracts(IEnumerable<DiscoveredLocalization> sets, DeclaredLanguages? languages,
+    public static GeneratedContracts GetGeneratedContracts(
+        IEnumerable<DiscoveredLocalization> sets,
+        DeclaredLanguages? languages,
         EquatableArray<ContractBinding> bindings)
     {
         if (languages is not { } declared)
@@ -187,7 +193,9 @@ internal static partial class LocalizationDiscovery
     /// <summary>
     /// The sets that have the shape of a default-language set, from which the contracts come.
     /// </summary>
-    private static DiscoveredLocalization[] GetContractStarts(IEnumerable<DiscoveredLocalization> sets, DeclaredLanguages declared)
+    private static DiscoveredLocalization[] GetContractStarts(
+        IEnumerable<DiscoveredLocalization> sets,
+        DeclaredLanguages declared)
     {
         // No contract comes from an excluded set. A set generated code can't create (LOC200) still gives its contract.
         var starts = sets.Where(set => !set.IsExcluded && ReadsAsDefaultSet(set, declared.DefaultLanguage)).ToArray();
@@ -226,8 +234,10 @@ internal static partial class LocalizationDiscovery
     /// Whether a class lists contracts generated here and none of them is <paramref name="ownContract"/>. It's then a set
     /// of those contracts, and starts no contract of its own.
     /// </summary>
-    public static bool ListsOnlyOtherGeneratedContracts(EquatableArray<UnresolvedBaseType> baseTypes,
-        GeneratedContracts generatedContracts, string? ownContract)
+    public static bool ListsOnlyOtherGeneratedContracts(
+        EquatableArray<UnresolvedBaseType> baseTypes,
+        GeneratedContracts generatedContracts,
+        string? ownContract)
     {
         var listsAny = false;
 
@@ -286,7 +296,10 @@ internal static partial class LocalizationDiscovery
     /// Whether one of a candidate's base types, or those of a class it derives from, will bind to a contract the same
     /// compilation generates. Pass <paramref name="contract"/> to ask for that contract alone.
     /// </summary>
-    public static bool ListsGeneratedContract(DiscoveredLocalization candidate, GeneratedContracts generatedContracts, string? contract = null)
+    public static bool ListsGeneratedContract(
+        DiscoveredLocalization candidate,
+        GeneratedContracts generatedContracts,
+        string? contract = null)
     {
         var listsGeneratedContract = candidate.UnresolvedBaseTypes.Any(baseType => FindGeneratedContract(baseType, generatedContracts) is { } found
                                                                                    && (contract is null || String.Equals(found, contract, StringComparison.Ordinal)));
@@ -297,7 +310,10 @@ internal static partial class LocalizationDiscovery
     /// Whether a contract comes from a set: it has the shape of a default-language set (<see cref="ReadsAsDefaultSet"/>),
     /// and doesn't list only contracts of other sets (<see cref="ListsOnlyOtherGeneratedContracts"/>).
     /// </summary>
-    public static bool IsDefaultSet(DiscoveredLocalization set, string? defaultLanguage, GeneratedContracts generatedContracts)
+    public static bool IsDefaultSet(
+        DiscoveredLocalization set,
+        string? defaultLanguage,
+        GeneratedContracts generatedContracts)
     {
         var isSet = ReadsAsDefaultSet(set, defaultLanguage)
                     && !ListsOnlyOtherGeneratedContracts(set.UnresolvedBaseTypes, generatedContracts, GetOwnGeneratedContract(set));
@@ -447,7 +463,10 @@ internal static partial class LocalizationDiscovery
             static (state, cancellationToken) => ReadClass(state.declaration, state.SemanticModel, cancellationToken), cancellationToken);
     }
 
-    private static DiscoveryResult? ReadClass(TypeDeclarationSyntax declaration, SemanticModel semanticModel, CancellationToken cancellationToken)
+    private static DiscoveryResult? ReadClass(
+        TypeDeclarationSyntax declaration,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
     {
         if (!MayBeSet(declaration, semanticModel, cancellationToken)
             || semanticModel.GetDeclaredSymbol(declaration, cancellationToken) is not INamedTypeSymbol { TypeKind: TypeKind.Class } type)
@@ -491,7 +510,10 @@ internal static partial class LocalizationDiscovery
     /// Whether one of the base types a declaration lists leads to a set (<see cref="LeadsToSet"/>). A partial class is
     /// found through the part that does.
     /// </summary>
-    private static bool MayBeSet(TypeDeclarationSyntax declaration, SemanticModel semanticModel, CancellationToken cancellationToken)
+    private static bool MayBeSet(
+        TypeDeclarationSyntax declaration,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
     {
         // A generic class's type parameters can change what its base list names, so it isn't cached.
         var known = declaration is { TypeParameterList: null, Parent: not null }
@@ -530,7 +552,10 @@ internal static partial class LocalizationDiscovery
     /// unresolved base type, or it's unresolved itself.
     /// </summary>
     // Whatever doesn't bind counts, so nothing is passed by for a reason this doesn't know.
-    private static bool LeadsToSet(TypeSyntax baseType, SemanticModel semanticModel, CancellationToken cancellationToken)
+    private static bool LeadsToSet(
+        TypeSyntax baseType,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
     {
         if (semanticModel.GetSymbolInfo(baseType, cancellationToken).Symbol is not INamedTypeSymbol { TypeKind: not TypeKind.Error } type)
             return true;

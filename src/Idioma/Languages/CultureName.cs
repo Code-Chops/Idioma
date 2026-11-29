@@ -24,7 +24,7 @@ internal static class CultureName
     /// </summary>
     public static CultureInfo? GetCulture(string code)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(code);
+        Debug.Assert(!String.IsNullOrWhiteSpace(code));
 
         if (Cultures.TryGetValue(code, out var culture))
             return culture;

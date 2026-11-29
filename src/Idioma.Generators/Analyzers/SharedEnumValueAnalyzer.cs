@@ -85,8 +85,13 @@ public sealed class SharedEnumValueAnalyzer : DiagnosticAnalyzer
     /// Reports a lookup through the generated class of a set of the enum. Every member has a text there, so the fix
     /// reads it directly.
     /// </summary>
-    private static void AnalyzeSetLookup(OperationAnalysisContext context, IInvocationOperation invocation, IOperation value,
-        INamedTypeSymbol generatedClass, INamedTypeSymbol @enum, IFieldSymbol member)
+    private static void AnalyzeSetLookup(
+        OperationAnalysisContext context,
+        IInvocationOperation invocation,
+        IOperation value,
+        INamedTypeSymbol generatedClass,
+        INamedTypeSymbol @enum,
+        IFieldSymbol member)
     {
         if (FindFirstOfValue(@enum, member, static _ => true) is not { } first
             || !generatedClass.GetMembers(member.Name).Any(static text => text is IPropertySymbol { IsStatic: true }))
@@ -104,8 +109,12 @@ public sealed class SharedEnumValueAnalyzer : DiagnosticAnalyzer
     /// Reports a generated <c>GetText()</c> of an enum with <c>[Localized]</c> members. The advice uses
     /// <c>LocalizedText.GetTextByMember</c>.
     /// </summary>
-    private static void AnalyzeLocalizedLookup(OperationAnalysisContext context, IInvocationOperation invocation, IOperation value,
-        INamedTypeSymbol @enum, IFieldSymbol member)
+    private static void AnalyzeLocalizedLookup(
+        OperationAnalysisContext context,
+        IInvocationOperation invocation,
+        IOperation value,
+        INamedTypeSymbol @enum,
+        IFieldSymbol member)
     {
         var assembly = context.Compilation.Assembly;
 
@@ -121,8 +130,11 @@ public sealed class SharedEnumValueAnalyzer : DiagnosticAnalyzer
 
         Report(context, invocation, value, @enum, first, member, ownText, ImmutableDictionary<string, string?>.Empty);
 
-        bool IsMarked(IFieldSymbol field) =>
-            field.GetAttributes().Any(attribute => LocalizedMembers.IsGeneratedAttribute(attribute.AttributeClass, assembly));
+        bool IsMarked(IFieldSymbol field)
+        {
+            var isMarked = field.GetAttributes().Any(attribute => LocalizedMembers.IsGeneratedAttribute(attribute.AttributeClass, assembly));
+            return isMarked;
+        }
     }
 
     /// <summary>
@@ -130,7 +142,10 @@ public sealed class SharedEnumValueAnalyzer : DiagnosticAnalyzer
     /// the first.
     /// </summary>
     // In declaration order, as the source generator reads them.
-    private static IFieldSymbol? FindFirstOfValue(INamedTypeSymbol @enum, IFieldSymbol member, Func<IFieldSymbol, bool> hasText)
+    private static IFieldSymbol? FindFirstOfValue(
+        INamedTypeSymbol @enum,
+        IFieldSymbol member,
+        Func<IFieldSymbol, bool> hasText)
     {
         foreach (var candidate in @enum.GetMembers())
         {
@@ -150,8 +165,15 @@ public sealed class SharedEnumValueAnalyzer : DiagnosticAnalyzer
     /// <summary>
     /// Reports on the member, with the whole call as the additional location the fix replaces.
     /// </summary>
-    private static void Report(OperationAnalysisContext context, IInvocationOperation invocation, IOperation value, INamedTypeSymbol @enum,
-        IFieldSymbol first, IFieldSymbol member, string ownText, ImmutableDictionary<string, string?> properties)
+    private static void Report(
+        OperationAnalysisContext context,
+        IInvocationOperation invocation,
+        IOperation value,
+        INamedTypeSymbol @enum,
+        IFieldSymbol first,
+        IFieldSymbol member,
+        string ownText,
+        ImmutableDictionary<string, string?> properties)
     {
         var call = invocation.TargetMethod.Name is LocalizationSetsAnalysis.LookupName
             ? LocalizationSetsAnalysis.LookupName

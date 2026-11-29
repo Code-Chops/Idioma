@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace CodeChops.Idioma.Internals;
 
 /// <summary>
@@ -128,8 +126,7 @@ public static partial class GeneratedCode
     /// </exception>
     // A property is never kept as a fallback (LocalizationRegistry.KeepSet).
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public static string ResolveWording<TContract, TDefaultSet>(string name,
-        Func<TContract, string?> selector)
+    public static string ResolveWording<TContract, TDefaultSet>(string name, Func<TContract, string?> selector)
         where TContract : class
         where TDefaultSet : class, ILocalizationSet, TContract, new()
     {
@@ -185,8 +182,10 @@ public static partial class GeneratedCode
     /// set of the default language throws, or that set has no language code (<c>LOC207</c>).
     /// </exception>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public static string ResolveWording<TContract, TDefaultSet, TValues>(string name,
-        Func<TContract, TValues, string?> selector, TValues values)
+    public static string ResolveWording<TContract, TDefaultSet, TValues>(
+        string name,
+        Func<TContract, TValues, string?> selector,
+        TValues values)
         where TContract : class
         where TDefaultSet : class, ILocalizationSet, TContract, new()
     {
@@ -209,8 +208,11 @@ public static partial class GeneratedCode
     }
 
     // A method of its own, because C# creates a closure as the method starts, even where the lambda isn't reached.
-    private static string LookUpWithValues<TContract, TDefaultSet, TValues>(ResolvedSets<TContract> resolved, string name,
-        Func<TContract, TValues, string?> selector, TValues values)
+    private static string LookUpWithValues<TContract, TDefaultSet, TValues>(
+        ResolvedSets<TContract> resolved,
+        string name,
+        Func<TContract, TValues, string?> selector,
+        TValues values)
         where TContract : class
         where TDefaultSet : class, ILocalizationSet, TContract, new()
     {
@@ -221,14 +223,17 @@ public static partial class GeneratedCode
     /// <summary>
     /// Words a text from the sets of the whole app. Every <c>ResolveWording</c> ends here.
     /// </summary>
-    private static string LookUp<TContract, TDefaultSet>(ResolvedSets<TContract> resolved, string name,
-        Func<TContract, string?> select, bool takesValues)
+    private static string LookUp<TContract, TDefaultSet>(
+        ResolvedSets<TContract> resolved,
+        string name,
+        Func<TContract, string?> select,
+        bool takesValues)
         where TContract : class
         where TDefaultSet : class, ILocalizationSet, TContract, new()
     {
         var lookup = resolved.Lookup;
 
-        var wording = lookup.Registry.Word(
+        var wording = resolved.Lookup.Registry.Word(
             lookup: lookup,
             name: name,
             select: select,
@@ -260,6 +265,9 @@ public static partial class GeneratedCode
     public static string ResolveKeyedWording<TContract>(string text, string key, ReadOnlySpan<object?> values)
         where TContract : class
     {
+        Debug.Assert(!String.IsNullOrWhiteSpace(text));
+        Debug.Assert(!String.IsNullOrWhiteSpace(key));
+
         if (!values.IsEmpty)
             throw new ArgumentException($"The text '{key}' of '{typeof(TContract).Name}' takes no values, but {values.Length} {(values.Length is 1 ? "was" : "were")} passed. Pass the key alone.", nameof(values));
 
@@ -297,8 +305,18 @@ public static partial class GeneratedCode
     /// <paramref name="parameterIndex"/> isn't of type <typeparamref name="TValue"/>.
     /// </exception>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public static TValue GetKeyedValue<TValue>(string key, ReadOnlySpan<object?> values, int parameterIndex, int parameterCount, string parameterName, bool acceptsNull)
+    public static TValue GetKeyedValue<TValue>(
+        string key,
+        ReadOnlySpan<object?> values,
+        int parameterIndex,
+        int parameterCount,
+        string parameterName,
+        bool acceptsNull)
     {
+        Debug.Assert(!String.IsNullOrWhiteSpace(key));
+        Debug.Assert(parameterIndex >= 0 && parameterIndex < parameterCount);
+        Debug.Assert(!String.IsNullOrWhiteSpace(parameterName));
+
         if (values.Length != parameterCount)
             throw new ArgumentException($"The text '{key}' takes {parameterCount} {(parameterCount is 1 ? "value" : "values")}, but {values.Length} {(values.Length is 1 ? "was" : "were")} passed. Pass one for each of its parameters, in their order, after the key.", nameof(values));
 
@@ -374,7 +392,7 @@ public static partial class GeneratedCode
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static void RegisterLanguages(Type registrar, ReadOnlySpan<string> languages, ReadOnlySpan<string?> scripts)
     {
-        ArgumentNullException.ThrowIfNull(registrar);
+        Debug.Assert(registrar is not null);
 
         LocalizationRegistry.RegisterLanguages(registrar.Assembly, languages, scripts);
     }
@@ -408,6 +426,8 @@ public static partial class GeneratedCode
     public static void DescribeSet<TSet>(string languageCode, string? script = null)
         where TSet : class, ILocalizationSet
     {
+        Debug.Assert(!String.IsNullOrWhiteSpace(languageCode));
+
         LocalizationRegistry.DescribeSet<TSet>(languageCode, script);
     }
 
@@ -472,6 +492,9 @@ public static partial class GeneratedCode
     public static void RegisterMemberTexts(string[] languages, Func<Type, string?, string[]?> find)
 #pragma warning restore MA0109
     {
+        Debug.Assert(languages is not null);
+        Debug.Assert(find is not null);
+
         MemberTexts.Register(languages, find);
     }
 }

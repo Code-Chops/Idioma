@@ -84,7 +84,6 @@ public sealed partial class GeneratedCodeTests
         // Assert
         closed.ShouldBe("Gesloten");
         unregistered.ShouldBeNull();
-        Should.Throw<ArgumentNullException>(static () => GeneratedCode.RegisterEnumTexts<RegisteredStatus, GeneratedCodeTests>(null!));
     }
 
     [Test]

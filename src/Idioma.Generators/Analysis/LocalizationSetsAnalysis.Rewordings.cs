@@ -186,7 +186,10 @@ internal sealed partial record LocalizationSetsAnalysis
     /// Which of two rewordings of different referenced assemblies shows: that of the assembly that references the
     /// other's, because it registers last. <see langword="null"/> where the build can't tell.
     /// </summary>
-    private static Rewording? FindShownReferenced(Rewording first, Rewording second, EquatableArray<ReferencedLocalization> references)
+    private static Rewording? FindShownReferenced(
+        Rewording first,
+        Rewording second,
+        EquatableArray<ReferencedLocalization> references)
     {
         if (References(first, second))
             return first;
@@ -209,7 +212,13 @@ internal sealed partial record LocalizationSetsAnalysis
     /// </summary>
     /// <param name="Bases">The full names of the concrete sets it derives from, nearest first.</param>
     /// <param name="Depth">How many concrete sets it derives from, which orders its registration (<see cref="DiscoveredLocalization.Depth"/>).</param>
-    private sealed record Rewording(string Set, string? Language, EquatableArray<string> Bases, int Depth, string? AssemblyName, DiagnosticLocation Location)
+    private sealed record Rewording(
+        string Set,
+        string? Language,
+        EquatableArray<string> Bases,
+        int Depth,
+        string? AssemblyName,
+        DiagnosticLocation Location)
     {
         public string Name => LocalizationDiscovery.GetSimpleName(this.Set);
 

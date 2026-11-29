@@ -52,7 +52,10 @@ public sealed class HiddenTextCodeFixProvider : CodeFixProvider
 
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = [HiddenTextAnalyzer.HiddenTextDiagnosticId];
 
-    public override FixAllProvider GetFixAllProvider() => FixAll;
+    public override FixAllProvider GetFixAllProvider()
+    {
+        return FixAll;
+    }
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
@@ -78,7 +81,12 @@ public sealed class HiddenTextCodeFixProvider : CodeFixProvider
         }
     }
 
-    private static void Register(CodeFixContext context, Diagnostic diagnostic, string title, string equivalenceKey, Solution solution,
+    private static void Register(
+        CodeFixContext context,
+        Diagnostic diagnostic,
+        string title,
+        string equivalenceKey,
+        Solution solution,
         Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax> changes)
     {
         context.RegisterCodeFix(
@@ -89,12 +97,14 @@ public sealed class HiddenTextCodeFixProvider : CodeFixProvider
             diagnostic);
     }
 
-    private sealed record Hiding(MemberDeclarationSyntax Declaration, ISymbol Member, INamedTypeSymbol Set, INamedTypeSymbol Contract, ISymbol Implementation);
-
     /// <summary>
     /// The member a diagnostic sits on, with the text it hides, or <see langword="null"/> when the code has changed.
     /// </summary>
-    private static Hiding? Find(SyntaxNode root, SemanticModel semanticModel, Diagnostic diagnostic, CancellationToken cancellationToken)
+    private static Hiding? Find(
+        SyntaxNode root,
+        SemanticModel semanticModel,
+        Diagnostic diagnostic,
+        CancellationToken cancellationToken)
     {
         if (root.FindToken(diagnostic.Location.SourceSpan.Start).Parent?.FirstAncestorOrSelf<MemberDeclarationSyntax>() is not { } declaration
             || declaration is not (PropertyDeclarationSyntax or MethodDeclarationSyntax)
@@ -121,8 +131,10 @@ public sealed class HiddenTextCodeFixProvider : CodeFixProvider
     /// <summary>
     /// The changes and title of the override fix, or <see langword="null"/> when there's none (see the class remarks).
     /// </summary>
-    private static (string Title, Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax> Changes)? Override(Hiding hiding,
-        Compilation compilation, CancellationToken cancellationToken)
+    private static (string Title, Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax> Changes)? Override(
+        Hiding hiding,
+        Compilation compilation,
+        CancellationToken cancellationToken)
     {
         var (declaration, member, set, _, implementation) = hiding;
 
@@ -171,8 +183,8 @@ public sealed class HiddenTextCodeFixProvider : CodeFixProvider
     }
 
     /// <summary>
-    /// Puts <c>override</c> in place of <c>new</c>, or after the accessibility. Drops <c>virtual</c>, because an
-    /// override is virtual already.
+    /// Puts <see langword="override"/> in place of <see langword="new"/>, or after the accessibility.
+    /// Drops <see langword="virtual"/>, because an override is virtual already.
     /// </summary>
     private static MemberDeclarationSyntax WithOverride(MemberDeclarationSyntax declaration)
     {
@@ -186,7 +198,9 @@ public sealed class HiddenTextCodeFixProvider : CodeFixProvider
     /// <summary>
     /// Appends the contract to the base list of the member's part, or else of the first part with a base list.
     /// </summary>
-    private static Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax>? ListContract(Hiding hiding, Compilation compilation,
+    private static Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax>? ListContract(
+        Hiding hiding,
+        Compilation compilation,
         CancellationToken cancellationToken)
     {
         var part = hiding.Declaration.Parent as TypeDeclarationSyntax;
@@ -227,12 +241,22 @@ public sealed class HiddenTextCodeFixProvider : CodeFixProvider
         return listed;
     }
 
+    private sealed record Hiding(
+        MemberDeclarationSyntax Declaration,
+        ISymbol Member,
+        INamedTypeSymbol Set,
+        INamedTypeSymbol Contract,
+        ISymbol Implementation);
+
     /// <summary>
     /// Picks the "Fix all" provider by the equivalence key the IDE asks for.
     /// </summary>
     private sealed class FixAllByKey(FixAllProvider overriding, FixAllProvider listing) : FixAllProvider
     {
-        public override IEnumerable<FixAllScope> GetSupportedFixAllScopes() => overriding.GetSupportedFixAllScopes();
+        public override IEnumerable<FixAllScope> GetSupportedFixAllScopes()
+        {
+            return overriding.GetSupportedFixAllScopes();
+        }
 
         public override Task<CodeAction?> GetFixAsync(FixAllContext fixAllContext)
         {

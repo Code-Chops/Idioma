@@ -20,7 +20,10 @@ public sealed class UnmarkedEnumMemberCodeFixProvider : CodeFixProvider
 {
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = [LocalizedMemberAnalyzer.UnmarkedEnumMemberDiagnosticId];
 
-    public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
+    public override FixAllProvider GetFixAllProvider()
+    {
+        return WellKnownFixAllProviders.BatchFixer;
+    }
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
@@ -52,7 +55,10 @@ public sealed class UnmarkedEnumMemberCodeFixProvider : CodeFixProvider
     /// <summary>
     /// The first <c>[Localized]</c> on a member of an enum, with its list, or <see langword="null"/>.
     /// </summary>
-    private static (AttributeSyntax Attribute, AttributeListSyntax List)? FindMarked(EnumDeclarationSyntax declaration, SemanticModel semanticModel, CancellationToken cancellationToken)
+    private static (AttributeSyntax Attribute, AttributeListSyntax List)? FindMarked(
+        EnumDeclarationSyntax declaration,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
     {
         foreach (var list in declaration.Members.SelectMany(static member => member.AttributeLists))
         {
@@ -73,7 +79,10 @@ public sealed class UnmarkedEnumMemberCodeFixProvider : CodeFixProvider
     /// The member with <c>[Localized(en: "Lost")]</c> before its other attributes, on a line of its own where the
     /// attribute it copies stands on one.
     /// </summary>
-    private static EnumMemberDeclarationSyntax Mark(EnumMemberDeclarationSyntax member, (AttributeSyntax Attribute, AttributeListSyntax List) marked, string parameter)
+    private static EnumMemberDeclarationSyntax Mark(
+        EnumMemberDeclarationSyntax member,
+        (AttributeSyntax Attribute, AttributeListSyntax List) marked,
+        string parameter)
     {
         var wording = SyntaxFactory.AttributeArgument(SyntaxFactory.LiteralExpression(SyntaxKind.StringLiteralExpression, SyntaxFactory.Literal(member.Identifier.ValueText)))
             .WithNameColon(SyntaxFactory.NameColon(SyntaxFactory.IdentifierName(parameter), SyntaxFactory.Token(SyntaxKind.ColonToken).WithTrailingTrivia(SyntaxFactory.Space)));
@@ -92,7 +101,7 @@ public sealed class UnmarkedEnumMemberCodeFixProvider : CodeFixProvider
             .WithTrailingTrivia(ownLine.IsKind(SyntaxKind.EndOfLineTrivia) ? ownLine : SyntaxFactory.Space);
 
         var first = member.GetFirstToken();
-        var rest = member.ReplaceToken(first, first.WithLeadingTrivia(ownLine.IsKind(SyntaxKind.EndOfLineTrivia) ? indentation : Enumerable.Empty<SyntaxTrivia>()));
+        var rest = member.ReplaceToken(first, first.WithLeadingTrivia(ownLine.IsKind(SyntaxKind.EndOfLineTrivia) ? indentation : []));
 
         var result = rest.WithAttributeLists(rest.AttributeLists.Insert(0, list));
         return result;

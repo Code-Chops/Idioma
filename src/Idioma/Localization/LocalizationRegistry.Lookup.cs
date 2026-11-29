@@ -85,7 +85,11 @@ public sealed partial class LocalizationRegistry
     // Dropped all at once, not left full, so names that don't exist can't take every place for good. A thread that
     // holds a dropped lookup keeps reading it, as it's of the same registry. The count may run a little off between
     // threads, which only moves when the dictionary empties.
-    private static CultureLookup Keep(ConcurrentDictionary<string, CultureLookup> kept, string name, CultureLookup lookup, ref int keptCount)
+    private static CultureLookup Keep(
+        ConcurrentDictionary<string, CultureLookup> kept,
+        string name,
+        CultureLookup lookup,
+        ref int keptCount)
     {
         if (Interlocked.Increment(ref keptCount) > MaxLookupsKept)
         {

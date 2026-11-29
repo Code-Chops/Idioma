@@ -243,7 +243,11 @@ public sealed class PlaceholderAnalyzer : DiagnosticAnalyzer
     /// <summary>
     /// Whether an attribute names the text a property implements as its error message (<see cref="ResourceNamedTexts"/>).
     /// </summary>
-    private static bool IsNamedAsErrorMessage(ISymbol member, INamedTypeSymbol set, Compilation compilation, CancellationToken cancellationToken)
+    private static bool IsNamedAsErrorMessage(
+        ISymbol member,
+        INamedTypeSymbol set,
+        Compilation compilation,
+        CancellationToken cancellationToken)
     {
         var named = ResourceNamedTexts.Of(compilation);
 
@@ -257,7 +261,8 @@ public sealed class PlaceholderAnalyzer : DiagnosticAnalyzer
     /// <summary>
     /// The first placeholder of each string of a wording (<see cref="WrittenWording"/>), with its location.
     /// </summary>
-    private static IEnumerable<(Location Location, string Placeholder)> FindWrittenPlaceholders(IEnumerable<SyntaxNode> strings)
+    private static IEnumerable<(Location Location, string Placeholder)> FindWrittenPlaceholders(
+        IEnumerable<SyntaxNode> strings)
     {
         foreach (var written in strings)
             if (Placeholder.Find(WrittenWording.Read(written)) is { } placeholder)

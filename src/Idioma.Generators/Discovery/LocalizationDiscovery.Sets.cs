@@ -12,8 +12,11 @@ internal static partial class LocalizationDiscovery
     /// </summary>
     // A nested set of the assembly's own contract is usually a test fixture registered by hand, so it isn't reported.
     // The analysis leaves out a class whose contract is generated from another set (UnextendableSet.UnresolvedBaseTypes).
-    private static DiscoveryResult? DiscoverUnnameable(INamedTypeSymbol type, TypeDeclarationSyntax declaration,
-        SemanticModel semanticModel, CancellationToken cancellationToken)
+    private static DiscoveryResult? DiscoverUnnameable(
+        INamedTypeSymbol type,
+        TypeDeclarationSyntax declaration,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
     {
         var reader = new WordingReader(semanticModel.Compilation, semanticModel);
         var typeName = type.ToDisplayString();
@@ -138,8 +141,11 @@ internal static partial class LocalizationDiscovery
     /// Resolves a concrete, closed, top-level class that implements <c>ILocalizationSet</c> to a set, with what both parts
     /// of the generator use (<see cref="ForPart"/>). An excluded set is resolved too, and flagged.
     /// </summary>
-    private static DiscoveredLocalization DiscoverSet(INamedTypeSymbol type, TypeDeclarationSyntax declaration,
-        SemanticModel semanticModel, CancellationToken cancellationToken)
+    private static DiscoveredLocalization DiscoverSet(
+        INamedTypeSymbol type,
+        TypeDeclarationSyntax declaration,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
     {
         var reader = new WordingReader(semanticModel.Compilation, semanticModel);
         var ancestors = GetSourceAncestors(type, reader, cancellationToken);
@@ -162,7 +168,7 @@ internal static partial class LocalizationDiscovery
             ? baseType
             : null;
 
-        var constructor = FindConstructorCalledWithoutArguments(type, semanticModel, cancellationToken);
+        var constructor = FindConstructorCalledWithoutArguments(type, semanticModel);
         var language = GetLanguage(type, ancestors);
         var location = DiagnosticLocation.From(type.Locations[0]);
         var depth = GetDepth(type, ancestors);
@@ -245,7 +251,10 @@ internal static partial class LocalizationDiscovery
     /// it (<c>the enum 'OrderStatus'</c>), or <see langword="null"/> when the name is free. Such a clash is <c>CS0101</c>.
     /// </summary>
     // A static partial class of that name is a part of the generated class itself.
-    private static string? FindTypeNamedLikeTexts(INamedTypeSymbol type, string language, CancellationToken cancellationToken)
+    private static string? FindTypeNamedLikeTexts(
+        INamedTypeSymbol type,
+        string language,
+        CancellationToken cancellationToken)
     {
         if (DeriveBaseName(type.Name, language) is not { } textsName)
             return null;
@@ -298,7 +307,10 @@ internal static partial class LocalizationDiscovery
     /// Whether a set lists <c>ILocalizationSet&lt;TEnum&gt;</c> with the enum written by its simple name, as far as the
     /// syntax tells.
     /// </summary>
-    private static bool ListsSetOfEnumBySimpleName(INamedTypeSymbol type, string enumName, CancellationToken cancellationToken)
+    private static bool ListsSetOfEnumBySimpleName(
+        INamedTypeSymbol type,
+        string enumName,
+        CancellationToken cancellationToken)
     {
         foreach (var reference in type.DeclaringSyntaxReferences)
         {
@@ -362,7 +374,10 @@ internal static partial class LocalizationDiscovery
     /// The texts of a set with a name its generated class can't give them (<c>LOC300</c>). Each is reported at its
     /// member, or at the set when that member is outside this compilation.
     /// </summary>
-    private static ImmutableArray<ReservedText> GetReservedTexts(INamedTypeSymbol type, string language, ImmutableArray<LocalizationMember> texts,
+    private static ImmutableArray<ReservedText> GetReservedTexts(
+        INamedTypeSymbol type,
+        string language,
+        ImmutableArray<LocalizationMember> texts,
         bool hasEnums)
     {
         if (DeriveBaseName(type.Name, language) is not { } textsName)
@@ -392,7 +407,10 @@ internal static partial class LocalizationDiscovery
     /// The texts a set of an enum declares that aren't a member of its enums (<c>LOC305</c>). A reserved name is left
     /// to <c>LOC300</c>.
     /// </summary>
-    private static ImmutableArray<TextOutsideEnums> GetTextsOutsideEnums(INamedTypeSymbol type, string language, ImmutableArray<LocalizationMember> texts)
+    private static ImmutableArray<TextOutsideEnums> GetTextsOutsideEnums(
+        INamedTypeSymbol type,
+        string language,
+        ImmutableArray<LocalizationMember> texts)
     {
         var enums = TextOutsideContractAnalyzer.GetEnums(type);
 
@@ -537,7 +555,9 @@ internal static partial class LocalizationDiscovery
     /// The classes of this assembly the type derives from, nearest first, each with its unresolved base types. Stops at
     /// the first class from elsewhere.
     /// </summary>
-    private static ImmutableArray<SourceAncestor> GetSourceAncestors(INamedTypeSymbol type, WordingReader reader,
+    private static ImmutableArray<SourceAncestor> GetSourceAncestors(
+        INamedTypeSymbol type,
+        WordingReader reader,
         CancellationToken cancellationToken)
     {
         var ancestors = ImmutableArray.CreateBuilder<SourceAncestor>();
@@ -668,7 +688,9 @@ internal static partial class LocalizationDiscovery
     /// The constructor <c>new T()</c> calls from generated code in another file, or <see langword="null"/> when that
     /// doesn't compile.
     /// </summary>
-    private static IMethodSymbol? FindConstructorCalledWithoutArguments(INamedTypeSymbol type, SemanticModel semanticModel, CancellationToken cancellationToken)
+    private static IMethodSymbol? FindConstructorCalledWithoutArguments(
+        INamedTypeSymbol type,
+        SemanticModel semanticModel)
     {
         // A constructor whose parameters all have defaults or take params is called without arguments too.
         IMethodSymbol? callable = null;

@@ -68,7 +68,11 @@ internal sealed class ResourceNamedTexts
         return generatedClass;
     }
 
-    private bool Names(INamedTypeSymbol generatedClass, string text, bool errorMessagesOnly, CancellationToken cancellationToken)
+    private bool Names(
+        INamedTypeSymbol generatedClass,
+        string text,
+        bool errorMessagesOnly,
+        CancellationToken cancellationToken)
     {
         var question = (generatedClass.ToDisplayString(), text, errorMessagesOnly);
 
@@ -82,7 +86,11 @@ internal sealed class ResourceNamedTexts
         return names;
     }
 
-    private bool Find(INamedTypeSymbol generatedClass, string text, bool errorMessagesOnly, CancellationToken cancellationToken)
+    private bool Find(
+        INamedTypeSymbol generatedClass,
+        string text,
+        bool errorMessagesOnly,
+        CancellationToken cancellationToken)
     {
         foreach (var tree in this._compilation.SyntaxTrees)
         {
@@ -125,7 +133,12 @@ internal sealed class ResourceNamedTexts
     /// <summary>
     /// Whether an attribute's type argument binds to the generated class, and one of the names it gives to the text.
     /// </summary>
-    private static bool Binds(TypeSyntax type, ImmutableArray<ExpressionSyntax> names, SemanticModel model, INamedTypeSymbol generatedClass, string text,
+    private static bool Binds(
+        TypeSyntax type,
+        ImmutableArray<ExpressionSyntax> names,
+        SemanticModel model,
+        INamedTypeSymbol generatedClass,
+        string text,
         CancellationToken cancellationToken)
     {
         if (!SymbolEqualityComparer.Default.Equals(model.GetTypeInfo(type, cancellationToken).Type, generatedClass))
@@ -216,7 +229,8 @@ internal sealed class ResourceNamedTexts
         if ((errorMessageType is null || errorMessageName is null) && (resourceType is null || displayNames is null))
             return null;
 
-        return new ResourceArguments(errorMessageType, errorMessageName, resourceType, displayNames?.ToImmutable() ?? default);
+        var result = new ResourceArguments(errorMessageType, errorMessageName, resourceType, displayNames?.ToImmutable() ?? default);
+        return result;
     }
 
     /// <summary>

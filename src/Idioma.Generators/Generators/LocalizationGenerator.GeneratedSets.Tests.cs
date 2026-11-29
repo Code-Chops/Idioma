@@ -219,7 +219,7 @@ namespace CodeChops.Idioma.Tests
             using var _ = new UICultureScope("nl-NL");
 
             // Act
-            string checkout = GeneratedLocalization.Checkout;
+            var checkout = GeneratedLocalization.Checkout;
 
             // Assert: a text is a string.
             checkout.ShouldBe("Afrekenen");

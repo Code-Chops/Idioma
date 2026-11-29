@@ -55,6 +55,16 @@ public static class LocalizationRegistrationPart
     /// </summary>
     private const string OwnSetsName = "OwnLocalizationSets";
 
+    /// <summary>
+    /// What <c>LOC207</c> advises for a set the generated code can't register. The message format ends it with a period.
+    /// </summary>
+    private const string CannotRegisterAutomaticallyAdvice = "Fix that, or mark it [ExcludeFromLocalizationDiscovery] and pass an instance to LocalizationRegistry.Register";
+
+    /// <summary>
+    /// What <c>LOC207</c> advises for an excluded set without a language. The message format ends it with a period.
+    /// </summary>
+    private const string CannotRegisterByHandAdvice = "LocalizationRegistry.Register throws for it. Rename it, or derive a class from it whose name ends in the code";
+
     private static readonly DiagnosticDescriptor AppWithoutLanguagesRule = new(
         id: AppWithoutLanguagesDiagnosticId,
         title: "App without languages",
@@ -74,16 +84,6 @@ public static class LocalizationRegistrationPart
         isEnabledByDefault: true,
         description: "Sets are registered automatically, by generated code that creates an instance of each. That needs a top-level class with a parameterless constructor, and a language code. The code is the end of the class name, starting with a capital (two letters, as in ShopLocalizationNl, or a longer code that [assembly: SupportedLanguages] lists, as in ShopLocalizationEnGb, or a region of a language it lists). The build reads it, because the registry files a set under its language without creating it. Without this warning, a set that can't be registered would silently leave its texts in their default language. A nested or file-local set is reported only when it rewords another assembly's texts. A set marked [ExcludeFromLocalizationDiscovery] is registered by hand, and it's reported only without a language code, because LocalizationRegistry.Register throws for it.",
         helpLinkUri: PackageNames.HelpLink(CannotRegisterDiagnosticId));
-
-    /// <summary>
-    /// What <c>LOC207</c> advises for a set the generated code can't register. The message format ends it with a period.
-    /// </summary>
-    private const string CannotRegisterAutomaticallyAdvice = "Fix that, or mark it [ExcludeFromLocalizationDiscovery] and pass an instance to LocalizationRegistry.Register";
-
-    /// <summary>
-    /// What <c>LOC207</c> advises for an excluded set without a language. The message format ends it with a period.
-    /// </summary>
-    private const string CannotRegisterByHandAdvice = "LocalizationRegistry.Register throws for it. Rename it, or derive a class from it whose name ends in the code";
 
     internal static void Initialize(IncrementalGeneratorInitializationContext context, LocalizationInputs inputs)
     {
@@ -498,9 +498,7 @@ internal readonly record struct RegistrarAssembly(
 /// <summary>
 /// The public registrar of a referenced assembly, which the generated code looks up by assembly name before calling it.
 /// </summary>
-internal readonly record struct ReferencedRegistrar(
-    string AssemblyName,
-    string RegistrarName);
+internal readonly record struct ReferencedRegistrar(string AssemblyName, string RegistrarName);
 
 /// <summary>
 /// The registrar to write. <see cref="Languages"/> are an app's, the default first, each cased as culture names are
@@ -519,7 +517,4 @@ internal readonly record struct Registrar(
 /// <summary>
 /// A set's language (<see cref="DiscoveredLocalization.Language"/>), described before it registers.
 /// </summary>
-internal readonly record struct SetDescription(
-    string MetadataName,
-    string FullyQualifiedName,
-    string Code);
+internal readonly record struct SetDescription(string MetadataName, string FullyQualifiedName, string Code);

@@ -69,8 +69,12 @@ internal static class TransformCache
     /// <summary>
     /// The result of <paramref name="read"/> for a node, given again where nothing it read can have changed.
     /// </summary>
-    public static TResult GetOrRead<TState, TResult>(SyntaxNode node, Compilation compilation, TState state,
-        Func<TState, CancellationToken, TResult> read, CancellationToken cancellationToken)
+    public static TResult GetOrRead<TState, TResult>(
+        SyntaxNode node,
+        Compilation compilation,
+        TState state,
+        Func<TState, CancellationToken, TResult> read,
+        CancellationToken cancellationToken)
     {
         var shape = GetShape(compilation, cancellationToken);
         var slot = Slots.GetValue(node, static _ => new Slot());
@@ -145,11 +149,9 @@ internal static class TransformCache
         foreach (var token in tree.GetRoot(cancellationToken).DescendantTokens(static node => !IsBodyOrInitializer(node)))
         {
             if (token.ContainsDirectives)
-            {
                 foreach (var trivia in token.LeadingTrivia)
                     if (trivia.IsDirective)
                         hash = Fnv.Mix(hash, trivia.ToFullString());
-            }
 
             hash = Fnv.Mix(Fnv.Mix(hash, (ulong)token.RawKind), token.Text);
         }
@@ -203,7 +205,11 @@ internal static class TransformCache
     /// <summary>
     /// What decides how every name of a compilation binds: what its files declare, its references and its options.
     /// </summary>
-    private sealed class Shape(ulong declarationHash, ImmutableArray<MetadataReference> references, CompilationOptions options, string? assemblyName)
+    private sealed class Shape(
+        ulong declarationHash,
+        ImmutableArray<MetadataReference> references,
+        CompilationOptions options,
+        string? assemblyName)
         : IEquatable<Shape>
     {
         private ulong DeclarationHash { get; } = declarationHash;
@@ -233,9 +239,17 @@ internal static class TransformCache
             return true;
         }
 
-        public override bool Equals(object? obj) => this.Equals(obj as Shape);
+        public override bool Equals(object? obj)
+        {
+            var equals = this.Equals(obj as Shape);
+            return equals;
+        }
 
-        public override int GetHashCode() => this.DeclarationHash.GetHashCode();
+        public override int GetHashCode()
+        {
+            var hash = this.DeclarationHash.GetHashCode();
+            return hash;
+        }
     }
 
     /// <summary>

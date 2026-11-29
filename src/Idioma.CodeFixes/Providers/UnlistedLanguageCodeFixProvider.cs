@@ -19,14 +19,17 @@ namespace CodeChops.Idioma.CodeFixes;
 [Shared]
 public sealed class UnlistedLanguageCodeFixProvider : CodeFixProvider
 {
-    public override ImmutableArray<string> FixableDiagnosticIds { get; } = [LocalizationSetsPart.UnlistedLanguageDiagnosticId];
-
     /// <summary>
     /// The properties with a language to list, each a fix of its own, the likely one first.
     /// </summary>
     private static readonly string[] LanguageProperties = [LocalizationSetsPart.SuggestedNameProperty, LocalizationSetsPart.AlternativeNameProperty];
 
-    public override FixAllProvider? GetFixAllProvider() => null;
+    public override ImmutableArray<string> FixableDiagnosticIds { get; } = [LocalizationSetsPart.UnlistedLanguageDiagnosticId];
+
+    public override FixAllProvider? GetFixAllProvider()
+    {
+        return null;
+    }
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
@@ -53,7 +56,9 @@ public sealed class UnlistedLanguageCodeFixProvider : CodeFixProvider
             }
         }
 
-        var listed = arguments.Arguments.Select(static argument => ((LiteralExpressionSyntax)argument.Expression).Token.ValueText).ToArray();
+        var listed = arguments.Arguments
+            .Select(static argument => ((LiteralExpressionSyntax)argument.Expression).Token.ValueText)
+            .ToArray();
 
         foreach (var diagnostic in context.Diagnostics)
         {
@@ -82,7 +87,9 @@ public sealed class UnlistedLanguageCodeFixProvider : CodeFixProvider
     /// <summary>
     /// <c>[assembly: SupportedLanguages(...)]</c> with its constructor, or <see langword="null"/> when no file holds it.
     /// </summary>
-    private static async Task<(AttributeSyntax Syntax, IMethodSymbol? Constructor)?> FindAttributeAsync(Compilation compilation, CancellationToken cancellationToken)
+    private static async Task<(AttributeSyntax Syntax, IMethodSymbol? Constructor)?> FindAttributeAsync(
+        Compilation compilation,
+        CancellationToken cancellationToken)
     {
         var attribute = compilation.Assembly.GetAttributes().FirstOrDefault(static attribute
             => String.Equals(attribute.AttributeClass?.ToDisplayString(), PackageNames.SupportedLanguagesAttribute, StringComparison.Ordinal));

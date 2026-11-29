@@ -259,6 +259,16 @@ csharp_space_between_square_brackets = false
 csharp_preserve_single_line_blocks = true
 csharp_preserve_single_line_statements = true
 
+# A declaration's parameters stay on one line where it fits, and else go one per line, the first after the opening
+# parenthesis. Only Rider and ReSharper read these, because Roslyn has no setting for wrapping parameters.
+max_line_length = 120
+resharper_csharp_wrap_parameters_style = chop_if_long
+resharper_csharp_wrap_after_declaration_lpar = true
+resharper_csharp_keep_existing_declaration_parens_arrangement = false
+resharper_csharp_wrap_primary_constructor_parameters_style = chop_if_long
+resharper_csharp_wrap_after_primary_constructor_declaration_lpar = true
+resharper_csharp_keep_existing_primary_constructor_declaration_parens_arrangement = false
+
 #### Naming styles ####
 
 # Naming rules

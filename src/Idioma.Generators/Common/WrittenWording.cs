@@ -39,14 +39,10 @@ internal static class WrittenWording
             foreach (var content in interpolated.Contents)
             {
                 if (content is InterpolatedStringTextSyntax text)
-                {
                     yield return text;
-                }
                 else if (content is InterpolationSyntax value)
-                {
                     foreach (var written in FindStrings(value.Expression))
                         yield return written;
-                }
             }
 
             yield break;
@@ -120,7 +116,9 @@ internal static class WrittenWording
     /// <summary>
     /// A body's expression, or that of each <see langword="return"/> in its block.
     /// </summary>
-    private static IEnumerable<ExpressionSyntax> FindReturned(ArrowExpressionClauseSyntax? expressionBody, BlockSyntax? body)
+    private static IEnumerable<ExpressionSyntax> FindReturned(
+        ArrowExpressionClauseSyntax? expressionBody,
+        BlockSyntax? body)
     {
         if (expressionBody is not null)
             yield return expressionBody.Expression;

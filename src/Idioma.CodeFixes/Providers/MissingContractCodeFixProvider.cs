@@ -18,7 +18,10 @@ public sealed class MissingContractCodeFixProvider : CodeFixProvider
 {
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = [LocalizationSetsPart.MissingContractDiagnosticId];
 
-    public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
+    public override FixAllProvider GetFixAllProvider()
+    {
+        return WellKnownFixAllProviders.BatchFixer;
+    }
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
@@ -50,7 +53,10 @@ public sealed class MissingContractCodeFixProvider : CodeFixProvider
     /// <summary>
     /// Where the contract goes, right after <c>ILocalizationSet</c>, or <see langword="null"/> when no part has a base list.
     /// </summary>
-    private static async Task<(TypeDeclarationSyntax Part, int Index)?> FindPlaceAsync(TypeDeclarationSyntax declaration, INamedTypeSymbol type, Compilation compilation,
+    private static async Task<(TypeDeclarationSyntax Part, int Index)?> FindPlaceAsync(
+        TypeDeclarationSyntax declaration,
+        INamedTypeSymbol type,
+        Compilation compilation,
         CancellationToken cancellationToken)
     {
         var parts = await CodeFixSupport.GetPartsAsync(type, cancellationToken).ConfigureAwait(false);
@@ -66,22 +72,36 @@ public sealed class MissingContractCodeFixProvider : CodeFixProvider
             {
                 if (partModel.GetTypeInfo(baseList.Types[i].Type, cancellationToken).Type is INamedTypeSymbol listed
                     && (PackageNames.IsLocalizationSet(listed) || PackageNames.IsLocalizationSetOfEnum(listed)))
+                {
                     return (part, i + 1);
+                }
             }
         }
 
         // A set that inherits ILocalizationSet gets it at the end of this part's base list, else the first part's.
         var last = declaration.BaseList is not null ? declaration : parts.FirstOrDefault(static part => part.BaseList is not null);
 
-        return last?.BaseList is { } own ? (last, own.Types.Count) : null;
+        return last?.BaseList is { } own
+            ? (last, own.Types.Count)
+            : null;
     }
 
     /// <summary>
     /// Adds the contract to one part's base list. A contract generated here may not bind yet.
     /// </summary>
-    private static Task<Solution> AddAsync(Solution solution, TypeDeclarationSyntax part, int index, string name, CancellationToken cancellationToken)
+    private static Task<Solution> AddAsync(
+        Solution solution,
+        TypeDeclarationSyntax part,
+        int index,
+        string name,
+        CancellationToken cancellationToken)
     {
         var added = SyntaxFactory.SimpleBaseType(SyntaxFactory.IdentifierName(name));
-        return CodeFixSupport.ReplaceNodesAsync(solution, [part], original => CodeFixSupport.InsertBaseType(original, index, added), cancellationToken);
+
+        return CodeFixSupport.ReplaceNodesAsync(
+            solution: solution,
+            nodes: [part],
+            replace: original => CodeFixSupport.InsertBaseType(original, index, added),
+            cancellationToken: cancellationToken);
     }
 }

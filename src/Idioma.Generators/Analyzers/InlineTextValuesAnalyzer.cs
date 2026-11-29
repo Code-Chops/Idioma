@@ -55,7 +55,11 @@ public sealed partial class InlineTextValuesAnalyzer : DiagnosticAnalyzer
         context.RegisterOperationAction(c => AnalyzeInvocation(c, codes, writes, text), OperationKind.Invocation);
     }
 
-    private static void AnalyzeInvocation(OperationAnalysisContext context, ImmutableArray<string> codes, TreeWrites writes, INamedTypeSymbol? text)
+    private static void AnalyzeInvocation(
+        OperationAnalysisContext context,
+        ImmutableArray<string> codes,
+        TreeWrites writes,
+        INamedTypeSymbol? text)
     {
         var invocation = (IInvocationOperation)context.Operation;
 
@@ -175,7 +179,11 @@ public sealed partial class InlineTextValuesAnalyzer : DiagnosticAnalyzer
     /// Adds the values an interpolation shows. A value in a condition, switch, pattern or comparison only chooses, so
     /// it's left out, as in <see cref="TextParameters"/>.
     /// </summary>
-    private static void AddShownValues(IOperation? operation, IArgumentOperation argument, List<ISymbol> shown, TextProperties texts)
+    private static void AddShownValues(
+        IOperation? operation,
+        IArgumentOperation argument,
+        List<ISymbol> shown,
+        TextProperties texts)
     {
         switch (operation)
         {
@@ -328,7 +336,10 @@ public sealed partial class InlineTextValuesAnalyzer : DiagnosticAnalyzer
         /// <summary>
         /// Adds what a local's declarator reads. A local declared another way sets <see cref="ReadsUnreadableLocal"/>.
         /// </summary>
-        private void AddDeclaration(ILocalSymbol local, SemanticModel? semanticModel, CancellationToken cancellationToken)
+        private void AddDeclaration(
+            ILocalSymbol local,
+            SemanticModel? semanticModel,
+            CancellationToken cancellationToken)
         {
             if (semanticModel is null)
                 return;

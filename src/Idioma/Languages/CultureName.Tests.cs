@@ -21,11 +21,4 @@ public sealed class CultureNameTests
         // Act & Assert: kept, so a code's culture is looked up once.
         CultureName.GetCulture("nl-BE").ShouldBeSameAs(first);
     }
-
-    [Test]
-    public void GetCulture_ShouldThrowForEmptyCode()
-    {
-        // Arrange & Act & Assert
-        Should.Throw<ArgumentException>(() => CultureName.GetCulture(" "));
-    }
 }

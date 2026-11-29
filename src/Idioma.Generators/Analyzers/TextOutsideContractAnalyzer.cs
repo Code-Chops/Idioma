@@ -166,10 +166,8 @@ public sealed class TextOutsideContractAnalyzer : DiagnosticAnalyzer
     private static bool HasInheritedMember(INamedTypeSymbol set, string name)
     {
         for (var current = set.BaseType; current is not null && current.SpecialType is not SpecialType.System_Object; current = current.BaseType)
-        {
             if (current.GetMembers(name).Length > 0)
                 return true;
-        }
 
         return false;
     }
@@ -200,7 +198,11 @@ public sealed class TextOutsideContractAnalyzer : DiagnosticAnalyzer
     /// Whether a text that isn't an enum member gets <c>LOC305</c> here. Not for a name the generated class takes
     /// (<c>LOC300</c>), a text of another assembly's contract, or one a base set of an enum declares.
     /// </summary>
-    private static bool IsOutsideEnums(INamedTypeSymbol set, string name, INamedTypeSymbol contract, Compilation compilation)
+    private static bool IsOutsideEnums(
+        INamedTypeSymbol set,
+        string name,
+        INamedTypeSymbol contract,
+        Compilation compilation)
     {
         var textsName = LocalizationSetsAnalysis.GetContractBaseName(contract.Name);
 
@@ -218,10 +220,8 @@ public sealed class TextOutsideContractAnalyzer : DiagnosticAnalyzer
         }
 
         for (var current = set.BaseType; current is not null && current.SpecialType is not SpecialType.System_Object; current = current.BaseType)
-        {
             if (current.GetMembers(name).Length > 0 && GetEnums(current).Length > 0)
                 return false;
-        }
 
         return true;
     }

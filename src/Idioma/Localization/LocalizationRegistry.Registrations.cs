@@ -80,8 +80,11 @@ public sealed partial class LocalizationRegistry
     /// The registered sets and the app with its languages, with the registry built from them. It never changes, so a
     /// caller always sees parts that belong together.
     /// </summary>
-    private sealed class Registrations(ImmutableArray<Registration> all, ImmutableArray<string> languages,
-        FrozenDictionary<string, string> scripts, Assembly? application)
+    private sealed class Registrations(
+        ImmutableArray<Registration> all,
+        ImmutableArray<string> languages,
+        FrozenDictionary<string, string> scripts,
+        Assembly? application)
     {
         public static Registrations Empty { get; } = new([], [], FrozenDictionary<string, string>.Empty, application: null);
 
@@ -132,7 +135,10 @@ public sealed partial class LocalizationRegistry
             return registrations;
         }
 
-        public Registrations WithApplication(Assembly application, ImmutableArray<string> appLanguages, FrozenDictionary<string, string> appScripts)
+        public Registrations WithApplication(
+            Assembly application,
+            ImmutableArray<string> appLanguages,
+            FrozenDictionary<string, string> appScripts)
         {
             // A library's sets may be described before the app's registrar runs, so their scripts stay.
             var scripts = appScripts;

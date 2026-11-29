@@ -9,6 +9,12 @@ namespace CodeChops.Idioma.CodeFixes;
 internal static class CodeFixSupport
 {
     /// <summary>
+    /// Marks a replacement to be formatted with its file's line endings (<see cref="ReplaceNodesAsync"/>). Use it in
+    /// place of <see cref="Formatter.Annotation"/>, which takes the line endings of .editorconfig or the machine.
+    /// </summary>
+    public static SyntaxAnnotation FormatAnnotation { get; } = new(nameof(FormatAnnotation));
+
+    /// <summary>
     /// The class a diagnostic sits on, or <see langword="null"/>.
     /// </summary>
     public static async Task<TypeDeclarationSyntax?> FindDeclarationAsync(CodeFixContext context)
@@ -33,7 +39,8 @@ internal static class CodeFixSupport
     /// <summary>
     /// The diagnostics a "Fix all" covers, grouped by project. A project without any is left out.
     /// </summary>
-    public static async Task<List<(Project Project, ImmutableArray<Diagnostic> Diagnostics)>> GetFixAllDiagnosticsAsync(FixAllContext fixAllContext)
+    public static async Task<List<(Project Project, ImmutableArray<Diagnostic> Diagnostics)>> GetFixAllDiagnosticsAsync(
+        FixAllContext fixAllContext)
     {
         var found = new List<(Project Project, ImmutableArray<Diagnostic> Diagnostics)>();
         var projects = fixAllContext.Scope is FixAllScope.Solution ? fixAllContext.Solution.Projects : [fixAllContext.Project];
@@ -68,7 +75,10 @@ internal static class CodeFixSupport
     /// <summary>
     /// The class a declaration declares, with its document's semantic model.
     /// </summary>
-    public static async Task<(INamedTypeSymbol Type, SemanticModel SemanticModel)?> FindTypeAsync(Document document, TypeDeclarationSyntax declaration, CancellationToken cancellationToken)
+    public static async Task<(INamedTypeSymbol Type, SemanticModel SemanticModel)?> FindTypeAsync(
+        Document document,
+        TypeDeclarationSyntax declaration,
+        CancellationToken cancellationToken)
     {
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
 
@@ -80,7 +90,9 @@ internal static class CodeFixSupport
     /// <summary>
     /// The declarations of a class, one per partial part.
     /// </summary>
-    public static async Task<ImmutableArray<TypeDeclarationSyntax>> GetPartsAsync(INamedTypeSymbol type, CancellationToken cancellationToken)
+    public static async Task<ImmutableArray<TypeDeclarationSyntax>> GetPartsAsync(
+        INamedTypeSymbol type,
+        CancellationToken cancellationToken)
     {
         var parts = ImmutableArray.CreateBuilder<TypeDeclarationSyntax>();
 
@@ -95,7 +107,9 @@ internal static class CodeFixSupport
     /// The declarations of a class, one per partial part, for a fix that can't wait, such as one a "Fix all" provider
     /// calls (<see cref="GetPartsAsync"/>).
     /// </summary>
-    public static ImmutableArray<TypeDeclarationSyntax> GetParts(INamedTypeSymbol type, CancellationToken cancellationToken)
+    public static ImmutableArray<TypeDeclarationSyntax> GetParts(
+        INamedTypeSymbol type,
+        CancellationToken cancellationToken)
     {
         var parts = type.DeclaringSyntaxReferences
             .Select(reference => reference.GetSyntax(cancellationToken))
@@ -108,7 +122,11 @@ internal static class CodeFixSupport
     /// <summary>
     /// Whether a simple name, written at a position, binds to a type that <paramref name="isMeant"/> accepts.
     /// </summary>
-    public static bool BindsAt(SemanticModel semanticModel, int position, string name, Func<INamedTypeSymbol, bool> isMeant)
+    public static bool BindsAt(
+        SemanticModel semanticModel,
+        int position,
+        string name,
+        Func<INamedTypeSymbol, bool> isMeant)
     {
         var binds = semanticModel.GetSpeculativeTypeInfo(position, SyntaxFactory.IdentifierName(name), SpeculativeBindingOption.BindAsTypeOrNamespace).Type is INamedTypeSymbol bound
                     && isMeant(bound);
@@ -131,7 +149,10 @@ internal static class CodeFixSupport
     /// <summary>
     /// A declaration with one modifier in place of another, which keeps its trivia, or as it is without that modifier.
     /// </summary>
-    public static TDeclaration ReplaceModifier<TDeclaration>(TDeclaration declaration, SyntaxKind replaced, SyntaxKind replacement)
+    public static TDeclaration ReplaceModifier<TDeclaration>(
+        TDeclaration declaration,
+        SyntaxKind replaced,
+        SyntaxKind replacement)
         where TDeclaration : MemberDeclarationSyntax
     {
         var index = declaration.Modifiers.IndexOf(replaced);
@@ -243,7 +264,10 @@ internal static class CodeFixSupport
     /// Inserts an interface into the base list at an index. The new entry takes over the trivia of the entry it
     /// displaces, such as the line break before the body.
     /// </summary>
-    public static TypeDeclarationSyntax InsertBaseType(TypeDeclarationSyntax declaration, int index, BaseTypeSyntax added)
+    public static TypeDeclarationSyntax InsertBaseType(
+        TypeDeclarationSyntax declaration,
+        int index,
+        BaseTypeSyntax added)
     {
         var baseList = declaration.BaseList!;
         var types = baseList.Types;
@@ -257,7 +281,8 @@ internal static class CodeFixSupport
             : types.Replace(types[index], types[index].WithoutLeadingTrivia()).GetWithSeparators()
                 .InsertRange(2 * index, [added.WithLeadingTrivia(types[index].GetLeadingTrivia()), comma]);
 
-        return declaration.WithBaseList(baseList.WithTypes(SyntaxFactory.SeparatedList<BaseTypeSyntax>(items)));
+        var result = declaration.WithBaseList(baseList.WithTypes(SyntaxFactory.SeparatedList<BaseTypeSyntax>(items)));
+        return result;
     }
 
     /// <summary>
@@ -285,7 +310,11 @@ internal static class CodeFixSupport
     /// A node inside another replaced node is written into that node's replacement (<see cref="Nest"/>). A replacement
     /// marked <see cref="FormatAnnotation"/> is formatted with its file's line endings.
     /// </remarks>
-    public static async Task<Solution> ReplaceNodesAsync<TNode>(Solution solution, IEnumerable<TNode> nodes, Func<TNode, SyntaxNode> replace, CancellationToken cancellationToken)
+    public static async Task<Solution> ReplaceNodesAsync<TNode>(
+        Solution solution,
+        IEnumerable<TNode> nodes,
+        Func<TNode, SyntaxNode> replace,
+        CancellationToken cancellationToken)
         where TNode : SyntaxNode
     {
         foreach (var tree in nodes.GroupBy(static node => node.SyntaxTree))
@@ -306,13 +335,10 @@ internal static class CodeFixSupport
         return solution;
     }
 
-    /// <summary>
-    /// Marks a replacement to be formatted with its file's line endings (<see cref="ReplaceNodesAsync"/>). Use it in
-    /// place of <see cref="Formatter.Annotation"/>, which takes the line endings of .editorconfig or the machine.
-    /// </summary>
-    public static SyntaxAnnotation FormatAnnotation { get; } = new(nameof(FormatAnnotation));
-
-    private static async Task<Solution> FormatAsync(Document document, SyntaxTrivia endOfLine, CancellationToken cancellationToken)
+    private static async Task<Solution> FormatAsync(
+        Document document,
+        SyntaxTrivia endOfLine,
+        CancellationToken cancellationToken)
     {
         var options = await document.GetOptionsAsync(cancellationToken).ConfigureAwait(false);
         var withEndOfLine = options.WithChangedOption(FormattingOptions.NewLine, LanguageNames.CSharp, endOfLine.ToString());
@@ -382,7 +408,11 @@ internal static class CodeFixSupport
         }
 
         // A node the replacement changed keeps that change.
-        return found.IsEquivalentTo(inner) ? found : null;
+        var result = found.IsEquivalentTo(inner)
+            ? found
+            : null;
+
+        return result;
     }
 
     /// <summary>

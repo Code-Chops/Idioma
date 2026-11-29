@@ -23,8 +23,14 @@ public sealed partial class LocalizationRegistry
     /// <exception cref="InvalidOperationException">
     /// When the set gives <see langword="null"/> as the wording, or the declared set's type gives no language.
     /// </exception>
-    internal string Word<TContract>(CultureLookup lookup, string name, Func<TContract, string?> select, Type defaultSetType,
-        Func<ILocalizationSet> getDefaultSet, bool takesValues, ResolvedSets<TContract>? resolved = null)
+    internal string Word<TContract>(
+        CultureLookup lookup,
+        string name,
+        Func<TContract, string?> select,
+        Type defaultSetType,
+        Func<ILocalizationSet> getDefaultSet,
+        bool takesValues,
+        ResolvedSets<TContract>? resolved = null)
         where TContract : class
     {
         var appLanguages = this.AppLanguages;
@@ -95,8 +101,13 @@ public sealed partial class LocalizationRegistry
     /// <param name="isServed">Whether <paramref name="language"/> serves the user's culture.</param>
     // A property isn't kept as a fallback, because it needs a scope only where the contract lacks a set of one of the
     // app's languages, which is LOC700.
-    private void KeepSet<TContract>(ResolvedSets<TContract>? resolved, TContract set, string? language,
-        bool showsCulture, bool takesValues, bool isServed)
+    private void KeepSet<TContract>(
+        ResolvedSets<TContract>? resolved,
+        TContract set,
+        string? language,
+        bool showsCulture,
+        bool takesValues,
+        bool isServed)
         where TContract : class
     {
         if (resolved is null)
@@ -119,8 +130,15 @@ public sealed partial class LocalizationRegistry
     /// <exception cref="InvalidOperationException">When the set gives <see langword="null"/> as the wording.</exception>
     // Through the culture of the language, so zh-TW reaches a set for zh-Hant, its parent culture. No scope is entered
     // where the language has no culture on this machine.
-    private string? WordInLanguage<TContract>(string language, CultureLookup userLookup, bool entersScope, bool showsCulture,
-        bool takesValues, string name, Func<TContract, string?> select, ResolvedSets<TContract>? resolved)
+    private string? WordInLanguage<TContract>(
+        string language,
+        CultureLookup userLookup,
+        bool entersScope,
+        bool showsCulture,
+        bool takesValues,
+        string name,
+        Func<TContract, string?> select,
+        ResolvedSets<TContract>? resolved)
         where TContract : class
     {
         var languageLookup = this.ResolveLanguage(language);

@@ -141,7 +141,11 @@ internal static class TextParameters
     /// The parameters of a method, each with whether its wording shows it (<see cref="FindShownParameters"/>).
     /// </summary>
     /// <param name="declaration">The declaration of the method, or <see langword="null"/> when it has none to read.</param>
-    public static EquatableArray<TextParameter> Read(IMethodSymbol method, MethodDeclarationSyntax? declaration, SemanticModel? semanticModel, CancellationToken cancellationToken)
+    public static EquatableArray<TextParameter> Read(
+        IMethodSymbol method,
+        MethodDeclarationSyntax? declaration,
+        SemanticModel? semanticModel,
+        CancellationToken cancellationToken)
     {
         var shown = declaration is not null && semanticModel is not null
             ? FindShownParameters(method, declaration, semanticModel, cancellationToken)
@@ -166,7 +170,11 @@ internal static class TextParameters
     /// </summary>
     // Other languages must show what the default wording shows (LOC402). It errs to the side of showing, so a value
     // handed to a helper counts as shown.
-    private static bool[] FindShownParameters(IMethodSymbol method, MethodDeclarationSyntax declaration, SemanticModel semanticModel, CancellationToken cancellationToken)
+    private static bool[] FindShownParameters(
+        IMethodSymbol method,
+        MethodDeclarationSyntax declaration,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
     {
         var shown = new bool[method.Parameters.Length];
 
@@ -229,7 +237,10 @@ internal static class TextParameters
     /// </summary>
     // A generated contract marks this with [ShownValue], and a hand-written one doesn't. The set is found among the
     // classes whose name ends in the default language.
-    public static bool[]? FindShownByDefaultSet(IMethodSymbol text, Compilation compilation, CancellationToken cancellationToken)
+    public static bool[]? FindShownByDefaultSet(
+        IMethodSymbol text,
+        Compilation compilation,
+        CancellationToken cancellationToken)
     {
         if (!SymbolEqualityComparer.Default.Equals(text.ContainingAssembly, compilation.Assembly)
             || SupportedLanguages.ReadCodes(compilation.Assembly) is not [var defaultLanguage, ..])
@@ -263,7 +274,11 @@ internal static class TextParameters
     /// <c>count switch { 1 => "1 item", var n => $"{n} items" }</c>, and in <c>count is int n</c>.
     /// </summary>
     // Bound only for a switch or an is-pattern on a parameter whose patterns declare a variable.
-    private static Dictionary<ISymbol, int> FindPatternVariables(IMethodSymbol method, SyntaxNode body, SemanticModel semanticModel, CancellationToken cancellationToken)
+    private static Dictionary<ISymbol, int> FindPatternVariables(
+        IMethodSymbol method,
+        SyntaxNode body,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
     {
         var variables = new Dictionary<ISymbol, int>(SymbolEqualityComparer.Default);
         HashSet<string>? redeclared = null;
@@ -370,7 +385,11 @@ internal static class TextParameters
     /// </summary>
     // A name read as a value that nothing nearer redeclares is the parameter. This avoids binding the body, which costs
     // more than everything else read on every edit.
-    internal static int? FindParameterBySyntax(IdentifierNameSyntax identifier, IMethodSymbol method, SyntaxNode body, ref HashSet<string>? redeclared)
+    internal static int? FindParameterBySyntax(
+        IdentifierNameSyntax identifier,
+        IMethodSymbol method,
+        SyntaxNode body,
+        ref HashSet<string>? redeclared)
     {
         var name = identifier.Identifier.ValueText;
         IParameterSymbol? found = null;
@@ -481,7 +500,8 @@ internal static class TextParameters
     /// The using directives in reach of a method, outermost first. A <see langword="global"/> one is left out, because it
     /// reaches every file already.
     /// </summary>
-    public static (ImmutableArray<string> OfFile, ImmutableArray<string> OfNamespace) ReadUsings(MethodDeclarationSyntax declaration)
+    public static (ImmutableArray<string> OfFile, ImmutableArray<string> OfNamespace) ReadUsings(
+        MethodDeclarationSyntax declaration)
     {
         var ofFile = ImmutableArray.CreateBuilder<string>();
         var ofNamespace = ImmutableArray.CreateBuilder<string>();
@@ -586,7 +606,9 @@ internal static class TextParameters
     /// <summary>
     /// Writes a tuple with its element names, because a set implementing the contract must use the same.
     /// </summary>
-    private static void WriteTuple(ImmutableArray<IFieldSymbol> elements, List<(string? Namespace, StringBuilder Text)> parts)
+    private static void WriteTuple(
+        ImmutableArray<IFieldSymbol> elements,
+        List<(string? Namespace, StringBuilder Text)> parts)
     {
         Append(parts, "(");
 
@@ -690,9 +712,7 @@ internal readonly record struct TextParameter(
 /// The using directives of the default-language set that its contract repeats, as written (<c>using MyApp.Domain;</c>).
 /// Empty unless a parameter's type doesn't bind yet, because that type is copied as written.
 /// </summary>
-internal readonly record struct RepeatedUsings(
-    EquatableArray<string> OfFile,
-    EquatableArray<string> OfNamespace);
+internal readonly record struct RepeatedUsings(EquatableArray<string> OfFile, EquatableArray<string> OfNamespace);
 
 /// <summary>
 /// A part of a type's name as generated code writes it: the namespace of the type it starts with, and the text up to
@@ -700,6 +720,4 @@ internal readonly record struct RepeatedUsings(
 /// <c>System.Collections.Generic</c> and <c>Order?&gt;</c> of <c>Order</c>'s namespace. A part without a namespace is
 /// text alone, such as <c>string</c>.
 /// </summary>
-internal readonly record struct TypeNamePart(
-    string? Namespace,
-    string Text);
+internal readonly record struct TypeNamePart(string? Namespace, string Text);

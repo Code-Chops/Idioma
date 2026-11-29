@@ -88,7 +88,11 @@ public sealed class SetOfEnumAnalyzer : DiagnosticAnalyzer
         return isFirst;
     }
 
-    private static void ReportMissing(SyntaxNodeAnalysisContext context, INamedTypeSymbol set, SetOfEnumPlan plan, Location location)
+    private static void ReportMissing(
+        SyntaxNodeAnalysisContext context,
+        INamedTypeSymbol set,
+        SetOfEnumPlan plan,
+        Location location)
     {
         var pronoun = plan.Missing.Length is 1 ? "it" : "them";
 
@@ -103,7 +107,12 @@ public sealed class SetOfEnumAnalyzer : DiagnosticAnalyzer
             advice));
     }
 
-    private static void ReportExtra(SyntaxNodeAnalysisContext context, INamedTypeSymbol set, SetOfEnumPlan plan, INamedTypeSymbol @enum, Location location)
+    private static void ReportExtra(
+        SyntaxNodeAnalysisContext context,
+        INamedTypeSymbol set,
+        SetOfEnumPlan plan,
+        INamedTypeSymbol @enum,
+        Location location)
     {
         var fix = plan.IsReplacedBySetInterface(@enum)
             ? $"Replace it with '{PackageNames.LocalizationSetName}'"
@@ -204,7 +213,10 @@ public sealed class SetOfEnumAnalyzer : DiagnosticAnalyzer
         return joined;
     }
 
-    private sealed record GeneratedContract(INamedTypeSymbol Contract, ImmutableArray<INamedTypeSymbol> Enums, bool IsOwn);
+    private sealed record GeneratedContract(
+        INamedTypeSymbol Contract,
+        ImmutableArray<INamedTypeSymbol> Enums,
+        bool IsOwn);
 }
 
 /// <summary>

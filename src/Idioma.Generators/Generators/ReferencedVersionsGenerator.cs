@@ -46,7 +46,9 @@ public sealed class ReferencedVersionsGenerator : IIncrementalGenerator
     /// <summary>
     /// The referenced assemblies built with an incompatible package version, sorted by name.
     /// </summary>
-    internal static EquatableArray<OtherVersionLibrary> ReadOtherVersions(Compilation compilation, CancellationToken cancellationToken)
+    internal static EquatableArray<OtherVersionLibrary> ReadOtherVersions(
+        Compilation compilation,
+        CancellationToken cancellationToken)
     {
         // The app runs every library with the version this compilation references.
         if (compilation.ReferencedAssemblyNames.FirstOrDefault(static name => String.Equals(name.Name, PackageNames.Assembly, StringComparison.Ordinal)) is not { } used)

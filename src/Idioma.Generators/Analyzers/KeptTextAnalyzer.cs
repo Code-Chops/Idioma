@@ -19,6 +19,11 @@ public sealed class KeptTextAnalyzer : DiagnosticAnalyzer
 
     private const string ContractAttributeName = "LocalizationContractAttribute";
 
+    /// <summary>
+    /// Longer than this, a text is named by what it reads, such as <c>LocalizedText.Inline</c>, rather than written out.
+    /// </summary>
+    private const int MaxWrittenLength = 80;
+
     private static readonly DiagnosticDescriptor KeptTextRule = new(
         id: KeptTextDiagnosticId,
         title: "Text kept in a static member",
@@ -72,11 +77,6 @@ public sealed class KeptTextAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// Longer than this, a text is named by what it reads, such as <c>LocalizedText.Inline</c>, rather than written out.
-    /// </summary>
-    private const int MaxWrittenLength = 80;
-
-    /// <summary>
     /// The text as the code writes it, on one line, such as <c>ShopLocalization.Greeting("Ada")</c>. A long one, such as
     /// an inline text with its wording in every language, by the member it reads.
     /// </summary>
@@ -123,7 +123,11 @@ public sealed class KeptTextAnalyzer : DiagnosticAnalyzer
     /// </summary>
     /// <param name="isEnumerated">Whether the initializer enumerates what the expression gives, as <c>ToList()</c> does.</param>
     /// <param name="runsLambdas">Whether a lambda the expression is runs as the initializer does.</param>
-    private static IOperation? FindText(IOperation operation, INamedTypeSymbol text, bool isEnumerated, bool runsLambdas)
+    private static IOperation? FindText(
+        IOperation operation,
+        INamedTypeSymbol text,
+        bool isEnumerated,
+        bool runsLambdas)
     {
         // A nameof names a text and reads none.
         if (operation is ILocalFunctionOperation or INameOfOperation || (operation is IAnonymousFunctionOperation && !runsLambdas))
@@ -156,7 +160,12 @@ public sealed class KeptTextAnalyzer : DiagnosticAnalyzer
     /// </summary>
     private static bool IsOfLinq(IMethodSymbol method)
     {
-        var isOfLinq = method.ContainingType is { Name: "Enumerable", ContainingNamespace: { Name: "Linq", ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } } };
+        var isOfLinq = method.ContainingType is
+        {
+            Name: "Enumerable",
+            ContainingNamespace: { Name: "Linq", ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } },
+        };
+
         return isOfLinq;
     }
 

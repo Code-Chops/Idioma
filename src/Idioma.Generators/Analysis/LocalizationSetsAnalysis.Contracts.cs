@@ -194,7 +194,11 @@ internal sealed partial record LocalizationSetsAnalysis
     /// Whether a default-language set starts its contract. It doesn't when another set started it or a type has its
     /// name (<c>LOC200</c>).
     /// </summary>
-    private static bool StartsContract(DiscoveredLocalization set, string contractName, string contractFullName, ContractsPass pass)
+    private static bool StartsContract(
+        DiscoveredLocalization set,
+        string contractName,
+        string contractFullName,
+        ContractsPass pass)
     {
         var findings = pass.Findings;
 
@@ -233,7 +237,10 @@ internal sealed partial record LocalizationSetsAnalysis
     /// Whether the generated class holds the texts. It doesn't when generated code can't create the set or a type or
     /// namespace has its name (<c>LOC200</c>). The contract is still written.
     /// </summary>
-    private static bool CanHoldTexts(DiscoveredLocalization set, string baseName, ImmutableArray<LocalizationSetsFinding>.Builder? findings)
+    private static bool CanHoldTexts(
+        DiscoveredLocalization set,
+        string baseName,
+        ImmutableArray<LocalizationSetsFinding>.Builder? findings)
     {
         // The texts take their default wording from an instance the generated code creates. This isn't LOC207,
         // because that advises excluding the set, which a default-language set must never be.
@@ -266,7 +273,10 @@ internal sealed partial record LocalizationSetsAnalysis
     /// Reports the texts the contract or generated class can't hold (<c>LOC300</c>, <c>LOC303</c>, <c>LOC305</c>,
     /// <c>LOC400</c>), each at the text to change.
     /// </summary>
-    private static void ReportTexts(DiscoveredLocalization set, string baseName, ImmutableArray<LocalizationSetsFinding>.Builder? findings)
+    private static void ReportTexts(
+        DiscoveredLocalization set,
+        string baseName,
+        ImmutableArray<LocalizationSetsFinding>.Builder? findings)
     {
         foreach (var member in set.OfContract.Texts)
         {

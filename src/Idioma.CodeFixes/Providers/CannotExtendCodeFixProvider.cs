@@ -21,7 +21,10 @@ public sealed class CannotExtendCodeFixProvider : CodeFixProvider
 {
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = [LocalizationSetsPart.CannotExtendDiagnosticId];
 
-    public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
+    public override FixAllProvider GetFixAllProvider()
+    {
+        return WellKnownFixAllProviders.BatchFixer;
+    }
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
@@ -42,7 +45,11 @@ public sealed class CannotExtendCodeFixProvider : CodeFixProvider
     /// The fix, or <see langword="null"/> when no single edit resolves it. Checks run in the generator's order, so the
     /// fix is for the problem the message names.
     /// </summary>
-    private static CodeAction? CreateFix(Solution solution, TypeDeclarationSyntax declaration, INamedTypeSymbol type, Diagnostic diagnostic)
+    private static CodeAction? CreateFix(
+        Solution solution,
+        TypeDeclarationSyntax declaration,
+        INamedTypeSymbol type,
+        Diagnostic diagnostic)
     {
         if (diagnostic.Properties.TryGetValue(LocalizationSetsPart.SuggestedNameProperty, out var suggestedName) && suggestedName is not null)
         {
@@ -93,27 +100,39 @@ public sealed class CannotExtendCodeFixProvider : CodeFixProvider
         return false;
     }
 
-    private static CodeAction RemoveModifier(Solution solution, TypeDeclarationSyntax declaration, INamedTypeSymbol type, SyntaxKind modifier)
+    private static CodeAction RemoveModifier(
+        Solution solution,
+        TypeDeclarationSyntax declaration,
+        INamedTypeSymbol type,
+        SyntaxKind modifier)
     {
         var keyword = SyntaxFacts.GetText(modifier);
 
-        return CodeAction.Create(
+        var action = CodeAction.Create(
             title: $"Remove '{keyword}' from '{declaration.Identifier.ValueText}'",
             createChangedSolution: cancellationToken => RemoveModifierAsync(solution, type, modifier, cancellationToken),
             equivalenceKey: $"Remove.{keyword}");
+
+        return action;
     }
 
     /// <summary>
     /// Removes a modifier from every part of the class, because each part of a partial class may repeat it.
     /// </summary>
-    private static async Task<Solution> RemoveModifierAsync(Solution solution, INamedTypeSymbol type, SyntaxKind modifier, CancellationToken cancellationToken)
+    private static async Task<Solution> RemoveModifierAsync(
+        Solution solution,
+        INamedTypeSymbol type,
+        SyntaxKind modifier,
+        CancellationToken cancellationToken)
     {
         var parts = await CodeFixSupport.GetPartsAsync(type, cancellationToken).ConfigureAwait(false);
 
-        return await CodeFixSupport.ReplaceNodesAsync(
+        solution = await CodeFixSupport.ReplaceNodesAsync(
             solution,
             parts.Where(part => part.Modifiers.Any(modifier)),
             part => CodeFixSupport.RemoveModifier(part, modifier),
             cancellationToken).ConfigureAwait(false);
+
+        return solution;
     }
 }

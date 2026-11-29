@@ -4,6 +4,13 @@ namespace CodeChops.Idioma.Generators;
 internal static partial class LocalizationContractSource
 {
     /// <summary>
+    /// The method of <c>TextsByValue</c> that gives <see langword="null"/> for a value without a text.
+    /// </summary>
+    private const string FindName = "Find";
+
+    private const string TextKeysName = "TextKeysOf";
+
+    /// <summary>
     /// Writes the generated class with its texts. For an enum's texts, it adds the switch to <paramref name="lookups"/>.
     /// </summary>
     private static void AppendTexts(StringBuilder sb, StringBuilder lookups, ContractFile file)
@@ -126,15 +133,15 @@ internal static partial class LocalizationContractSource
             : $"<see cref=\"{LocalizationSetsAnalysis.LookupName}({type})\"/>";
 
         sb.AppendLine();
-        sb.AppendLine($$"""
+        sb.AppendLine($"""
                 /// <summary>
-                /// The text of a value of {{enumLink}}{{example}}.
+                /// The text of a value of {enumLink}{example}.
                 /// </summary>
                 /// <remarks>
                 /// A value that isn't a member of the enum, such as a combination of flags, shows as <c>ToString()</c> writes it.
                 /// </remarks>
-                {{GeneratedFile.ImportedCodeAttributes}}
-                {{(@enum.IsPublic ? "public" : "internal")}} static string {{LocalizationSetsAnalysis.LookupName}}({{type}} value) => TextsByValue<{{name}}>.Get(value);
+                {GeneratedFile.ImportedCodeAttributes}
+                {(@enum.IsPublic ? "public" : "internal")} static string {LocalizationSetsAnalysis.LookupName}({type} value) => TextsByValue<{name}>.Get(value);
             """);
 
         // No GetText() where the enum's assembly has one already (AppendEnumTextsRegistration), because a second would
@@ -197,11 +204,6 @@ internal static partial class LocalizationContractSource
                 """);
         }
     }
-
-    /// <summary>
-    /// The method of <c>TextsByValue</c> that gives <see langword="null"/> for a value without a text.
-    /// </summary>
-    private const string FindName = "Find";
 
     /// <summary>
     /// Writes <c>GetTextByKey</c> and <c>TextKeys</c>, such as
@@ -298,8 +300,6 @@ internal static partial class LocalizationContractSource
             }
             """);
     }
-
-    private const string TextKeysName = "TextKeysOf";
 
     /// <summary>
     /// Writes the class behind <c>TextKeys</c>. Generic, so no text can hide it.

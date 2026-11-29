@@ -43,7 +43,11 @@ public sealed partial class LocalizationRegistry
         /// </summary>
         private ConcurrentDictionary<Type, object> ResolvedByContract { get; } = new();
 
-        public CultureLookup(LocalizationRegistry registry, CultureFallback fallback, CultureInfo? culture, string? language)
+        public CultureLookup(
+            LocalizationRegistry registry,
+            CultureFallback fallback,
+            CultureInfo? culture,
+            string? language)
         {
             var setsByLanguage = registry.SetsByLanguage;
             var names = new List<string>(capacity: 4);

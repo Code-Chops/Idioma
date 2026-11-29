@@ -14,10 +14,23 @@ internal readonly struct EquatableArray<T>(ImmutableArray<T> array) : IEquatable
     /// <summary>
     /// The wrapped array, with a <see langword="default"/> value normalized to empty.
     /// </summary>
-    public ImmutableArray<T> AsImmutableArray() => array.IsDefault ? ImmutableArray<T>.Empty : array;
+    public ImmutableArray<T> AsImmutableArray()
+    {
+        var normalized = array.IsDefault ? ImmutableArray<T>.Empty : array;
+        return normalized;
+    }
 
-    public bool Equals(EquatableArray<T> other) => this.AsImmutableArray().SequenceEqual(other.AsImmutableArray());
-    public override bool Equals(object? obj) => obj is EquatableArray<T> other && this.Equals(other);
+    public bool Equals(EquatableArray<T> other)
+    {
+        var equals = this.AsImmutableArray().SequenceEqual(other.AsImmutableArray());
+        return equals;
+    }
+
+    public override bool Equals(object? obj)
+    {
+        var equals = obj is EquatableArray<T> other && this.Equals(other);
+        return equals;
+    }
 
     public override int GetHashCode()
     {
@@ -40,7 +53,18 @@ internal readonly struct EquatableArray<T>(ImmutableArray<T> array) : IEquatable
         return false;
     }
 
-    public ImmutableArray<T>.Enumerator GetEnumerator() => this.AsImmutableArray().GetEnumerator();
-    IEnumerator<T> IEnumerable<T>.GetEnumerator() => ((IEnumerable<T>)this.AsImmutableArray()).GetEnumerator();
-    IEnumerator IEnumerable.GetEnumerator() => ((IEnumerable)this.AsImmutableArray()).GetEnumerator();
+    public ImmutableArray<T>.Enumerator GetEnumerator()
+    {
+        return this.AsImmutableArray().GetEnumerator();
+    }
+
+    IEnumerator<T> IEnumerable<T>.GetEnumerator()
+    {
+        return ((IEnumerable<T>)this.AsImmutableArray()).GetEnumerator();
+    }
+
+    IEnumerator IEnumerable.GetEnumerator()
+    {
+        return ((IEnumerable)this.AsImmutableArray()).GetEnumerator();
+    }
 }

@@ -13,10 +13,13 @@ internal static class MethodWording
 
     /// <summary>
     /// The constant or interpolated string a method returns, each value in braces as written. A choice with <c>? :</c>
-    /// or a <c>switch</c> gives each wording, apart by <see cref="ChoiceSeparator"/>: <c>1 item / {count} items</c>.
-    /// <see langword="null"/> for any other method.
+    /// or a <see langword="switch"/> gives each wording, apart by <see cref="ChoiceSeparator"/>:
+    /// <c>1 item / {count} items</c>. <see langword="null"/> for any other method.
     /// </summary>
-    public static string? Read(MethodDeclarationSyntax declaration, SemanticModel semanticModel, CancellationToken cancellationToken)
+    public static string? Read(
+        MethodDeclarationSyntax declaration,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
     {
         var expression = declaration.ExpressionBody?.Expression
                          ?? (declaration.Body is { Statements: [ReturnStatementSyntax { Expression: { } returned }] } ? returned : null);
@@ -25,7 +28,11 @@ internal static class MethodWording
         return wording;
     }
 
-    private static string? Read(ExpressionSyntax expression, MethodDeclarationSyntax declaration, SemanticModel semanticModel, CancellationToken cancellationToken)
+    private static string? Read(
+        ExpressionSyntax expression,
+        MethodDeclarationSyntax declaration,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
     {
         if (ConstantWording.ReadString(expression) is { } written)
             return written;
@@ -76,7 +83,7 @@ internal static class MethodWording
         {
             ConditionalExpressionSyntax conditional => [conditional.WhenTrue, conditional.WhenFalse],
             SwitchExpressionSyntax @switch => @switch.Arms.Select(static arm => arm.Expression).Where(static arm => arm is not ThrowExpressionSyntax),
-            _ => (IEnumerable<ExpressionSyntax>?)null,
+            _ => null,
         };
 
         return choices;
@@ -88,7 +95,11 @@ internal static class MethodWording
     /// </summary>
     // A literal or interpolated string is read as written without binding, because discovery reads every text on every
     // edit.
-    private static bool AddChoices(IEnumerable<ExpressionSyntax> choices, List<string> wordings, MethodDeclarationSyntax declaration, SemanticModel semanticModel,
+    private static bool AddChoices(
+        IEnumerable<ExpressionSyntax> choices,
+        List<string> wordings,
+        MethodDeclarationSyntax declaration,
+        SemanticModel semanticModel,
         CancellationToken cancellationToken)
     {
         foreach (var choice in choices)
@@ -208,7 +219,10 @@ internal static class MethodWording
                                || (!interpolated.StringStartToken.IsKind(SyntaxKind.InterpolatedSingleLineRawStringStartToken)
                                    && !interpolated.StringStartToken.IsKind(SyntaxKind.InterpolatedMultiLineRawStringStartToken));
 
-        var read = writesBraceTwice ? text.TextToken.ValueText.Replace("{{", "{").Replace("}}", "}") : text.TextToken.ValueText;
+        var read = writesBraceTwice
+            ? text.TextToken.ValueText.Replace("{{", "{").Replace("}}", "}")
+            : text.TextToken.ValueText;
+
         return read;
     }
 }

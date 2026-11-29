@@ -71,7 +71,10 @@ internal static class AnalyzerSupport
     /// The parameter an argument of an attribute takes: the one it names, or else the one of its place. <see langword="null"/>
     /// for a named property, as in <c>Name = ...</c>, and for an argument past the parameters.
     /// </summary>
-    public static string? FindParameterOfArgument(SeparatedSyntaxList<AttributeArgumentSyntax> arguments, int index, IMethodSymbol constructor)
+    public static string? FindParameterOfArgument(
+        SeparatedSyntaxList<AttributeArgumentSyntax> arguments,
+        int index,
+        IMethodSymbol constructor)
     {
         var argument = arguments[index];
 
@@ -86,7 +89,10 @@ internal static class AnalyzerSupport
     /// none.
     /// </summary>
     // Only where a diagnostic is reported, because it may bind the classes the set derives from.
-    public static string DescribeLanguage(INamedTypeSymbol set, Compilation compilation, CancellationToken cancellationToken)
+    public static string DescribeLanguage(
+        INamedTypeSymbol set,
+        Compilation compilation,
+        CancellationToken cancellationToken)
     {
         var language = LocalizationDiscovery.ReadLanguage(set, compilation, cancellationToken) is { } code
             ? $"'{code}'"

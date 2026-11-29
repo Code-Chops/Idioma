@@ -8,7 +8,10 @@ internal static partial class LocalizationDiscovery
     /// <summary>
     /// The language a set of this compilation serves, or <see langword="null"/>, for a message that names it.
     /// </summary>
-    public static string? ReadLanguage(INamedTypeSymbol set, Compilation compilation, CancellationToken cancellationToken)
+    public static string? ReadLanguage(
+        INamedTypeSymbol set,
+        Compilation compilation,
+        CancellationToken cancellationToken)
     {
         var reader = new WordingReader(compilation);
         var language = GetLanguage(set, GetSourceAncestors(set, reader, cancellationToken));
@@ -51,10 +54,8 @@ internal static partial class LocalizationDiscovery
 
         index = 0;
         for (var current = type.BaseType; current is { TypeKind: TypeKind.Class, SpecialType: not SpecialType.System_Object }; current = current.BaseType, index++)
-        {
             if (IsNameableSetAt(current, index, ancestors) && GetLanguage(current, [.. ancestors.Skip(index + 1)]) is { } inherited)
                 return inherited;
-        }
 
         return null;
     }

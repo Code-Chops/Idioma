@@ -65,7 +65,10 @@ public sealed class TextParametersAnalyzer : DiagnosticAnalyzer
         context.RegisterSyntaxNodeAction(c => AnalyzeMethod(c, localizationSet, shownValue, shownByHand), SyntaxKind.MethodDeclaration);
     }
 
-    private static void AnalyzeMethod(SyntaxNodeAnalysisContext context, INamedTypeSymbol localizationSet, INamedTypeSymbol? shownValue,
+    private static void AnalyzeMethod(
+        SyntaxNodeAnalysisContext context,
+        INamedTypeSymbol localizationSet,
+        INamedTypeSymbol? shownValue,
         ConcurrentDictionary<IMethodSymbol, bool[]?> shownByHand)
     {
         var declaration = (MethodDeclarationSyntax)context.Node;
@@ -138,7 +141,9 @@ public sealed class TextParametersAnalyzer : DiagnosticAnalyzer
     /// throws has no wording yet, as where "Implement interface" wrote <c>=> throw new NotImplementedException()</c>, so
     /// it gives a default array too.
     /// </summary>
-    private static ImmutableArray<ISymbol> FindUsedValues(MethodDeclarationSyntax declaration, SemanticModel semanticModel)
+    private static ImmutableArray<ISymbol> FindUsedValues(
+        MethodDeclarationSyntax declaration,
+        SemanticModel semanticModel)
     {
         var flow = declaration switch
         {
@@ -156,8 +161,13 @@ public sealed class TextParametersAnalyzer : DiagnosticAnalyzer
     /// Whether the default wording of a text shows a parameter's value: marked with <c>[ShownValue]</c>, or for a
     /// hand-written contract read from the default-language set (<see cref="TextParameters.FindShownByDefaultSet"/>).
     /// </summary>
-    private static bool IsShown(IMethodSymbol text, IParameterSymbol parameter, INamedTypeSymbol? shownValue,
-        ConcurrentDictionary<IMethodSymbol, bool[]?> shownByHand, Compilation compilation, CancellationToken cancellationToken)
+    private static bool IsShown(
+        IMethodSymbol text,
+        IParameterSymbol parameter,
+        INamedTypeSymbol? shownValue,
+        ConcurrentDictionary<IMethodSymbol, bool[]?> shownByHand,
+        Compilation compilation,
+        CancellationToken cancellationToken)
     {
         var marked = false;
 

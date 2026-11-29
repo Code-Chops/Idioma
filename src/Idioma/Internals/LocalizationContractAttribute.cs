@@ -45,8 +45,7 @@ public sealed class LocalizationContractAttribute : Attribute
     [EditorBrowsable(EditorBrowsableState.Never)]
     public LocalizationContractAttribute(params Type[] enums)
     {
-        // Checked, though only generated code calls it, because Enums promises a list.
-        ArgumentNullException.ThrowIfNull(enums);
+        Debug.Assert(enums is not null);
 
         this.Enums = enums;
     }

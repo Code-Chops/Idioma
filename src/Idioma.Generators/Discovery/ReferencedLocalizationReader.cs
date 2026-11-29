@@ -69,7 +69,10 @@ internal static class ReferencedLocalizationReader
     /// A referenced contract of an enum, with the interface a set of it lists, such as
     /// <c>ILocalizationSet&lt;Lib.OrderStatus&gt;</c>. <see langword="null"/> when no enum of it is accessible here.
     /// </summary>
-    private static ReferencedSetOfEnum? ReadSetOfEnum(IAssemblySymbol assembly, string contract, Compilation compilation)
+    private static ReferencedSetOfEnum? ReadSetOfEnum(
+        IAssemblySymbol assembly,
+        string contract,
+        Compilation compilation)
     {
         if (assembly.GetTypeByMetadataName(contract) is not { } type)
             return null;
@@ -84,6 +87,7 @@ internal static class ReferencedLocalizationReader
         var setInterface = String.Join(", ", enums.Select(static @enum =>
             $"{SupportedLanguages.SetInterface}<{@enum.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat.WithGlobalNamespaceStyle(SymbolDisplayGlobalNamespaceStyle.Omitted))}>"));
 
-        return new ReferencedSetOfEnum(contract, setInterface);
+        var referencedSetOfEnum = new ReferencedSetOfEnum(contract, setInterface);
+        return referencedSetOfEnum;
     }
 }

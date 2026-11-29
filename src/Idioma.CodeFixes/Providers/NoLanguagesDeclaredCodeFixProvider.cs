@@ -24,7 +24,10 @@ public sealed class NoLanguagesDeclaredCodeFixProvider : CodeFixProvider
 
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = [LocalizationSetsPart.NoLanguagesDeclaredDiagnosticId];
 
-    public override FixAllProvider? GetFixAllProvider() => null;
+    public override FixAllProvider? GetFixAllProvider()
+    {
+        return null;
+    }
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
@@ -74,9 +77,11 @@ public sealed class NoLanguagesDeclaredCodeFixProvider : CodeFixProvider
         var languages = names.Select(static name => ToLanguage(name!)).ToArray();
 
         var isValid = languages.All(SupportedLanguages.IsCultureName)
-                      && languages.Distinct(StringComparer.OrdinalIgnoreCase).Count() == languages.Length;
+                      && languages.Distinct(StringComparer.OrdinalIgnoreCase).Take(languages.Length + 1).Count() == languages.Length;
 
-        return isValid ? languages : null;
+        return isValid ?
+            languages
+            : null;
     }
 
     /// <summary>
@@ -115,7 +120,10 @@ public sealed class NoLanguagesDeclaredCodeFixProvider : CodeFixProvider
     /// The file with <c>[assembly: SupportedLanguages(...)]</c> after its usings and other assembly attributes, by its
     /// name alone where that binds, else by its full name.
     /// </summary>
-    private static CompilationUnitSyntax AddAttribute(CompilationUnitSyntax compilationUnit, SemanticModel semanticModel, string[] languages)
+    private static CompilationUnitSyntax AddAttribute(
+        CompilationUnitSyntax compilationUnit,
+        SemanticModel semanticModel,
+        string[] languages)
     {
         var endOfLine = CodeFixSupport.FindEndOfLine(compilationUnit);
         var first = compilationUnit.Members.FirstOrDefault();
@@ -146,8 +154,10 @@ public sealed class NoLanguagesDeclaredCodeFixProvider : CodeFixProvider
         while (blank < leading.Count && leading[blank].Kind() is SyntaxKind.WhitespaceTrivia or SyntaxKind.EndOfLineTrivia)
             blank++;
 
-        return compilationUnit
+        compilationUnit = compilationUnit
             .ReplaceNode(first, first.WithLeadingTrivia(leading.Skip(blank).Prepend(endOfLine)))
             .AddAttributeLists(attribute.WithLeadingTrivia(leading.Take(blank)));
+
+        return compilationUnit;
     }
 }

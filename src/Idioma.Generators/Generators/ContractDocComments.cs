@@ -6,14 +6,14 @@ namespace CodeChops.Idioma.Generators;
 internal static class ContractDocComments
 {
     /// <summary>
-    /// The line terminators of C#, the pair first so it counts as one break.
-    /// </summary>
-    private static readonly string[] LineBreaks = ["\r\n", "\r", "\n", "\u0085", "\u2028", "\u2029"];
-
-    /// <summary>
     /// The longest a wording stands next to its link, because a tooltip lists every language.
     /// </summary>
     private const int MaxWordingLength = 80;
+
+    /// <summary>
+    /// The line terminators of C#, the pair first so it counts as one break.
+    /// </summary>
+    private static readonly string[] LineBreaks = ["\r\n", "\r", "\n", "\u0085", "\u2028", "\u2029"];
 
     /// <summary>
     /// The sets a contract links to, in the order of <see cref="LocalizationContract.Sets"/>.
@@ -30,54 +30,52 @@ internal static class ContractDocComments
     }
 
     /// <summary>
-    /// A set a contract links to, with its texts by name, because every set is asked about every text.
+    /// Writes a generated member's doc comment: the property's own comment, else its default wording, else a plain
+    /// description, then a link to its wording in every language.
     /// </summary>
-    public sealed class IndexedSet
+    public static void AppendMemberDocs(
+        StringBuilder sb,
+        LocalizationContract contract,
+        IndexedSet[] sets,
+        string className,
+        LocalizationMember member)
     {
-        public IndexedSet(SetLink link, bool sharesLanguage)
+        if (member.HasDocComment)
         {
-            this.Link = link;
-            this.SharesLanguage = sharesLanguage;
-            this.DeclaredTexts = new HashSet<string>(link.DeclaredTexts, StringComparer.Ordinal);
-
-            // The first class by a text's name is the nearest one declaring it.
-            foreach (var inherited in link.InheritedTexts)
-                if (!this.InheritedTexts.ContainsKey(inherited.Name))
-                    this.InheritedTexts.Add(inherited.Name, inherited);
-
-            foreach (var wording in link.Wordings)
-                this.Wordings[wording.Name] = wording.Wording;
+            sb.AppendLine($"    /// <inheritdoc cref=\"{className}.{CodeEscaping.EscapeIdentifier(member.Name)}\"/>");
+        }
+        else
+        {
+            sb.AppendLine("    /// <summary>");
+            if (member.DefaultText is { } text)
+            {
+                // One /// line per line of text, because any line break C# knows would end the comment.
+                foreach (var line in CodeEscaping.EscapeXml(text).Split(LineBreaks, StringSplitOptions.None))
+                    sb.AppendLine($"    /// {line}");
+            }
+            else
+            {
+                sb.AppendLine($"    /// The <c>{member.Name}</c> text of <see cref=\"{className}\"/>.");
+            }
+            sb.AppendLine("    /// </summary>");
         }
 
-        public SetLink Link { get; }
+        sb.AppendLine("""
+                /// <remarks>
+                /// Wording:
+                /// <list type="bullet">
+            """);
+        foreach (var set in sets)
+        {
+            var cref = GetCref(contract.Namespace, set, member.Name);
+            var note = GetWordingNote(contract.Namespace, set, member.Name);
 
-        /// <summary>
-        /// Whether another linked set has this language, as a rewording does. The links to both then name the set.
-        /// </summary>
-        public bool SharesLanguage { get; }
-
-        public HashSet<string> DeclaredTexts { get; }
-
-        public Dictionary<string, InheritedText> InheritedTexts { get; } = new(StringComparer.Ordinal);
-
-        public Dictionary<string, string> Wordings { get; } = new(StringComparer.Ordinal);
-    }
-
-    /// <summary>
-    /// Where a set's wording of a text is: the set's own member, the nearest class that declares an inherited one, or
-    /// else the set itself.
-    /// </summary>
-    // A cref doesn't find an inherited member (CS1574), an explicit implementation has no name, and an overloaded
-    // method has no name of its own (CS0419).
-    private static (string Namespace, string TypeName, bool HasMember, bool IsInherited) GetCrefTarget(IndexedSet set, string member)
-    {
-        if (set.DeclaredTexts.Contains(member))
-            return (set.Link.Namespace, CodeEscaping.EscapeIdentifier(set.Link.Name), HasMember: true, IsInherited: false);
-
-        if (set.InheritedTexts.TryGetValue(member, out var inherited))
-            return (inherited.Namespace, inherited.TypeName, HasMember: true, IsInherited: true);
-
-        return (set.Link.Namespace, CodeEscaping.EscapeIdentifier(set.Link.Name), HasMember: false, IsInherited: false);
+            sb.AppendLine($"    /// <item><description><see cref=\"{cref}\">{set.Link.Language}</see>{note}</description></item>");
+        }
+        sb.AppendLine("""
+                /// </list>
+                /// </remarks>
+            """);
     }
 
     /// <summary>
@@ -90,6 +88,25 @@ internal static class ContractDocComments
 
         var cref = target.HasMember ? $"{type}.{CodeEscaping.EscapeIdentifier(member)}" : type;
         return cref;
+    }
+
+    /// <summary>
+    /// Where a set's wording of a text is: the set's own member, the nearest class that declares an inherited one, or
+    /// else the set itself.
+    /// </summary>
+    // A cref doesn't find an inherited member (CS1574), an explicit implementation has no name, and an overloaded
+    // method has no name of its own (CS0419).
+    private static (string Namespace, string TypeName, bool HasMember, bool IsInherited) GetCrefTarget(
+        IndexedSet set,
+        string member)
+    {
+        if (set.DeclaredTexts.Contains(member))
+            return (set.Link.Namespace, CodeEscaping.EscapeIdentifier(set.Link.Name), HasMember: true, IsInherited: false);
+
+        if (set.InheritedTexts.TryGetValue(member, out var inherited))
+            return (inherited.Namespace, inherited.TypeName, HasMember: true, IsInherited: true);
+
+        return (set.Link.Namespace, CodeEscaping.EscapeIdentifier(set.Link.Name), HasMember: false, IsInherited: false);
     }
 
     /// <summary>
@@ -150,47 +167,36 @@ internal static class ContractDocComments
     }
 
     /// <summary>
-    /// Writes a generated member's doc comment: the property's own comment, else its default wording, else a plain
-    /// description, then a link to its wording in every language.
+    /// A set a contract links to, with its texts by name, because every set is asked about every text.
     /// </summary>
-    public static void AppendMemberDocs(StringBuilder sb, LocalizationContract contract, IndexedSet[] sets, string className,
-        LocalizationMember member)
+    public sealed class IndexedSet
     {
-        if (member.HasDocComment)
+        public IndexedSet(SetLink link, bool sharesLanguage)
         {
-            sb.AppendLine($"    /// <inheritdoc cref=\"{className}.{CodeEscaping.EscapeIdentifier(member.Name)}\"/>");
-        }
-        else
-        {
-            sb.AppendLine("    /// <summary>");
-            if (member.DefaultText is { } text)
-            {
-                // One /// line per line of text, because any line break C# knows would end the comment.
-                foreach (var line in CodeEscaping.EscapeXml(text).Split(LineBreaks, StringSplitOptions.None))
-                    sb.AppendLine($"    /// {line}");
-            }
-            else
-            {
-                sb.AppendLine($"    /// The <c>{member.Name}</c> text of <see cref=\"{className}\"/>.");
-            }
-            sb.AppendLine("    /// </summary>");
+            this.Link = link;
+            this.SharesLanguage = sharesLanguage;
+            this.DeclaredTexts = new HashSet<string>(link.DeclaredTexts, StringComparer.Ordinal);
+
+            // The first class by a text's name is the nearest one declaring it.
+            foreach (var inherited in link.InheritedTexts)
+                if (!this.InheritedTexts.ContainsKey(inherited.Name))
+                    this.InheritedTexts.Add(inherited.Name, inherited);
+
+            foreach (var wording in link.Wordings)
+                this.Wordings[wording.Name] = wording.Wording;
         }
 
-        sb.AppendLine("""
-                /// <remarks>
-                /// Wording:
-                /// <list type="bullet">
-            """);
-        foreach (var set in sets)
-        {
-            var cref = GetCref(contract.Namespace, set, member.Name);
-            var note = GetWordingNote(contract.Namespace, set, member.Name);
+        public SetLink Link { get; }
 
-            sb.AppendLine($"    /// <item><description><see cref=\"{cref}\">{set.Link.Language}</see>{note}</description></item>");
-        }
-        sb.AppendLine("""
-                /// </list>
-                /// </remarks>
-            """);
+        /// <summary>
+        /// Whether another linked set has this language, as a rewording does. The links to both then name the set.
+        /// </summary>
+        public bool SharesLanguage { get; }
+
+        public HashSet<string> DeclaredTexts { get; }
+
+        public Dictionary<string, InheritedText> InheritedTexts { get; } = new(StringComparer.Ordinal);
+
+        public Dictionary<string, string> Wordings { get; } = new(StringComparer.Ordinal);
     }
 }

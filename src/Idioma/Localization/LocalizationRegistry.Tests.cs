@@ -345,14 +345,6 @@ public sealed partial class LocalizationRegistryTests
     }
 
     [Test]
-    public void Create_WithNullLanguage_ShouldThrow()
-    {
-        // Arrange & Act & Assert
-        Should.Throw<ArgumentNullException>(() => LocalizationRegistry.Create([], null!));
-        Should.Throw<ArgumentNullException>(() => LocalizationRegistry.Create([], "en", null!, "nl"));
-    }
-
-    [Test]
     public void Create_WithLanguageListedTwice_ShouldThrow()
     {
         // Arrange & Act & Assert: the same language twice, in two spellings.
@@ -486,16 +478,13 @@ public sealed partial class LocalizationRegistryTests
     }
 
     [Test]
-    public void GetByCulture_AndCreate_ShouldThrowForNullArguments()
+    public void PublicLookups_ShouldThrowForNullArguments()
     {
-        // Arrange
-        var registry = LocalizationRegistry.Create([]);
-
-        // Act & Assert
-        Should.Throw<ArgumentNullException>(() => registry.GetByCulture(null!, CultureInfo.InvariantCulture));
-        Should.Throw<ArgumentNullException>(() => registry.GetByCulture(typeof(IRegistryLocalization), null!));
-        Should.Throw<ArgumentNullException>(() => LocalizationRegistry.Create(null!));
-        Should.Throw<ArgumentNullException>(() => LocalizationRegistry.Create([null!])).ParamName.ShouldBe("sets");
+        // Arrange & Act & Assert
+        Should.Throw<ArgumentNullException>(() => LocalizationRegistry.GetLocalizationSet(null!, CultureInfo.InvariantCulture)).ParamName.ShouldBe("contract");
+        Should.Throw<ArgumentNullException>(() => LocalizationRegistry.GetLocalizationSet(typeof(IRegistryLocalization), null!)).ParamName.ShouldBe("culture");
+        Should.Throw<ArgumentNullException>(() => LocalizationRegistry.GetLocalizationSet<IRegistryLocalization>(null!)).ParamName.ShouldBe("culture");
+        Should.Throw<ArgumentNullException>(() => LocalizationRegistry.IsServed(null!)).ParamName.ShouldBe("culture");
     }
 
     [Test]

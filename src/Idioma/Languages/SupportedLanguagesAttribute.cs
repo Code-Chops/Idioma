@@ -99,6 +99,9 @@ public sealed class SupportedLanguagesAttribute : Attribute
     /// </param>
     public SupportedLanguagesAttribute(string defaultLanguage, params string[] otherLanguages)
     {
+        ArgumentException.ThrowIfNullOrEmpty(defaultLanguage);
+        ArgumentNullException.ThrowIfNull(otherLanguages);
+
         this.Languages = [defaultLanguage, .. otherLanguages];
     }
 }

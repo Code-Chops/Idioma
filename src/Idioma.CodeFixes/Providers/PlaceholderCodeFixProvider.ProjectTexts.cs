@@ -16,6 +16,9 @@ public sealed partial class PlaceholderCodeFixProvider
     {
         private static readonly ConditionalWeakTable<Compilation, ProjectTexts> PerCompilation = new();
 
+        // Spans only, so this doesn't keep the file's syntax alive.
+        private static readonly ConditionalWeakTable<SyntaxTree, ConcurrentDictionary<string, ImmutableArray<TextSpan>>> UsesPerTree = new();
+
         private object Gate { get; } = new();
         private Dictionary<PropertyDeclarationSyntax, Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax>?> Fixes { get; } = [];
         private HashSet<string> ExpectedNames { get; } = new(StringComparer.Ordinal);
@@ -25,12 +28,17 @@ public sealed partial class PlaceholderCodeFixProvider
 
         public Compilation Compilation { get; } = compilation;
 
-        public static ProjectTexts Of(Compilation compilation) => PerCompilation.GetValue(compilation, static compilation => new ProjectTexts(compilation));
+        public static ProjectTexts Of(Compilation compilation)
+        {
+            var result = PerCompilation.GetValue(compilation, static compilation => new ProjectTexts(compilation));
+            return result;
+        }
 
         /// <summary>
         /// The fix of a property, found with <paramref name="find"/> the first time.
         /// </summary>
-        public Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax>? GetOrAddFix(PropertyDeclarationSyntax property,
+        public Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax>? GetOrAddFix(
+            PropertyDeclarationSyntax property,
             Func<Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax>?> find)
         {
             lock (this.Gate)
@@ -91,7 +99,10 @@ public sealed partial class PlaceholderCodeFixProvider
             this.ClassesByInterface = byInterface;
             this.ClassesByBase = byBase;
 
-            static void Add(Dictionary<INamedTypeSymbol, List<INamedTypeSymbol>> classes, INamedTypeSymbol key, INamedTypeSymbol type)
+            static void Add(
+                Dictionary<INamedTypeSymbol, List<INamedTypeSymbol>> classes,
+                INamedTypeSymbol key,
+                INamedTypeSymbol type)
             {
                 if (!classes.TryGetValue(key, out var found))
                     classes.Add(key, found = []);
@@ -159,17 +170,19 @@ public sealed partial class PlaceholderCodeFixProvider
             }
         }
 
-        // Spans only, so this doesn't keep the file's syntax alive.
-        private static readonly ConditionalWeakTable<SyntaxTree, ConcurrentDictionary<string, ImmutableArray<TextSpan>>> UsesPerTree = new();
-
         /// <summary>
         /// Searches a file in one pass for the names it hasn't been searched for yet. Returns the root when it searched,
         /// else <see langword="null"/>.
         /// </summary>
-        private static SyntaxNode? FindSpans(SyntaxTree tree, ConcurrentDictionary<string, ImmutableArray<TextSpan>> spansByName, string[] names,
+        private static SyntaxNode? FindSpans(
+            SyntaxTree tree,
+            ConcurrentDictionary<string, ImmutableArray<TextSpan>> spansByName,
+            string[] names,
             CancellationToken cancellationToken)
         {
-            var missing = names.Where(name => !spansByName.ContainsKey(name)).ToDictionary(static name => name, static _ => ImmutableArray.CreateBuilder<TextSpan>(), StringComparer.Ordinal);
+            var missing = names
+                .Where(name => !spansByName.ContainsKey(name))
+                .ToDictionary(static name => name, static _ => ImmutableArray.CreateBuilder<TextSpan>(), StringComparer.Ordinal);
 
             if (missing.Count is 0)
                 return null;

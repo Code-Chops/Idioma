@@ -46,6 +46,8 @@ public sealed class CultureScope : IDisposable
 
     internal CultureScope(CultureInfo culture)
     {
+        Debug.Assert(culture is not null);
+
         this.PreviousUICulture = CultureInfo.CurrentUICulture;
         this.PreviousCulture = CultureInfo.CurrentCulture;
 
@@ -95,7 +97,12 @@ public sealed class CultureScope : IDisposable
     public void Dispose()
     {
         // Ended already in this flow, by itself or with a scope around it, or never entered in it.
-        if (!this.IsOpen())
+        var scope = Entered.Value;
+
+        while (scope is not null && !ReferenceEquals(scope, this))
+            scope = scope.Surrounding;
+
+        if (scope is null)
             return;
 
         // Nothing changed the context since the scope made it, so restoring it puts everything back as it was. Any
@@ -109,14 +116,5 @@ public sealed class CultureScope : IDisposable
         Entered.Value = this.Surrounding;
         CultureInfo.CurrentUICulture = this.PreviousUICulture;
         CultureInfo.CurrentCulture = this.PreviousCulture;
-    }
-
-    private bool IsOpen()
-    {
-        for (var scope = Entered.Value; scope is not null; scope = scope.Surrounding)
-            if (ReferenceEquals(scope, this))
-                return true;
-
-        return false;
     }
 }

@@ -118,7 +118,10 @@ internal sealed partial record LocalizationSetsAnalysis
     /// <c>fr-BE</c>, or <c>be</c> (Belarusian) after a word. The message names both, and the fix offers both, the long
     /// code first.
     /// </remarks>
-    private static LocalizationSetsFinding UnlistedLanguage(DiscoveredLocalization set, string language, EquatableArray<string> codes)
+    private static LocalizationSetsFinding UnlistedLanguage(
+        DiscoveredLocalization set,
+        string language,
+        EquatableArray<string> codes)
     {
         var meant = GuessLongCode(set.Name, codes);
         var isGuessed = false;

@@ -107,7 +107,13 @@ public sealed class HiddenTextAnalyzer : DiagnosticAnalyzer
     /// </summary>
     /// <param name="hidden">The member an override would override (<see cref="FindHidden"/>).</param>
     /// <param name="implementation">The member that implements the text.</param>
-    private static string GetAdvice(string text, ISymbol hidden, ISymbol implementation, INamedTypeSymbol set, string contract, Compilation compilation)
+    private static string GetAdvice(
+        string text,
+        ISymbol hidden,
+        ISymbol implementation,
+        INamedTypeSymbol set,
+        string contract,
+        Compilation compilation)
     {
         // The contract is listed again in the set's own base list, next to the class it derives from.
         var derivedFrom = set.BaseType!.Name;
@@ -147,11 +153,9 @@ public sealed class HiddenTextAnalyzer : DiagnosticAnalyzer
     internal static ISymbol? FindHidden(ISymbol member, INamedTypeSymbol set)
     {
         for (var type = set.BaseType; type is not null; type = type.BaseType)
-        {
             foreach (var candidate in type.GetMembers(member.Name))
                 if (Hides(member, candidate))
                     return candidate;
-        }
 
         return null;
     }

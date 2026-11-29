@@ -36,7 +36,10 @@ public sealed class ParameterNamesCodeFixProvider : CodeFixProvider
 
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = [TextParametersAnalyzer.ParameterNamesDifferDiagnosticId];
 
-    public override FixAllProvider GetFixAllProvider() => FixAll;
+    public override FixAllProvider GetFixAllProvider()
+    {
+        return FixAll;
+    }
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
@@ -70,7 +73,11 @@ public sealed class ParameterNamesCodeFixProvider : CodeFixProvider
     /// <summary>
     /// The nodes to replace, or <see langword="null"/> when there's no fix.
     /// </summary>
-    private static Dictionary<SyntaxNode, SyntaxNode>? Fix(SyntaxNode root, SemanticModel semanticModel, Diagnostic diagnostic, CancellationToken cancellationToken)
+    private static Dictionary<SyntaxNode, SyntaxNode>? Fix(
+        SyntaxNode root,
+        SemanticModel semanticModel,
+        Diagnostic diagnostic,
+        CancellationToken cancellationToken)
     {
         var fix = Name(root, semanticModel, diagnostic, cancellationToken) is var (method, named, _, findCalls)
             ? new Dictionary<SyntaxNode, SyntaxNode>(findCalls(cancellationToken)) { [method] = named }
@@ -83,8 +90,12 @@ public sealed class ParameterNamesCodeFixProvider : CodeFixProvider
     /// The method with its parameters named as the contract names them, the fix's title, and what finds the renamed
     /// named arguments in the project. <see langword="null"/> when there's no fix.
     /// </summary>
-    private static (MethodDeclarationSyntax Method, MethodDeclarationSyntax Named, string Title, Func<CancellationToken, Dictionary<SyntaxNode, SyntaxNode>> FindCalls)? Name(SyntaxNode root,
-        SemanticModel semanticModel, Diagnostic diagnostic, CancellationToken cancellationToken)
+    private static (MethodDeclarationSyntax Method, MethodDeclarationSyntax Named, string Title,
+        Func<CancellationToken, Dictionary<SyntaxNode, SyntaxNode>> FindCalls)? Name(
+        SyntaxNode root,
+        SemanticModel semanticModel,
+        Diagnostic diagnostic,
+        CancellationToken cancellationToken)
     {
         // The diagnostic sits on the name of a parameter.
         if (!diagnostic.Properties.TryGetValue(TextParametersAnalyzer.ContractParameterNamesProperty, out var value)
@@ -159,7 +170,10 @@ public sealed class ParameterNamesCodeFixProvider : CodeFixProvider
     /// Each named argument outside the method that names one of the parameters, with its new name.
     /// </summary>
     // Only a tree whose text holds an old name is bound. A call in another project gets CS1739 there.
-    private static Dictionary<SyntaxNode, SyntaxNode> RenameNamedArguments(MethodDeclarationSyntax method, Dictionary<ISymbol, string> parameters, Compilation compilation,
+    private static Dictionary<SyntaxNode, SyntaxNode> RenameNamedArguments(
+        MethodDeclarationSyntax method,
+        Dictionary<ISymbol, string> parameters,
+        Compilation compilation,
         CancellationToken cancellationToken)
     {
         var renamed = new Dictionary<SyntaxNode, SyntaxNode>();
@@ -171,7 +185,7 @@ public sealed class ParameterNamesCodeFixProvider : CodeFixProvider
 
             var text = tree.GetText(cancellationToken).ToString();
 
-            if (!oldNames.Any(name => text.Contains(name)))
+            if (!oldNames.Any(text.Contains))
                 continue;
 
             SemanticModel? model = null;
@@ -217,7 +231,11 @@ public sealed class ParameterNamesCodeFixProvider : CodeFixProvider
     /// <summary>
     /// The parameter an identifier refers to, also in <c>nameof</c> or a <c>&lt;param&gt;</c> or <c>&lt;paramref&gt;</c>.
     /// </summary>
-    private static ISymbol? FindParameter(IdentifierNameSyntax identifier, MethodDeclarationSyntax method, SemanticModel semanticModel, CancellationToken cancellationToken)
+    private static ISymbol? FindParameter(
+        IdentifierNameSyntax identifier,
+        MethodDeclarationSyntax method,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
     {
         if (identifier.Parent is XmlNameAttributeSyntax attribute)
         {
@@ -236,13 +254,18 @@ public sealed class ParameterNamesCodeFixProvider : CodeFixProvider
         }
 
         var symbol = semanticModel.GetSymbolInfo(identifier, cancellationToken).Symbol;
-        return symbol is IParameterSymbol ? symbol : null;
+
+        return symbol is IParameterSymbol
+            ? symbol
+            : null;
     }
 
     /// <summary>
     /// A method with identifiers renamed. A keyword becomes a verbatim identifier, except in a doc comment.
     /// </summary>
-    private static MethodDeclarationSyntax Rename(MethodDeclarationSyntax method, Dictionary<SyntaxToken, string> renamed)
+    private static MethodDeclarationSyntax Rename(
+        MethodDeclarationSyntax method,
+        Dictionary<SyntaxToken, string> renamed)
     {
         var result = method.ReplaceTokens(renamed.Keys, (original, _) =>
         {

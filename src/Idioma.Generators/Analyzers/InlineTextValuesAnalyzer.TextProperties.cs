@@ -11,7 +11,11 @@ public sealed partial class InlineTextValuesAnalyzer
     /// </summary>
     /// <param name="compilation">Binds a getter in another file.</param>
     /// <param name="text">The class <c>LocalizedText</c>, or <see langword="null"/> where the package isn't referenced.</param>
-    private sealed class TextProperties(Compilation compilation, SemanticModel? semanticModel, INamedTypeSymbol? text, CancellationToken cancellationToken)
+    private sealed class TextProperties(
+        Compilation compilation,
+        SemanticModel? semanticModel,
+        INamedTypeSymbol? text,
+        CancellationToken cancellationToken)
     {
         /// <summary>
         /// How many properties deep a getter that gives another property's text is followed.

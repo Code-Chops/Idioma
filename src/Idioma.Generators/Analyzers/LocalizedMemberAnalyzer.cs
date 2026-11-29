@@ -95,7 +95,11 @@ public sealed class LocalizedMemberAnalyzer : DiagnosticAnalyzer
     /// when that member or type has no text (<c>LOC601</c>).
     /// </summary>
     // A MemberInfo or Type known only at run time isn't checked, because null is a valid answer there.
-    private static void AnalyzeLookup(OperationAnalysisContext context, INamedTypeSymbol text, string sample, ConcurrentDictionary<IAssemblySymbol, bool> usesIdioma)
+    private static void AnalyzeLookup(
+        OperationAnalysisContext context,
+        INamedTypeSymbol text,
+        string sample,
+        ConcurrentDictionary<IAssemblySymbol, bool> usesIdioma)
     {
         var invocation = (IInvocationOperation)context.Operation;
         var method = invocation.TargetMethod;
@@ -213,10 +217,17 @@ public sealed class LocalizedMemberAnalyzer : DiagnosticAnalyzer
         var where = SymbolEqualityComparer.Default.Equals(declared.ContainingType, type) ? declared.Name : $"{declared.ContainingType.Name}.{declared.Name}";
         return (subject, $"Mark '{where}' {sample}");
 
-        bool UsesIdioma(IAssemblySymbol assembly) => usesIdioma.GetOrAdd(assembly, LocalizationDiscovery.ReferencesPackage);
+        bool UsesIdioma(IAssemblySymbol assembly)
+        {
+            var uses = usesIdioma.GetOrAdd(assembly, LocalizationDiscovery.ReferencesPackage);
+            return uses;
+        }
 
-        static string OfOtherAssembly(INamedTypeSymbol type) =>
-            $"'{type.Name}' is a type of '{type.ContainingAssembly.Name}', which doesn't use Idioma, so it has no texts written as attributes";
+        static string OfOtherAssembly(INamedTypeSymbol type)
+        {
+            var message = $"'{type.Name}' is a type of '{type.ContainingAssembly.Name}', which doesn't use Idioma, so it has no texts written as attributes";
+            return message;
+        }
     }
 
     private static bool IsOwn(INamedTypeSymbol type, Compilation compilation)
@@ -357,7 +368,10 @@ public sealed class LocalizedMemberAnalyzer : DiagnosticAnalyzer
     /// <summary>
     /// Reports each unmarked enum member where another member has <c>[Localized]</c> (<c>LOC501</c>).
     /// </summary>
-    private static void AnalyzeEnum(SyntaxNodeAnalysisContext context, string sample, Lazy<ImmutableHashSet<INamedTypeSymbol>> enumsWithSets)
+    private static void AnalyzeEnum(
+        SyntaxNodeAnalysisContext context,
+        string sample,
+        Lazy<ImmutableHashSet<INamedTypeSymbol>> enumsWithSets)
     {
         var declaration = (EnumDeclarationSyntax)context.Node;
 
@@ -463,7 +477,10 @@ public sealed class LocalizedMemberAnalyzer : DiagnosticAnalyzer
     /// <summary>
     /// The language of the first argument that's the constant <see langword="null"/>.
     /// </summary>
-    private static string? FindNullWording(AttributeSyntax attribute, SyntaxNodeAnalysisContext context, ImmutableArray<string> codes)
+    private static string? FindNullWording(
+        AttributeSyntax attribute,
+        SyntaxNodeAnalysisContext context,
+        ImmutableArray<string> codes)
     {
         if (attribute.ArgumentList is not { Arguments: var arguments }
             || context.SemanticModel.GetSymbolInfo(attribute, context.CancellationToken).Symbol is not IMethodSymbol constructor)

@@ -30,7 +30,7 @@ internal readonly struct CultureFallback
 
     public CultureFallback(CultureInfo culture, FrozenDictionary<string, string>? scripts = null)
     {
-        ArgumentNullException.ThrowIfNull(culture);
+        Debug.Assert(culture is not null);
 
         this.Culture = culture;
         this.Scripts = scripts;
@@ -38,7 +38,7 @@ internal readonly struct CultureFallback
 
     public CultureFallback(string name, FrozenDictionary<string, string>? scripts = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        Debug.Assert(!String.IsNullOrWhiteSpace(name));
 
         this.Name = name;
         this.Scripts = scripts;
@@ -51,7 +51,7 @@ internal readonly struct CultureFallback
     /// </summary>
     public static CultureFallback OfLanguage(string language, FrozenDictionary<string, string>? scripts = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(language);
+        Debug.Assert(!String.IsNullOrWhiteSpace(language));
 
         var fallback = CultureName.GetCulture(language) is { } culture && String.Equals(culture.Name, language, StringComparison.OrdinalIgnoreCase)
             ? new CultureFallback(culture, scripts)
@@ -63,53 +63,6 @@ internal readonly struct CultureFallback
     public Enumerator GetEnumerator()
     {
         return new Enumerator(this.Culture, this.Name, this.Scripts);
-    }
-
-    /// <summary>
-    /// A culture name without its script, such as <c>zh-TW</c> for <c>zh-Hant-TW</c>. It's <see langword="null"/> where
-    /// the script is missing or last. It's also <see langword="null"/> where the build gave the name without the script
-    /// another default script. The build gives <c>sr-RS</c> <c>Cyrl</c>, so <c>sr-Latn-RS</c> doesn't try it. A name
-    /// the build gave no script is tried.
-    /// </summary>
-    // A user's culture can carry its script, as zh-Hant-TW does on Apple platforms, where an app declares zh-TW. Its
-    // parents are zh-Hant and zh, so the walk would never meet zh-TW.
-    private static string? GetNameWithoutScript(string name, FrozenDictionary<string, string>? scripts)
-    {
-        // Told from the name first, because nearly every name has no script.
-        var scriptStart = IndexOfScript(name);
-        if (scriptStart < 0 || scriptStart + ScriptLength == name.Length)
-            return null;
-
-        var withoutScript = String.Concat(name.AsSpan(start: 0, scriptStart - 1), name.AsSpan(scriptStart + ScriptLength));
-
-        var isOtherScript = scripts is not null
-                            && scripts.TryGetValue(withoutScript, out var script)
-                            && !script.AsSpan().Equals(name.AsSpan(scriptStart, ScriptLength), StringComparison.OrdinalIgnoreCase);
-
-        return isOtherScript ? null : withoutScript;
-    }
-
-    /// <summary>
-    /// Where the script starts, or -1. A script is a second subtag of four letters, such as <c>Hant</c> in
-    /// <c>zh-Hant-TW</c>.
-    /// </summary>
-    private static int IndexOfScript(string name)
-    {
-        var first = name.IndexOf('-', StringComparison.Ordinal);
-
-        if (first < 2)
-            return -1;
-
-        var end = name.IndexOf('-', first + 1);
-
-        if ((end < 0 ? name.Length : end) - first - 1 != ScriptLength)
-            return -1;
-
-        for (var i = first + 1; i <= first + ScriptLength; i++)
-            if (!Char.IsAsciiLetter(name[i]))
-                return -1;
-
-        return first + 1;
     }
 
     internal struct Enumerator(CultureInfo? culture, string? name, FrozenDictionary<string, string>? scripts)
@@ -193,5 +146,41 @@ internal readonly struct CultureFallback
 
             return true;
         }
+    }
+
+    /// <summary>
+    /// A culture name without its script, such as <c>zh-TW</c> for <c>zh-Hant-TW</c>. It's <see langword="null"/> where
+    /// the script is missing or last. It's also <see langword="null"/> where the build gave the name without the script
+    /// another default script. The build gives <c>sr-RS</c> <c>Cyrl</c>, so <c>sr-Latn-RS</c> doesn't try it. A name
+    /// the build gave no script is tried.
+    /// </summary>
+    // A user's culture can carry its script, as zh-Hant-TW does on Apple platforms, where an app declares zh-TW. Its
+    // parents are zh-Hant and zh, so the walk would never meet zh-TW.
+    private static string? GetNameWithoutScript(string name, FrozenDictionary<string, string>? scripts)
+    {
+        // Told from the name first, because nearly every name has no script. A script is a second subtag of four letters,
+        // such as Hant in zh-Hant-TW, with a subtag after it.
+        var first = name.IndexOf('-', StringComparison.Ordinal);
+
+        if (first < 2)
+            return null;
+
+        var scriptStart = first + 1;
+        var end = name.IndexOf('-', scriptStart);
+
+        if (end - scriptStart != ScriptLength)
+            return null;
+
+        for (var i = scriptStart; i < end; i++)
+            if (!Char.IsAsciiLetter(name[i]))
+                return null;
+
+        var withoutScript = String.Concat(name.AsSpan(start: 0, first), name.AsSpan(end));
+
+        var isOtherScript = scripts is not null
+                            && scripts.TryGetValue(withoutScript, out var script)
+                            && !script.AsSpan().Equals(name.AsSpan(scriptStart, ScriptLength), StringComparison.OrdinalIgnoreCase);
+
+        return isOtherScript ? null : withoutScript;
     }
 }

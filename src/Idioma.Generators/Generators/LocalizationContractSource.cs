@@ -9,26 +9,6 @@ internal static partial class LocalizationContractSource
     // For what AppendGet names, and for GeneratedFile.ImportedCodeAttributes.
     private static readonly string[] ImportedNamespaces = ["System", "System.Collections.Immutable", .. GeneratedFile.CodeAttributeNamespaces];
 
-    /// <summary>
-    /// What the parts of a contract's file are written from. Names are escaped as code writes them.
-    /// </summary>
-    /// <param name="ClassName">The default-language set.</param>
-    /// <param name="DefaultSet">
-    /// The default-language set, or the class that implements the contract for it when it doesn't list it
-    /// (<see cref="AppendDefaultSetAsContract"/>).
-    /// </param>
-    /// <param name="TextsName">The generated class.</param>
-    /// <param name="Texts">The texts of the generated class, without reserved names (<c>LOC300</c>).</param>
-    private sealed record ContractFile(
-        LocalizationContract Contract,
-        ContractDocComments.IndexedSet[] Sets,
-        string ClassName,
-        string DefaultSet,
-        string ContractName,
-        string TextsName,
-        LocalizationMember[] Texts,
-        string Accessibility);
-
     public static string Generate(LocalizationContract contract)
     {
         var texts = contract.Members
@@ -249,4 +229,24 @@ internal static partial class LocalizationContractSource
                 sb.AppendLine(directive);
         }
     }
+
+    /// <summary>
+    /// What the parts of a contract's file are written from. Names are escaped as code writes them.
+    /// </summary>
+    /// <param name="ClassName">The default-language set.</param>
+    /// <param name="DefaultSet">
+    /// The default-language set, or the class that implements the contract for it when it doesn't list it
+    /// (<see cref="AppendDefaultSetAsContract"/>).
+    /// </param>
+    /// <param name="TextsName">The generated class.</param>
+    /// <param name="Texts">The texts of the generated class, without reserved names (<c>LOC300</c>).</param>
+    private sealed record ContractFile(
+        LocalizationContract Contract,
+        ContractDocComments.IndexedSet[] Sets,
+        string ClassName,
+        string DefaultSet,
+        string ContractName,
+        string TextsName,
+        LocalizationMember[] Texts,
+        string Accessibility);
 }

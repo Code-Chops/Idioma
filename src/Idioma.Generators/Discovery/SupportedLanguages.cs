@@ -21,13 +21,15 @@ internal static class SupportedLanguages
     /// </summary>
     public static IncrementalValueProvider<DeclaredLanguages?> Read(IncrementalGeneratorInitializationContext context)
     {
-        return context.SyntaxProvider
+        var provider = context.SyntaxProvider
             .ForAttributeWithMetadataName(
                 fullyQualifiedMetadataName: PackageNames.SupportedLanguagesAttribute,
                 predicate: static (node, _) => node is CompilationUnitSyntax,
                 transform: static (context, _) => FromAttribute(context.Attributes[0]))
             .Collect()
             .Select(static (declarations, _) => declarations.Length > 0 ? declarations[0] : (DeclaredLanguages?)null);
+
+        return provider;
     }
 
     /// <summary>
@@ -212,7 +214,8 @@ internal static class SupportedLanguages
         var suffix = ToTypeSuffix(code);
         var name = suffix.Length is 0 ? suffix : Char.ToLowerInvariant(suffix[0]) + suffix.Substring(1);
 
-        return SyntaxFacts.GetKeywordKind(name) is SyntaxKind.None ? name : $"@{name}";
+        var parameterName = SyntaxFacts.GetKeywordKind(name) is SyntaxKind.None ? name : $"@{name}";
+        return parameterName;
     }
 
     /// <summary>
@@ -274,7 +277,8 @@ internal static class SupportedLanguages
         if (suffix.Length is 0 || typeName.Length <= suffix.Length)
             return false;
 
-        return typeName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) && typeName[typeName.Length - suffix.Length] is >= 'A' and <= 'Z';
+        var result = typeName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) && typeName[typeName.Length - suffix.Length] is >= 'A' and <= 'Z';
+        return result;
     }
 
     /// <summary>
@@ -539,30 +543,35 @@ internal static class SupportedLanguages
     /// </summary>
     // Written out, for the reason IsCultureName gives. SupportedLanguages.Tests.cs fails when the runtime has a culture
     // this table doesn't know.
-    private static readonly HashSet<string> LanguageCodes = new(
-        ("aa ab ae af ak am an ar as av ay az ba be bg bi bm bn bo br bs ca ce ch co cr cs cu cv cy da de dv dz "
-         + "ee el en eo es et eu fa ff fi fj fo fr fy ga gd gl gn gu gv ha he hi ho hr ht hu hy hz "
-         + "ia id ie ig ii ik io is it iu ja jv ka kg ki kj kk kl km kn ko kr ks ku kv kw ky "
-         + "la lb lg li ln lo lt lu lv mg mh mi mk ml mn mr ms mt my na nb nd ne ng nl nn no nr nv ny "
-         + "oc oj om or os pa pi pl ps pt qu rm rn ro ru rw sa sc sd se sg si sk sl sm sn so sq sr ss st su sv sw "
-         + "ta te tg th ti tk tl tn to tr ts tt tw ty ug uk ur uz ve vi vo wa wo xh yi yo za zh zu").Split(' '),
-        StringComparer.OrdinalIgnoreCase);
+    private static readonly HashSet<string> LanguageCodes =
+    [
+        with(StringComparer.OrdinalIgnoreCase),
+        .. ("aa ab ae af ak am an ar as av ay az ba be bg bi bm bn bo br bs ca ce ch co cr cs cu cv cy da de dv dz "
+            + "ee el en eo es et eu fa ff fi fj fo fr fy ga gd gl gn gu gv ha he hi ho hr ht hu hy hz "
+            + "ia id ie ig ii ik io is it iu ja jv ka kg ki kj kk kl km kn ko kr ks ku kv kw ky "
+            + "la lb lg li ln lo lt lu lv mg mh mi mk ml mn mr ms mt my na nb nd ne ng nl nn no nr nv ny "
+            + "oc oj om or os pa pi pl ps pt qu rm rn ro ru rw sa sc sd se sg si sk sl sm sn so sq sr ss st su sv sw "
+            + "ta te tg th ti tk tl tn to tr ts tt tw ty ug uk ur uz ve vi vo wa wo xh yi yo za zh zu").Split(' ')
+    ];
 
     /// <summary>
     /// The two-letter region codes of ISO 3166-1, and the four others .NET cultures use: <c>XK</c>, <c>DG</c>,
     /// <c>EA</c> and <c>IC</c>. The United Kingdom is <c>GB</c>, not <c>UK</c>.
     /// </summary>
-    private static readonly HashSet<string> RegionCodes = new(
-        ("AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ "
-         + "CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET "
-         + "FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU "
-         + "ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ "
-         + "LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ "
-         + "NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW "
-         + "SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ "
-         + "UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW "
-         + "DG EA IC XK").Split(' '),
-        StringComparer.OrdinalIgnoreCase);
+    private static readonly HashSet<string> RegionCodes =
+    [
+        with(StringComparer.OrdinalIgnoreCase),
+        .. (
+            "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ "
+            + "CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET "
+            + "FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU "
+            + "ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ "
+            + "LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ "
+            + "NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW "
+            + "SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ "
+            + "UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW "
+            + "DG EA IC XK").Split(' '),
+    ];
 
     /// <summary>
     /// The first part of a culture name that no culture has, for <c>LOC103</c>, or <see langword="null"/>. <c>dk</c> has

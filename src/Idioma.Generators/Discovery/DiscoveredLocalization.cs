@@ -63,9 +63,7 @@ internal readonly record struct DiscoveredLocalization(
 /// <see cref="BaseTypes"/> says where each unresolved base type is written, for
 /// <see cref="LocalizationDiscovery.BindContracts"/>.
 /// </remarks>
-internal readonly record struct SetLocations(
-    DiagnosticLocation Set,
-    EquatableArray<BaseTypeLocation> BaseTypes);
+internal readonly record struct SetLocations(DiagnosticLocation Set, EquatableArray<BaseTypeLocation> BaseTypes);
 
 /// <summary>
 /// Which entry of which base list a base type is. It holds no location, so it stays equal across an edit that moves the
@@ -74,34 +72,22 @@ internal readonly record struct SetLocations(
 /// <param name="Type">The class that has the base list.</param>
 /// <param name="Declaration">Which declaration of that class in the file has the base list, counted from 0.</param>
 /// <param name="Index">The position of the entry in the base list, counted from 0.</param>
-internal readonly record struct BaseTypeSite(
-    string FilePath,
-    string Type,
-    int Declaration,
-    int Index);
+internal readonly record struct BaseTypeSite(string FilePath, string Type, int Declaration, int Index);
 
-internal readonly record struct BaseTypeLocation(
-    BaseTypeSite Site,
-    DiagnosticLocation Location);
+internal readonly record struct BaseTypeLocation(BaseTypeSite Site, DiagnosticLocation Location);
 
 /// <summary>
 /// The nearest concrete set of another assembly that a set derives from, which it rewords (<c>LOC208</c>, <c>LOC209</c>).
 /// Its language is <see langword="null"/> when the build can't read one.
 /// </summary>
-internal readonly record struct RewordedSet(
-    string MetadataName,
-    string AssemblyName,
-    string? Language);
+internal readonly record struct RewordedSet(string MetadataName, string AssemblyName, string? Language);
 
 /// <summary>
 /// The set a set derives from directly. Its language is <see langword="null"/> when the build can't read one.
 /// <see cref="Contracts"/> are the unresolved base types through which it would implement a contract generated here,
 /// and is empty when it implements <c>ILocalizationSet</c> already.
 /// </summary>
-internal readonly record struct BaseSet(
-    string Name,
-    string? Language,
-    EquatableArray<UnresolvedBaseType> Contracts);
+internal readonly record struct BaseSet(string Name, string? Language, EquatableArray<UnresolvedBaseType> Contracts);
 
 /// <summary>
 /// What the part of the generator that writes the contracts reads of a set's texts. The registrar's share holds it
@@ -143,20 +129,13 @@ internal readonly record struct SetTextsOfContract(
 /// that lacks the text fails with <c>CS0535</c>, and a build shows no analyzer diagnostic next to a compiler error, so
 /// only the generator can say where the text comes from.
 /// </remarks>
-internal readonly record struct TextOutsideEnums(
-    string Name,
-    DiagnosticLocation Location,
-    string Enums,
-    string Advice);
+internal readonly record struct TextOutsideEnums(string Name, DiagnosticLocation Location, string Enums, string Advice);
 
 /// <summary>
 /// A text a set inherits from a class of its assembly without declaring it. A contract takes only the texts its set
 /// declares, so it leaves such a text out.
 /// </summary>
-internal readonly record struct UndeclaredText(
-    string Name,
-    string DeclaringType,
-    DiagnosticLocation Location);
+internal readonly record struct UndeclaredText(string Name, string DeclaringType, DiagnosticLocation Location);
 
 /// <summary>
 /// An enum a set lists as <c>ILocalizationSet&lt;TEnum&gt;</c>. <see cref="Name"/> is as a message writes it, with its
@@ -209,25 +188,18 @@ internal enum GetTextAccessibility
 /// </summary>
 /// <param name="Name">The name of the member, which is the name of its text.</param>
 /// <param name="IsFirstOfItsValue">Of <c>Default = 0</c> and <c>None = 0</c>, only <c>Default</c> is.</param>
-internal readonly record struct LocalizedEnumMember(
-    string Name,
-    bool IsFirstOfItsValue);
+internal readonly record struct LocalizedEnumMember(string Name, bool IsFirstOfItsValue);
 
 /// <summary>
 /// A text's wording when it's a constant, or what the method of a text with parameters writes
 /// (<see cref="MethodWording"/>).
 /// </summary>
-internal readonly record struct TextWording(
-    string Name,
-    string Wording);
+internal readonly record struct TextWording(string Name, string Wording);
 
 /// <summary>
 /// A text a set inherits, with the nearest class declaring it as a cref names it, such as <c>DutchBase{T}</c>.
 /// </summary>
-internal readonly record struct InheritedText(
-    string Name,
-    string Namespace,
-    string TypeName);
+internal readonly record struct InheritedText(string Name, string Namespace, string TypeName);
 
 /// <summary>
 /// A base type a candidate lists that binds to nothing in the input compilation. <see cref="Namespace"/> is the
@@ -235,18 +207,12 @@ internal readonly record struct InheritedText(
 /// it by its site (<see cref="LocalizationDiscovery.BindContracts"/>).
 /// </summary>
 // A site, and not a location, because a location holds its file's syntax tree and would change with every edit there.
-internal readonly record struct UnresolvedBaseType(
-    string Name,
-    bool IsQualified,
-    string? Namespace,
-    BaseTypeSite Site);
+internal readonly record struct UnresolvedBaseType(string Name, bool IsQualified, string? Namespace, BaseTypeSite Site);
 
 /// <summary>
 /// The generated contract the compiler binds a base type to, where two generated contracts share its name.
 /// </summary>
-internal readonly record struct ContractBinding(
-    BaseTypeSite Site,
-    string Contract);
+internal readonly record struct ContractBinding(BaseTypeSite Site, string Contract);
 
 /// <summary>
 /// What the compiler is asked to bind: the generated contracts that share a simple name with another, and the base
@@ -327,9 +293,17 @@ internal sealed class GeneratedContracts : IEquatable<GeneratedContracts>
         return equals;
     }
 
-    public override bool Equals(object? obj) => this.Equals(obj as GeneratedContracts);
+    public override bool Equals(object? obj)
+    {
+        var equals = this.Equals(obj as GeneratedContracts);
+        return equals;
+    }
 
-    public override int GetHashCode() => (this.GivenNames.GetHashCode() * 397) ^ this.GivenBindings.GetHashCode();
+    public override int GetHashCode()
+    {
+        var hash = (this.GivenNames.GetHashCode() * 397) ^ this.GivenBindings.GetHashCode();
+        return hash;
+    }
 }
 
 /// <summary>
@@ -366,18 +340,13 @@ internal readonly record struct LocalizationMember(
 /// A method of a default-language set that has the shape of a text with parameters but can't be one (<c>LOC400</c>).
 /// <see cref="Problem"/> is the clause of the message.
 /// </summary>
-internal readonly record struct UnsupportedText(
-    string Name,
-    string Problem,
-    DiagnosticLocation Location);
+internal readonly record struct UnsupportedText(string Name, string Problem, DiagnosticLocation Location);
 
 /// <summary>
 /// A text of a default-language set with a name its generated class can't give it (<c>LOC300</c>). It's reported at
 /// the set's member, or at the enum member for a text the set doesn't declare.
 /// </summary>
-internal readonly record struct ReservedText(
-    string Name,
-    DiagnosticLocation Location);
+internal readonly record struct ReservedText(string Name, DiagnosticLocation Location);
 
 /// <summary>
 /// A set the generated code registers. Holds no location, so an edit in a set's file doesn't rewrite the generated code.

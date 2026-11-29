@@ -10,8 +10,12 @@ internal static partial class LocalizationDiscovery
     /// Where each is written is added to <paramref name="locations"/>.
     /// </summary>
     /// <param name="typeName">The name of the class, as a site names it.</param>
-    private static ImmutableArray<UnresolvedBaseType> GetUnresolvedBaseTypes(INamedTypeSymbol type, string typeName,
-        TypeDeclarationSyntax declaration, SemanticModel semanticModel, ImmutableArray<BaseTypeLocation>.Builder locations,
+    private static ImmutableArray<UnresolvedBaseType> GetUnresolvedBaseTypes(
+        INamedTypeSymbol type,
+        string typeName,
+        TypeDeclarationSyntax declaration,
+        SemanticModel semanticModel,
+        ImmutableArray<BaseTypeLocation>.Builder locations,
         CancellationToken cancellationToken)
     {
         if (declaration.BaseList is null)
@@ -61,7 +65,9 @@ internal static partial class LocalizationDiscovery
     /// <c>""</c> for <c>global::</c>, and <see langword="null"/> for a qualifier that names no namespace, such as an
     /// extern alias.
     /// </summary>
-    private static (bool IsQualified, string? Namespace) ReadQualifier(TypeSyntax type, SemanticModel semanticModel,
+    private static (bool IsQualified, string? Namespace) ReadQualifier(
+        TypeSyntax type,
+        SemanticModel semanticModel,
         CancellationToken cancellationToken)
     {
         (bool IsQualified, string? Namespace) qualifier = type switch
@@ -73,7 +79,7 @@ internal static partial class LocalizationDiscovery
             AliasQualifiedNameSyntax aliased => (true, aliased.Alias.Identifier.IsKind(SyntaxKind.GlobalKeyword) ? "" : null),
 
             // A generic name, which no contract has.
-            _ => (true, (string?)null),
+            _ => (true, null),
         };
 
         return qualifier;
@@ -86,8 +92,11 @@ internal static partial class LocalizationDiscovery
     /// </summary>
     // Runs on every edit, but returns at once where no two contracts share a name. The question comes from discovery
     // without locations, so it stays the same when a wording changes.
-    public static IncrementalValueProvider<EquatableArray<ContractBinding>> BindContracts(IncrementalGeneratorInitializationContext context,
-        IncrementalValueProvider<Discovery> discovery, IncrementalValueProvider<Discovery> locations, IncrementalValueProvider<DeclaredLanguages?> languages)
+    public static IncrementalValueProvider<EquatableArray<ContractBinding>> BindContracts(
+        IncrementalGeneratorInitializationContext context,
+        IncrementalValueProvider<Discovery> discovery,
+        IncrementalValueProvider<Discovery> locations,
+        IncrementalValueProvider<DeclaredLanguages?> languages)
     {
         var question = discovery
             .Combine(languages)
@@ -140,8 +149,11 @@ internal static partial class LocalizationDiscovery
     /// <summary>
     /// Binds each base type of the question in the compilation with a stand-in for each of its contracts.
     /// </summary>
-    private static EquatableArray<ContractBinding> Bind(ContractBindingQuestion question, Compilation compilation,
-        Discovery locations, CancellationToken cancellationToken)
+    private static EquatableArray<ContractBinding> Bind(
+        ContractBindingQuestion question,
+        Compilation compilation,
+        Discovery locations,
+        CancellationToken cancellationToken)
     {
         if (question.BaseTypes.Length is 0)
             return default;

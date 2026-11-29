@@ -59,16 +59,23 @@ public sealed class LocalizationSetAttribute : Attribute
     /// <param name="reworded">The full name of the set of another assembly it rewords, or <see langword="null"/>.</param>
     /// <param name="bases">The full names of the concrete sets it derives from, nearest first.</param>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public LocalizationSetAttribute(string contract, string language, string set, string? reworded, params string[] bases)
+    public LocalizationSetAttribute(
+        string contract,
+        string language,
+        string set,
+        string? reworded,
+        params string[] bases)
     {
         Debug.Assert(!String.IsNullOrWhiteSpace(contract));
         Debug.Assert(!String.IsNullOrWhiteSpace(language));
         Debug.Assert(!String.IsNullOrWhiteSpace(set));
+        Debug.Assert(bases is not null);
 
         this.Contract = contract;
         this.Language = language;
         this.Set = set;
         this.Reworded = reworded;
+        // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
         this.Bases = bases ?? [];
     }
 }

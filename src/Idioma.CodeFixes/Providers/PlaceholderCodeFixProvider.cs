@@ -44,8 +44,6 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
 {
     private const string EquivalenceKey = "FillInPlaceholders";
 
-    public override ImmutableArray<string> FixableDiagnosticIds { get; } = [PlaceholderAnalyzer.PlaceholderDiagnosticId];
-
     /// <summary>
     /// Changes each text once, though each of its wordings has a diagnostic. The project is read once for all of them
     /// (<see cref="ProjectTexts"/>).
@@ -62,7 +60,12 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
         },
         findStart: FindText);
 
-    public override FixAllProvider GetFixAllProvider() => FixAll;
+    public override ImmutableArray<string> FixableDiagnosticIds { get; } = [PlaceholderAnalyzer.PlaceholderDiagnosticId];
+
+    public override FixAllProvider GetFixAllProvider()
+    {
+        return FixAll;
+    }
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
@@ -120,7 +123,10 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
     /// The text with a parameter in place of each placeholder, and for a property also every other set's text. Gives
     /// <see langword="null"/> when there's no fix (see the class remarks).
     /// </summary>
-    private static Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax>? Fix(MemberDeclarationSyntax text, SemanticModel semanticModel, CancellationToken cancellationToken)
+    private static Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax>? Fix(
+        MemberDeclarationSyntax text,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
     {
         if (FindWordings(text) is not { IsEmpty: false } wordings)
             return null;
@@ -137,14 +143,18 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
         var property = (PropertyDeclarationSyntax)text;
         var projectTexts = ProjectTexts.Of(semanticModel.Compilation);
 
-        return projectTexts.GetOrAddFix(property, () => ToMethods(property, semanticModel, projectTexts, cancellationToken));
+        var fixedTexts = projectTexts.GetOrAddFix(property, () => ToMethods(property, semanticModel, projectTexts, cancellationToken));
+        return fixedTexts;
     }
 
     /// <summary>
     /// A property and the same text of every other set of this assembly, each as a method, or <see langword="null"/>.
     /// </summary>
-    private static Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax>? ToMethods(PropertyDeclarationSyntax property, SemanticModel semanticModel,
-        ProjectTexts projectTexts, CancellationToken cancellationToken)
+    private static Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax>? ToMethods(
+        PropertyDeclarationSyntax property,
+        SemanticModel semanticModel,
+        ProjectTexts projectTexts,
+        CancellationToken cancellationToken)
     {
         var compilation = semanticModel.Compilation;
 
@@ -171,15 +181,22 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
         }
 
         // Last, because it reads every file of the project.
-        return IsUsedAsProperty(properties, languages, projectTexts, semanticModel, cancellationToken) ? null : fixedTexts;
+        var result = IsUsedAsProperty(properties, languages, projectTexts, semanticModel, cancellationToken)
+            ? null
+            : fixedTexts;
+
+        return result;
     }
 
     /// <summary>
     /// A property as a method with its placeholders filled in and its <paramref name="baseReads"/> passing the values
     /// on, or <see langword="null"/> when it can't become one.
     /// </summary>
-    private static MethodDeclarationSyntax? ToMethod(PropertyDeclarationSyntax property, ImmutableArray<ExpressionSyntax> wordings,
-        ImmutableArray<MemberAccessExpressionSyntax> baseReads, ParameterListSyntax parameters)
+    private static MethodDeclarationSyntax? ToMethod(
+        PropertyDeclarationSyntax property,
+        ImmutableArray<ExpressionSyntax> wordings,
+        ImmutableArray<MemberAccessExpressionSyntax> baseReads,
+        ParameterListSyntax parameters)
     {
         var names = parameters.Parameters.Select(static parameter => parameter.Identifier.ValueText).ToArray();
 
@@ -195,23 +212,27 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
     /// <summary>
     /// The reads of the base set's text, as in <c>base.Greeting</c>, which become calls (<see cref="PassOn"/>).
     /// </summary>
-    private static ImmutableArray<MemberAccessExpressionSyntax> FindBaseReads(PropertyDeclarationSyntax language, ImmutableHashSet<IPropertySymbol> properties,
-        SemanticModel semanticModel, CancellationToken cancellationToken)
+    private static ImmutableArray<MemberAccessExpressionSyntax> FindBaseReads(
+        PropertyDeclarationSyntax language,
+        ImmutableHashSet<IPropertySymbol> properties,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
     {
-        return
-        [
-            .. language.DescendantNodes()
-                .OfType<MemberAccessExpressionSyntax>()
-                .Where(access => access.Expression is BaseExpressionSyntax
-                                 && semanticModel.GetSymbolInfo(access, cancellationToken).Symbol is IPropertySymbol read
-                                 && properties.Contains(read.OriginalDefinition)),
-        ];
+        var baseReads = language.DescendantNodes()
+            .OfType<MemberAccessExpressionSyntax>()
+            .Where(access => access.Expression is BaseExpressionSyntax
+                             && semanticModel.GetSymbolInfo(access, cancellationToken).Symbol is IPropertySymbol read
+                             && properties.Contains(read.OriginalDefinition));
+
+        return [.. baseReads];
     }
 
     /// <summary>
     /// Whether an identifier is a <c>base.Greeting</c> read inside one of the languages (<see cref="FindBaseReads"/>).
     /// </summary>
-    private static bool IsReadOfBaseInLanguage(IdentifierNameSyntax identifier, ImmutableArray<PropertyDeclarationSyntax> languages)
+    private static bool IsReadOfBaseInLanguage(
+        IdentifierNameSyntax identifier,
+        ImmutableArray<PropertyDeclarationSyntax> languages)
     {
         var isReadOfBase = identifier.Parent is MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax } access
                            && access.Name == identifier
@@ -226,7 +247,9 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
     /// </summary>
     /// <param name="implementsContractText">Whether the properties implement a property of a contract.</param>
     /// <param name="languages">The text in every language (<see cref="FindLanguages"/>).</param>
-    private static Func<PropertyDeclarationSyntax, SemanticModel, ParameterListSyntax>? ReadParameters(IPropertySymbol text, bool implementsContractText,
+    private static Func<PropertyDeclarationSyntax, SemanticModel, ParameterListSyntax>? ReadParameters(
+        IPropertySymbol text,
+        bool implementsContractText,
         ImmutableArray<PropertyDeclarationSyntax> languages)
     {
         // The contract already has a method, and this language still has a property.
@@ -256,7 +279,10 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
         }
     }
 
-    private static bool AnnotationsEnabled(SyntaxNode at, SemanticModel semanticModel) => semanticModel.GetNullableContext(at.SpanStart).AnnotationsEnabled();
+    private static bool AnnotationsEnabled(SyntaxNode at, SemanticModel semanticModel)
+    {
+        return semanticModel.GetNullableContext(at.SpanStart).AnnotationsEnabled();
+    }
 
     /// <summary>
     /// The contract method with the text's name that returns a string, or <see langword="null"/>.
@@ -290,7 +316,9 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
     /// </list>
     /// </returns>
     private static (ImmutableArray<PropertyDeclarationSyntax> Languages, ImmutableHashSet<IPropertySymbol> Properties, bool ImplementsContractText)? FindLanguages(
-        IPropertySymbol text, ProjectTexts projectTexts, CancellationToken cancellationToken)
+        IPropertySymbol text,
+        ProjectTexts projectTexts,
+        CancellationToken cancellationToken)
     {
         var compilation = projectTexts.Compilation;
         var found = new HashSet<IPropertySymbol>(SymbolEqualityComparer.Default);
@@ -344,7 +372,8 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
             }
         }
 
-        return (languages.ToImmutable(), ImmutableHashSet.CreateRange<IPropertySymbol>(SymbolEqualityComparer.Default, found), contractTexts.Count > 0);
+        var result = (languages.ToImmutable(), ImmutableHashSet.CreateRange<IPropertySymbol>(SymbolEqualityComparer.Default, found), contractTexts.Count > 0);
+        return result;
     }
 
     /// <summary>
@@ -364,8 +393,12 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
     /// </list>
     /// </remarks>
     // Matches by name first, which binds nothing, and binds only the few names that match.
-    private static bool IsUsedAsProperty(ImmutableHashSet<IPropertySymbol> properties, ImmutableArray<PropertyDeclarationSyntax> languages,
-        ProjectTexts projectTexts, SemanticModel semanticModel, CancellationToken cancellationToken)
+    private static bool IsUsedAsProperty(
+        ImmutableHashSet<IPropertySymbol> properties,
+        ImmutableArray<PropertyDeclarationSyntax> languages,
+        ProjectTexts projectTexts,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
     {
         var models = new Dictionary<SyntaxTree, SemanticModel> { [semanticModel.SyntaxTree] = semanticModel };
 
@@ -416,8 +449,12 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
     /// Whether code gets one of the texts by a constant key without values, as in
     /// <c>ShopLocalization.GetTextByKey("Greeting")</c>, which would throw once the text takes values.
     /// </summary>
-    private static bool IsAskedForByKeyWithoutValues(ImmutableHashSet<string> names, ImmutableHashSet<INamedTypeSymbol> generatedClasses,
-        ProjectTexts projectTexts, Dictionary<SyntaxTree, SemanticModel> models, CancellationToken cancellationToken)
+    private static bool IsAskedForByKeyWithoutValues(
+        ImmutableHashSet<string> names,
+        ImmutableHashSet<INamedTypeSymbol> generatedClasses,
+        ProjectTexts projectTexts,
+        Dictionary<SyntaxTree, SemanticModel> models,
+        CancellationToken cancellationToken)
     {
         foreach (var identifier in projectTexts.FindUsesOf(LocalizationSetsAnalysis.GetName, cancellationToken))
         {
@@ -463,9 +500,11 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
 
         var set = property.ContainingType;
 
-        return set.AllInterfaces
+        var result = set.AllInterfaces
             .SelectMany(@interface => @interface.GetMembers(property.Name).OfType<IPropertySymbol>())
             .Where(member => SymbolEqualityComparer.Default.Equals(set.FindImplementationForInterfaceMember(member), property));
+
+        return result;
     }
 
     /// <summary>
@@ -476,15 +515,20 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
     {
         var name = AnalyzerSupport.GetTextName(property);
 
-        return property.ContainingType.AllInterfaces.Any(@interface => PackageNames.IsLocalizationSetOfEnum(@interface)
-                                                                       && @interface.TypeArguments[0] is INamedTypeSymbol { TypeKind: TypeKind.Enum } @enum
-                                                                       && @enum.GetMembers(name).OfType<IFieldSymbol>().Any());
+        var isTextOfMember = property.ContainingType.AllInterfaces.Any(@interface => PackageNames.IsLocalizationSetOfEnum(@interface)
+            && @interface.TypeArguments[0] is INamedTypeSymbol { TypeKind: TypeKind.Enum } @enum
+            && @enum.GetMembers(name).OfType<IFieldSymbol>().Any());
+
+        return isTextOfMember;
     }
 
     /// <summary>
     /// Whether a symbol is declared in the assembly being fixed, and not in a referenced project.
     /// </summary>
-    private static bool IsOwn(ISymbol symbol, Compilation compilation) => SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, compilation.Assembly);
+    private static bool IsOwn(ISymbol symbol, Compilation compilation)
+    {
+        return SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, compilation.Assembly);
+    }
 
     private static string Type(ITypeSymbol type, SyntaxNode at, SemanticModel semanticModel, bool annotationsEnabled)
     {
@@ -492,19 +536,25 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
             ? SymbolDisplayFormat.MinimallyQualifiedFormat.AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier)
             : SymbolDisplayFormat.MinimallyQualifiedFormat;
 
-        return type.ToMinimalDisplayString(semanticModel, at.SpanStart, format);
+        var result = type.ToMinimalDisplayString(semanticModel, at.SpanStart, format);
+        return result;
     }
 
     private static ParameterListSyntax ParameterList(IEnumerable<(string Type, string Name)> parameters)
     {
         var written = String.Join(", ", parameters.Select(static parameter => $"{parameter.Type} {Escape(parameter.Name)}"));
-        return SyntaxFactory.ParseParameterList($"({written})");
+        var result = SyntaxFactory.ParseParameterList($"({written})");
+        return result;
     }
 
     /// <summary>
     /// Prefixes a keyword with <c>@</c>.
     /// </summary>
-    private static string Escape(string name) => SyntaxFacts.GetKeywordKind(name) is SyntaxKind.None ? name : "@" + name;
+    private static string Escape(string name)
+    {
+        var result = SyntaxFacts.GetKeywordKind(name) is SyntaxKind.None ? name : "@" + name;
+        return result;
+    }
 
     /// <summary>
     /// The strings of a text that hold a placeholder, as the analyzer reads them (<see cref="WrittenWording"/>). Gives
@@ -544,8 +594,10 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
             _ => default,
         };
 
-        return start.Kind() is SyntaxKind.SingleLineRawStringLiteralToken or SyntaxKind.MultiLineRawStringLiteralToken
+        var isRaw = start.Kind() is SyntaxKind.SingleLineRawStringLiteralToken or SyntaxKind.MultiLineRawStringLiteralToken
             or SyntaxKind.InterpolatedSingleLineRawStringStartToken or SyntaxKind.InterpolatedMultiLineRawStringStartToken;
+
+        return isRaw;
     }
 
     /// <summary>
@@ -553,8 +605,12 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
     /// <paramref name="baseReads"/> passing <paramref name="arguments"/> on. Gives <see langword="null"/> when a
     /// placeholder has no parameter.
     /// </summary>
-    private static MemberDeclarationSyntax? FillIn(MemberDeclarationSyntax text, ImmutableArray<ExpressionSyntax> wordings, Func<int, string?> name,
-        ImmutableArray<MemberAccessExpressionSyntax> baseReads, IReadOnlyList<string> arguments)
+    private static MemberDeclarationSyntax? FillIn(
+        MemberDeclarationSyntax text,
+        ImmutableArray<ExpressionSyntax> wordings,
+        Func<int, string?> name,
+        ImmutableArray<MemberAccessExpressionSyntax> baseReads,
+        IReadOnlyList<string> arguments)
     {
         // Checked on the wordings as written, because filling in a nested wording doesn't change the outer one's text.
         if (wordings.Any(wording => FillIn(wording, name) is null))
@@ -562,11 +618,13 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
 
         // Each from its changed node, so a nested wording or base read changes too, as in
         // $"Hey {{0}}{(more ? " and {1}" : "")}".
-        return text.ReplaceNodes(
+        var result = text.ReplaceNodes(
             wordings.Cast<SyntaxNode>().Concat(baseReads),
             (original, changed) => original is MemberAccessExpressionSyntax
                 ? PassOn((ExpressionSyntax)changed, arguments)
                 : SyntaxFactory.ParseExpression(FillIn((ExpressionSyntax)changed, name)!).WithTriviaFrom(original));
+
+        return result;
     }
 
     /// <summary>
@@ -576,7 +634,8 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
     {
         var argumentList = SyntaxFactory.ParseArgumentList($"({String.Join(", ", arguments.Select(Escape))})");
 
-        return SyntaxFactory.InvocationExpression(read.WithoutTrailingTrivia(), argumentList).WithTrailingTrivia(read.GetTrailingTrivia());
+        var result = SyntaxFactory.InvocationExpression(read.WithoutTrailingTrivia(), argumentList).WithTrailingTrivia(read.GetTrailingTrivia());
+        return result;
     }
 
     /// <summary>
@@ -612,7 +671,8 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
             builder.Append(filled);
         }
 
-        return builder.Append(interpolated.StringEndToken.Text).ToString();
+        var result = builder.Append(interpolated.StringEndToken.Text).ToString();
+        return result;
     }
 
     /// <summary>
@@ -716,23 +776,30 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
             return Arrow(method, getterExpressionBody.Expression, property.GetTrailingTrivia());
 
         // public string Greeting { get { return "Hey, {0}!"; } }, formatted because the block sat deeper.
-        return getter.Body is { } body
+        var result = getter.Body is { } body
             ? method
                 .WithParameterList(parameters.WithTrailingTrivia(SyntaxFactory.Space))
                 .WithBody(body.WithoutTrivia().WithTrailingTrivia(property.GetTrailingTrivia()))
                 .WithAdditionalAnnotations(CodeFixSupport.FormatAnnotation)
             : null;
+
+        return result;
     }
 
-    private static MethodDeclarationSyntax Arrow(MethodDeclarationSyntax method, ExpressionSyntax expression, SyntaxTriviaList trailingTrivia)
+    private static MethodDeclarationSyntax Arrow(
+        MethodDeclarationSyntax method,
+        ExpressionSyntax expression,
+        SyntaxTriviaList trailingTrivia)
     {
         var arrow = SyntaxFactory.ArrowExpressionClause(
             SyntaxFactory.Token(SyntaxKind.EqualsGreaterThanToken).WithTrailingTrivia(SyntaxFactory.Space),
             expression.WithoutTrivia());
 
-        return method
+        var result = method
             .WithParameterList(method.ParameterList.WithTrailingTrivia(SyntaxFactory.Space))
             .WithExpressionBody(arrow)
             .WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken).WithTrailingTrivia(trailingTrivia));
+
+        return result;
     }
 }

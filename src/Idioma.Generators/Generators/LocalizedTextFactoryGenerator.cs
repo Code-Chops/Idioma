@@ -72,15 +72,6 @@ public sealed class LocalizedTextFactoryGenerator : IIncrementalGenerator
         description: "A language code is matched against the user's UI culture at run time. A code such as dk has the form of a culture name, so it compiles and its sets are complete. Danish is da, so no user ever sees the texts of dk. The build checks a language of two letters against ISO 639-1, and a region of two letters against ISO 3166-1. It doesn't ask the cultures of the build machine, so every machine reports the same. Longer languages, scripts, and regions of three digits aren't checked.",
         helpLinkUri: PackageNames.HelpLink(UnknownLanguageCodeDiagnosticId));
 
-    /// <summary>
-    /// <c>LOC103</c> at the place that writes the code.
-    /// </summary>
-    internal static Diagnostic CreateUnknownLanguageCode(UnknownLanguagePart unknown, Location location)
-    {
-        var diagnostic = Diagnostic.Create(UnknownLanguageCodeRule, location, unknown.Code, unknown.Part, unknown.Kind, unknown.Advice);
-        return diagnostic;
-    }
-
     private static readonly DiagnosticDescriptor LanguageVersionTooOldRule = new(
         id: LanguageVersionTooOldDiagnosticId,
         title: "C# version older than 14",
@@ -177,6 +168,15 @@ public sealed class LocalizedTextFactoryGenerator : IIncrementalGenerator
     }
 
     /// <summary>
+    /// <c>LOC103</c> at the place that writes the code.
+    /// </summary>
+    internal static Diagnostic CreateUnknownLanguageCode(UnknownLanguagePart unknown, Location location)
+    {
+        var diagnostic = Diagnostic.Create(UnknownLanguageCodeRule, location, unknown.Code, unknown.Part, unknown.Kind, unknown.Advice);
+        return diagnostic;
+    }
+
+    /// <summary>
     /// Whether a node calls <c>Something.Inline(...)</c>, which is all the syntax can tell.
     /// </summary>
     private static bool IsInlineCall(SyntaxNode node)
@@ -191,7 +191,9 @@ public sealed class LocalizedTextFactoryGenerator : IIncrementalGenerator
     /// Where an unbound <c>[Localized]</c> is written in an assembly without languages, else <see langword="null"/>.
     /// </summary>
     // The languages first, because they're cheap, and with them nothing needs binding.
-    private static DiagnosticLocation? FindLocalizedWithoutLanguages(GeneratorSyntaxContext context, CancellationToken cancellationToken)
+    private static DiagnosticLocation? FindLocalizedWithoutLanguages(
+        GeneratorSyntaxContext context,
+        CancellationToken cancellationToken)
     {
         var attribute = (AttributeSyntax)context.Node;
 

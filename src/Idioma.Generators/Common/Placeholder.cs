@@ -17,10 +17,8 @@ internal static class Placeholder
     public static string? Find(string wording)
     {
         for (var start = wording.IndexOf('{'); start >= 0; start = wording.IndexOf('{', start + 1))
-        {
             if (FindEnd(wording, start, braceWidth: 1) is var (_, end))
                 return wording.Substring(start, end - start);
-        }
 
         return null;
     }
@@ -40,7 +38,8 @@ internal static class Placeholder
             return null;
 
         var close = end - braceWidth;
-        return (number, written.Substring(digitsEnd, close - digitsEnd), end);
+        var result = (number, written.Substring(digitsEnd, close - digitsEnd), end);
+        return result;
     }
 
     /// <summary>
@@ -76,10 +75,8 @@ internal static class Placeholder
 
         // A format: a colon, then anything that holds no brace itself.
         if (end < written.Length && written[end] is ':')
-        {
             while (end < written.Length && written[end] is not ('{' or '}'))
                 end++;
-        }
 
         return IsRun(written, end, '}', braceWidth) ? (digitsEnd, end + braceWidth) : null;
     }
@@ -103,10 +100,8 @@ internal static class Placeholder
     private static bool IsRun(string written, int start, char character, int width)
     {
         for (var i = start; i < start + width; i++)
-        {
             if (i >= written.Length || written[i] != character)
                 return false;
-        }
 
         return true;
     }

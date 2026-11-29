@@ -47,7 +47,13 @@ internal sealed partial record LocalizationSetsAnalysis
     /// <param name="contract">The contract as the namespace of the new set names it.</param>
     /// <param name="isPublic">Whether a set that implements the contract is public.</param>
     /// <param name="sets">The sets of the contract, to find one of the region's language.</param>
-    private static (string Suggestion, NewLocalizationSet NewSet) SuggestSet(string setName, string setInterface, string contract, string code, string @namespace, bool isPublic,
+    private static (string Suggestion, NewLocalizationSet NewSet) SuggestSet(
+        string setName,
+        string setInterface,
+        string contract,
+        string code,
+        string @namespace,
+        bool isPublic,
         IEnumerable<DiscoveredLocalization> sets)
     {
         // The nearest unsealed one: zh-Hans before zh for zh-Hans-CN.

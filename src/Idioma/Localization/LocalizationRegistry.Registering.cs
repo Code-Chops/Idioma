@@ -154,9 +154,12 @@ public sealed partial class LocalizationRegistry
     /// build knows none. In the order of <paramref name="languages"/>.
     /// </param>
     // The codes come from the generated code, which the build has checked (LOC102), so they're taken as they are.
-    internal static void RegisterLanguages(Assembly application, ReadOnlySpan<string> languages, ReadOnlySpan<string?> scripts)
+    internal static void RegisterLanguages(
+        Assembly application,
+        ReadOnlySpan<string> languages,
+        ReadOnlySpan<string?> scripts)
     {
-        ArgumentNullException.ThrowIfNull(application);
+        Debug.Assert(application is not null);
         Debug.Assert(!languages.IsEmpty && languages.Length == scripts.Length);
 
         var appLanguages = ImmutableArray.Create(languages);
@@ -189,7 +192,7 @@ public sealed partial class LocalizationRegistry
     internal static void DescribeSet<TSet>(string languageCode, string? script = null)
         where TSet : class, ILocalizationSet
     {
-        ArgumentNullException.ThrowIfNull(languageCode);
+        Debug.Assert(languageCode is not null);
 
         if (!DescribedLanguages.TryAdd(typeof(TSet), languageCode))
         {
@@ -280,15 +283,17 @@ public sealed partial class LocalizationRegistry
     /// </exception>
     // Not created here, because this runs in a module initializer, before Main, where nothing can catch what a
     // constructor throws. Created at the first text, it throws where the app can log it.
-    internal static void RegisterSets(ReadOnlySpan<(Type Type, Func<ILocalizationSet> Create)> sets, RegistrationTier tier)
+    internal static void RegisterSets(
+        ReadOnlySpan<(Type Type, Func<ILocalizationSet> Create)> sets,
+        RegistrationTier tier)
     {
         var entries = new Registration[sets.Length];
 
         for (var i = 0; i < sets.Length; i++)
         {
             var (type, create) = sets[i];
-            ArgumentNullException.ThrowIfNull(type, nameof(sets));
-            ArgumentNullException.ThrowIfNull(create, nameof(sets));
+            Debug.Assert(type is not null);
+            Debug.Assert(create is not null);
 
             entries[i] = Registration.ToCreate(type, create, tier);
         }

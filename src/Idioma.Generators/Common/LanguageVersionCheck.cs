@@ -15,7 +15,9 @@ internal static class LanguageVersionCheck
     /// Whether code generated for this assembly compiles: it declares no languages, or it uses C# 14 or later.
     /// </summary>
     /// <param name="languages">The languages the assembly declares (<see cref="SupportedLanguages.Read"/>).</param>
-    public static IncrementalValueProvider<bool> Read(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<DeclaredLanguages?> languages)
+    public static IncrementalValueProvider<bool> Read(
+        IncrementalGeneratorInitializationContext context,
+        IncrementalValueProvider<DeclaredLanguages?> languages)
     {
         var provider = languages
             .Select(static (languages, _) => languages is { Codes.Length: > 0 })
@@ -34,7 +36,9 @@ internal static class LanguageVersionCheck
     /// <summary>
     /// What a generator writes, only where it compiles (<see cref="Read"/>).
     /// </summary>
-    public static IncrementalValuesProvider<T> WhereItCompiles<T>(this IncrementalValueProvider<T> source, IncrementalValueProvider<bool> compiles)
+    public static IncrementalValuesProvider<T> WhereItCompiles<T>(
+        this IncrementalValueProvider<T> source,
+        IncrementalValueProvider<bool> compiles)
     {
         var provider = source
             .Combine(compiles)
@@ -44,7 +48,9 @@ internal static class LanguageVersionCheck
     }
 
     /// <inheritdoc cref="WhereItCompiles{T}(IncrementalValueProvider{T}, IncrementalValueProvider{bool})"/>
-    public static IncrementalValuesProvider<T> WhereItCompiles<T>(this IncrementalValuesProvider<T> source, IncrementalValueProvider<bool> compiles)
+    public static IncrementalValuesProvider<T> WhereItCompiles<T>(
+        this IncrementalValuesProvider<T> source,
+        IncrementalValueProvider<bool> compiles)
     {
         var provider = source
             .Combine(compiles).Where(static data => data.Right)

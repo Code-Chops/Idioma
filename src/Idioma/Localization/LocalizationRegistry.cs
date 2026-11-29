@@ -143,11 +143,12 @@ public sealed partial class LocalizationRegistry
     // Never changed once the registry has it, so threads read it without a lock.
     private Dictionary<string, SetsOfLanguage> SetsByLanguage { get; }
 
-    private LocalizationRegistry(ImmutableArray<Registration> registrations, ImmutableArray<string> appLanguages,
-        FrozenDictionary<string, string> appScripts, Dictionary<string, SetsOfLanguage> setsByLanguage)
+    private LocalizationRegistry(
+        ImmutableArray<Registration> registrations,
+        ImmutableArray<string> appLanguages,
+        FrozenDictionary<string, string> appScripts,
+        Dictionary<string, SetsOfLanguage> setsByLanguage)
     {
-        ArgumentNullException.ThrowIfNull(setsByLanguage);
-
         this.SetRegistrations = registrations;
         this.AppLanguages = appLanguages;
         this.AppScripts = appScripts;
@@ -173,6 +174,7 @@ public sealed partial class LocalizationRegistry
     /// </para>
     /// </remarks>
     /// <param name="culture">The culture, such as the user's.</param>
+    /// <exception cref="ArgumentNullException">When <paramref name="culture"/> is <see langword="null"/>.</exception>
     public static bool IsServed(CultureInfo culture)
     {
         ArgumentNullException.ThrowIfNull(culture);
@@ -232,6 +234,8 @@ public sealed partial class LocalizationRegistry
     public static TContract? GetLocalizationSet<TContract>(CultureInfo culture)
         where TContract : class
     {
+        ArgumentNullException.ThrowIfNull(culture);
+
         return Current.GetByCulture<TContract>(culture);
     }
 
@@ -258,6 +262,9 @@ public sealed partial class LocalizationRegistry
     /// </exception>
     public static ILocalizationSet? GetLocalizationSet(Type contract, CultureInfo culture)
     {
+        ArgumentNullException.ThrowIfNull(contract);
+        ArgumentNullException.ThrowIfNull(culture);
+
         return Current.GetByCulture(contract, culture);
     }
 
@@ -268,7 +275,7 @@ public sealed partial class LocalizationRegistry
     /// <exception cref="InvalidOperationException">When a set has no language.</exception>
     internal static LocalizationRegistry Create(IEnumerable<ILocalizationSet> sets)
     {
-        ArgumentNullException.ThrowIfNull(sets);
+        Debug.Assert(sets is not null);
 
         return Create(sets, appLanguages: [], FrozenDictionary<string, string>.Empty);
     }
@@ -280,7 +287,9 @@ public sealed partial class LocalizationRegistry
     /// </summary>
     /// <exception cref="ArgumentException">When a language is listed twice.</exception>
     /// <exception cref="InvalidOperationException">When a set has no language.</exception>
-    internal static LocalizationRegistry Create(IEnumerable<ILocalizationSet> sets, string defaultLanguage,
+    internal static LocalizationRegistry Create(
+        IEnumerable<ILocalizationSet> sets,
+        string defaultLanguage,
         params ReadOnlySpan<string> otherLanguages)
     {
         return Create(sets, FrozenDictionary<string, string>.Empty, defaultLanguage, otherLanguages);
@@ -292,12 +301,15 @@ public sealed partial class LocalizationRegistry
     /// </summary>
     /// <exception cref="ArgumentException">When a language is listed twice.</exception>
     /// <exception cref="InvalidOperationException">When a set has no language.</exception>
-    internal static LocalizationRegistry Create(IEnumerable<ILocalizationSet> sets, FrozenDictionary<string, string> scripts,
-        string defaultLanguage, params ReadOnlySpan<string> otherLanguages)
+    internal static LocalizationRegistry Create(
+        IEnumerable<ILocalizationSet> sets,
+        FrozenDictionary<string, string> scripts,
+        string defaultLanguage,
+        params ReadOnlySpan<string> otherLanguages)
     {
-        ArgumentNullException.ThrowIfNull(sets);
-        ArgumentNullException.ThrowIfNull(scripts);
-        ArgumentNullException.ThrowIfNull(defaultLanguage);
+        Debug.Assert(sets is not null);
+        Debug.Assert(scripts is not null);
+        Debug.Assert(defaultLanguage is not null);
 
         // A test passes its codes itself, so a mistake there is caught here rather than in a fallback order.
         var languages = ImmutableArray.CreateBuilder<string>(otherLanguages.Length + 1);
@@ -305,7 +317,7 @@ public sealed partial class LocalizationRegistry
 
         foreach (var language in otherLanguages)
         {
-            ArgumentNullException.ThrowIfNull(language, nameof(otherLanguages));
+            Debug.Assert(language is not null);
 
             if (languages.Contains(language, StringComparer.OrdinalIgnoreCase))
                 throw new ArgumentException($"'{language}' is listed twice. List each language once.", nameof(otherLanguages));
@@ -316,16 +328,16 @@ public sealed partial class LocalizationRegistry
         return Create(sets, languages.MoveToImmutable(), scripts);
     }
 
-    private static LocalizationRegistry Create(IEnumerable<ILocalizationSet> sets, ImmutableArray<string> appLanguages,
+    private static LocalizationRegistry Create(
+        IEnumerable<ILocalizationSet> sets,
+        ImmutableArray<string> appLanguages,
         FrozenDictionary<string, string> appScripts)
     {
-        ArgumentNullException.ThrowIfNull(sets);
-
         var registrations = ImmutableArray.CreateBuilder<Registration>();
 
         foreach (var set in sets)
         {
-            ArgumentNullException.ThrowIfNull(set, nameof(sets));
+            Debug.Assert(set is not null);
             registrations.Add(Registration.Of(set, RegistrationTier.ByHand));
         }
 
@@ -336,7 +348,9 @@ public sealed partial class LocalizationRegistry
     /// Files each set under the language of its type without creating it, keeping their order, so a later set wins.
     /// <see cref="Current"/> is built here again after every registration.
     /// </summary>
-    private static LocalizationRegistry Create(ImmutableArray<Registration> registrations, ImmutableArray<string> appLanguages,
+    private static LocalizationRegistry Create(
+        ImmutableArray<Registration> registrations,
+        ImmutableArray<string> appLanguages,
         FrozenDictionary<string, string> appScripts)
     {
         var byLanguage = new Dictionary<string, List<Registration>>(StringComparer.OrdinalIgnoreCase);
@@ -363,7 +377,7 @@ public sealed partial class LocalizationRegistry
     internal TContract? GetByCulture<TContract>(CultureInfo culture)
         where TContract : class
     {
-        ArgumentNullException.ThrowIfNull(culture);
+        Debug.Assert(culture is not null);
 
         var contract = (TContract?)this.GetByCulture(typeof(TContract), culture);
         return contract;
@@ -372,8 +386,8 @@ public sealed partial class LocalizationRegistry
     // Through the lookup a text reads too (Resolve), so it's worked out once per culture name.
     internal ILocalizationSet? GetByCulture(Type contract, CultureInfo culture)
     {
-        ArgumentNullException.ThrowIfNull(contract);
-        ArgumentNullException.ThrowIfNull(culture);
+        Debug.Assert(contract is not null);
+        Debug.Assert(culture is not null);
 
         var set = FindSet(this.Resolve(culture), contract);
         return set;

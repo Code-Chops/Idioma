@@ -29,9 +29,16 @@ internal sealed class ReplaceNodesFixAllProvider<TNode>(
     /// <summary>
     /// The nodes a diagnostic's fix replaces, with their replacements, or <see langword="null"/> when there's no fix.
     /// </summary>
-    public delegate Dictionary<TNode, TNode>? Fix(SyntaxNode root, SemanticModel semanticModel, Diagnostic diagnostic, CancellationToken cancellationToken);
+    public delegate Dictionary<TNode, TNode>? Fix(
+        SyntaxNode root,
+        SemanticModel semanticModel,
+        Diagnostic diagnostic,
+        CancellationToken cancellationToken);
 
-    public override IEnumerable<FixAllScope> GetSupportedFixAllScopes() => [FixAllScope.Document, FixAllScope.Project, FixAllScope.Solution];
+    public override IEnumerable<FixAllScope> GetSupportedFixAllScopes()
+    {
+        return [FixAllScope.Document, FixAllScope.Project, FixAllScope.Solution];
+    }
 
     public override async Task<CodeAction?> GetFixAsync(FixAllContext fixAllContext)
     {
@@ -78,8 +85,10 @@ internal sealed class ReplaceNodesFixAllProvider<TNode>(
             }
         }
 
-        return replaced.Count is 0
+        var result = replaced.Count is 0
             ? null
             : CodeAction.Create(title, token => CodeFixSupport.ReplaceNodesAsync(fixAllContext.Solution, replaced.Keys, node => replaced[node], token), equivalenceKey);
+
+        return result;
     }
 }

@@ -123,7 +123,9 @@ public sealed class UnnamedLanguageAnalyzer : DiagnosticAnalyzer
     /// The parameter of each argument of an attribute, comma-separated, or <see langword="null"/> when an argument has
     /// none.
     /// </summary>
-    private static string? FindParameterNames(SeparatedSyntaxList<AttributeArgumentSyntax> arguments, IMethodSymbol constructor)
+    private static string? FindParameterNames(
+        SeparatedSyntaxList<AttributeArgumentSyntax> arguments,
+        IMethodSymbol constructor)
     {
         var names = new string[arguments.Count];
 

@@ -48,7 +48,8 @@ internal static class LocalizedMembers
     /// <summary>
     /// The members marked <c>[Localized]</c> in the current compilation, also those whose attribute doesn't compile.
     /// </summary>
-    private static IncrementalValueProvider<EquatableArray<LocalizedMember>> Read(IncrementalGeneratorInitializationContext context)
+    private static IncrementalValueProvider<EquatableArray<LocalizedMember>> Read(
+        IncrementalGeneratorInitializationContext context)
     {
         return context.SyntaxProvider
             .CreateSyntaxProvider(static (node, _) => IsNamedLocalized(node), static (context, cancellationToken) => ReadMembers(context, cancellationToken))
@@ -62,7 +63,8 @@ internal static class LocalizedMembers
     /// by type.
     /// </summary>
     /// <param name="languages">The languages the assembly declares (<see cref="SupportedLanguages.Read"/>).</param>
-    public static IncrementalValueProvider<LocalizedMembersModel> ReadModel(IncrementalGeneratorInitializationContext context,
+    public static IncrementalValueProvider<LocalizedMembersModel> ReadModel(
+        IncrementalGeneratorInitializationContext context,
         IncrementalValueProvider<DeclaredLanguages?> languages)
     {
         var codes = languages.Select(static (languages, _) => languages?.Codes ?? default);
@@ -79,7 +81,9 @@ internal static class LocalizedMembers
     /// (<c>ILocalizationSet&lt;TEnum&gt;</c>), because that set's generated class gives it a <c>GetText</c> already
     /// (<c>CS0121</c>). The texts of its members are still registered.
     /// </summary>
-    public static LocalizedMembersModel WithoutExtensionsOf(LocalizedMembersModel model, EquatableArray<string> enumsWithSets)
+    public static LocalizedMembersModel WithoutExtensionsOf(
+        LocalizedMembersModel model,
+        EquatableArray<string> enumsWithSets)
     {
         if (enumsWithSets.Length is 0 || !model.Types.Any(type => type.Extension is not null && enumsWithSets.AsImmutableArray().Contains(type.Reference, StringComparer.Ordinal)))
             return model;
@@ -139,7 +143,11 @@ internal static class LocalizedMembers
         var isNamedLocalized = name is AttributeName or AttributeTypeName;
         return isNamedLocalized;
 
-        static bool IsPackageNamespaceName(NameSyntax name) => name.ToString() is "CodeChops.Idioma" or "global::CodeChops.Idioma";
+        static bool IsPackageNamespaceName(NameSyntax name)
+        {
+            var isPackageNamespace = name.ToString() is "CodeChops.Idioma" or "global::CodeChops.Idioma";
+            return isPackageNamespace;
+        }
     }
 
     /// <summary>
@@ -162,7 +170,10 @@ internal static class LocalizedMembers
     /// is found first, from the inside out. Where both are found at the same level, it's <c>CS0104</c>, and it doesn't
     /// count.
     /// </remarks>
-    public static bool WillBindToGenerated(AttributeSyntax attribute, SemanticModel model, CancellationToken cancellationToken)
+    public static bool WillBindToGenerated(
+        AttributeSyntax attribute,
+        SemanticModel model,
+        CancellationToken cancellationToken)
     {
         var symbol = model.GetSymbolInfo(attribute, cancellationToken);
 
@@ -227,17 +238,26 @@ internal static class LocalizedMembers
         return false;
 
         // Whether a namespace holds the generated attribute (true) or the other one (false), or neither (null).
-        bool? Finds(INamespaceSymbol? @namespace) =>
-            IsPackageNamespace(@namespace) ? true
-            : SymbolEqualityComparer.Default.Equals(@namespace, otherNamespace) ? false
-            : null;
+        bool? Finds(INamespaceSymbol? @namespace)
+        {
+            if (IsPackageNamespace(@namespace))
+                return true;
+
+            if (SymbolEqualityComparer.Default.Equals(@namespace, otherNamespace))
+                return false;
+
+            return null;
+        }
     }
 
     /// <summary>
     /// The members an attribute marks: a type, a property, an enum member, each field of a field declaration, or the
     /// property a record's parameter declares. Empty for anything else.
     /// </summary>
-    public static ImmutableArray<ISymbol> FindMarked(AttributeSyntax attribute, SemanticModel model, CancellationToken cancellationToken)
+    public static ImmutableArray<ISymbol> FindMarked(
+        AttributeSyntax attribute,
+        SemanticModel model,
+        CancellationToken cancellationToken)
     {
         if (attribute.Parent is not AttributeListSyntax list)
             return ImmutableArray<ISymbol>.Empty;
@@ -299,7 +319,9 @@ internal static class LocalizedMembers
 
     // Given again where no declaration changed (TransformCache), because binding every attribute on every edit cost about
     // a tenth of an edit.
-    private static EquatableArray<LocalizedMember> ReadMembers(GeneratorSyntaxContext context, CancellationToken cancellationToken)
+    private static EquatableArray<LocalizedMember> ReadMembers(
+        GeneratorSyntaxContext context,
+        CancellationToken cancellationToken)
     {
         var attribute = (AttributeSyntax)context.Node;
 
@@ -307,7 +329,10 @@ internal static class LocalizedMembers
             static (state, cancellationToken) => ReadMembers(state.attribute, state.SemanticModel, cancellationToken), cancellationToken);
     }
 
-    private static EquatableArray<LocalizedMember> ReadMembers(AttributeSyntax attribute, SemanticModel semanticModel, CancellationToken cancellationToken)
+    private static EquatableArray<LocalizedMember> ReadMembers(
+        AttributeSyntax attribute,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
     {
         if (!WillBindToGenerated(attribute, semanticModel, cancellationToken))
             return default;
@@ -327,7 +352,10 @@ internal static class LocalizedMembers
         return new EquatableArray<LocalizedMember>(members.ToImmutable());
     }
 
-    private static EquatableArray<LocalizedArgument> ReadWordings(AttributeSyntax attribute, SemanticModel model, CancellationToken cancellationToken)
+    private static EquatableArray<LocalizedArgument> ReadWordings(
+        AttributeSyntax attribute,
+        SemanticModel model,
+        CancellationToken cancellationToken)
     {
         if (attribute.ArgumentList is not { } arguments)
             return default;
@@ -376,7 +404,7 @@ internal static class LocalizedMembers
         // Without the @ of an escaped keyword, because a key is a name, not code.
         var keyNamespace = type.ContainingNamespace is { IsGlobalNamespace: false } ? type.ContainingNamespace.ToDisplayString().Replace("@", "") + "." : "";
         var prefix = @namespace.Length is 0 ? "" : @namespace + ".";
-        var isInGenericType = chain.Any(static part => part.Arity > 0);
+        var isInGenericType = chain.Exists(static part => part.Arity > 0);
 
         // As a typeof names it: Shop.Domain.Page<> for a generic type.
         var reference = prefix + String.Join(".", chain.Select(static part =>
@@ -453,7 +481,10 @@ internal static class LocalizedMembers
         return null;
     }
 
-    private static LocalizedMembersModel BuildModel(EquatableArray<LocalizedMember> members, EquatableArray<string> codes, string? assemblyName)
+    private static LocalizedMembersModel BuildModel(
+        EquatableArray<LocalizedMember> members,
+        EquatableArray<string> codes,
+        string? assemblyName)
     {
         var memberTextsClassName = GetMemberTextsClassName(assemblyName);
 
@@ -614,4 +645,8 @@ internal readonly record struct LocalizedText(string? MemberName, EquatableArray
 /// <summary>
 /// The extension method that gives an enum value its text.
 /// </summary>
-internal readonly record struct LocalizedEnumExtension(string Namespace, string EnumName, string HolderName, bool IsPublic);
+internal readonly record struct LocalizedEnumExtension(
+    string Namespace,
+    string EnumName,
+    string HolderName,
+    bool IsPublic);

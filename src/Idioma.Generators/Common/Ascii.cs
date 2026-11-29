@@ -8,5 +8,9 @@ internal static class Ascii
     /// <summary>
     /// Whether a character is one of the letters A to Z, in either letter case.
     /// </summary>
-    public static bool IsLetter(char character) => character is >= 'A' and <= 'Z' or >= 'a' and <= 'z';
+    public static bool IsLetter(char character)
+    {
+        var isLetter = character is >= 'A' and <= 'Z' or >= 'a' and <= 'z';
+        return isLetter;
+    }
 }

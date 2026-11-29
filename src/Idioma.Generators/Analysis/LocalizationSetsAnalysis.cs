@@ -109,7 +109,9 @@ internal sealed partial record LocalizationSetsAnalysis(
     /// <summary>
     /// Lists every set with a language for each public contract it implements.
     /// </summary>
-    private static void AddProvidedSets(IEnumerable<DiscoveredLocalization> sets, ImmutableArray<ProvidedLocalizationSet>.Builder provided)
+    private static void AddProvidedSets(
+        IEnumerable<DiscoveredLocalization> sets,
+        ImmutableArray<ProvidedLocalizationSet>.Builder provided)
     {
         foreach (var set in sets)
         {
@@ -132,13 +134,13 @@ internal sealed partial record LocalizationSetsAnalysis(
     {
         foreach (var set in sets)
         {
-                // Without a default language, there's no telling which set the contract comes from.
-                if (set.ListsLocalizationSet && !LocalizationDiscovery.ImplementsContract(set) && !LocalizationDiscovery.RewordsSet(set))
-                    findings.Add(new LocalizationSetsFinding(LocalizationSetsRule.NoLanguagesDeclared, set.Location, new EquatableArray<string>([$"'{set.Name}' is a localization set"])));
-                // Needs no language list, because an app rewording a library's set could otherwise serve another
-                // language silently.
-                else if (set.Language is { } language && IsDerivedFromOtherLanguage(set, generatedContracts))
-                    findings.Add(DerivedFromOtherLanguage(set, language));
+            // Without a default language, there's no telling which set the contract comes from.
+            if (set.ListsLocalizationSet && !LocalizationDiscovery.ImplementsContract(set) && !LocalizationDiscovery.RewordsSet(set))
+                findings.Add(new LocalizationSetsFinding(LocalizationSetsRule.NoLanguagesDeclared, set.Location, new EquatableArray<string>([$"'{set.Name}' is a localization set"])));
+            // Needs no language list, because an app rewording a library's set could otherwise serve another
+            // language silently.
+            else if (set.Language is { } language && IsDerivedFromOtherLanguage(set, generatedContracts))
+                findings.Add(DerivedFromOtherLanguage(set, language));
         }
     }
 

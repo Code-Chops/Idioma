@@ -5,7 +5,11 @@ namespace System;
 // ReSharper disable UnusedMember.Global
 internal readonly struct Index : IEquatable<Index>
 {
-    public override string ToString() => this.IsFromEnd ? "^" + this.Value : this.Value.ToString(Globalization.CultureInfo.InvariantCulture);
+    public override string ToString()
+    {
+        var text = this.IsFromEnd ? "^" + this.Value : this.Value.ToString(Globalization.CultureInfo.InvariantCulture);
+        return text;
+    }
 
     // A position from the end is stored as its bitwise complement, as in the runtime.
     private readonly int _value;
@@ -26,17 +30,38 @@ internal readonly struct Index : IEquatable<Index>
 
     public bool IsFromEnd => this._value < 0;
 
-    public static Index FromStart(int value) => new(value);
+    public static Index FromStart(int value)
+    {
+        return new Index(value);
+    }
 
-    public static Index FromEnd(int value) => new(value, fromEnd: true);
+    public static Index FromEnd(int value)
+    {
+        return new Index(value, fromEnd: true);
+    }
 
     public static implicit operator Index(int value) => FromStart(value);
 
-    public int GetOffset(int length) => this.IsFromEnd ? length - this.Value : this.Value;
+    public int GetOffset(int length)
+    {
+        var offset = this.IsFromEnd ? length - this.Value : this.Value;
+        return offset;
+    }
 
-    public bool Equals(Index other) => this._value == other._value;
+    public bool Equals(Index other)
+    {
+        var equals = this._value == other._value;
+        return equals;
+    }
 
-    public override bool Equals(object? obj) => obj is Index other && this.Equals(other);
+    public override bool Equals(object? obj)
+    {
+        var equals = obj is Index other && this.Equals(other);
+        return equals;
+    }
 
-    public override int GetHashCode() => this._value;
+    public override int GetHashCode()
+    {
+        return this._value;
+    }
 }

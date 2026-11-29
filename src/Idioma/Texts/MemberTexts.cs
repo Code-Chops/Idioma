@@ -53,8 +53,8 @@ internal static class MemberTexts
     /// </summary>
     public static void Register(string[] languages, Func<Type, string?, string[]?> find)
     {
-        ArgumentNullException.ThrowIfNull(languages);
-        ArgumentNullException.ThrowIfNull(find);
+        Debug.Assert(languages is not null);
+        Debug.Assert(find is not null);
 
         var finder = new MemberTextFinder(languages, find);
 
