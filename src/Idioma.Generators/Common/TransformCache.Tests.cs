@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using CodeChops.Idioma.Generators;
 using CodeChops.Idioma.Tests.TestHelpers;
 using Microsoft.CodeAnalysis;
@@ -94,6 +95,18 @@ public sealed class TransformCacheTests
         return (Describe(driver.GetRunResult()), Describe(cold), reads);
     }
 
+    /// <summary>
+    /// A resolver for references in the shape of the command-line compiler's, whose <c>Equals</c> isn't implemented, so
+    /// comparing two compilations' options throws.
+    /// </summary>
+    private sealed class ThrowingReferenceResolver : MetadataReferenceResolver
+    {
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "MA0025:Implement the functionality", Justification = "Throws as the command-line compiler's resolver does.")]
+        public override bool Equals(object? other) => throw new NotImplementedException();
+        public override int GetHashCode() => 0;
+        public override ImmutableArray<PortableExecutableReference> ResolveReference(string reference, string? baseFilePath, MetadataReferenceProperties properties) => [];
+    }
+
     private static string Describe(GeneratorDriverRunResult run)
     {
         var sources = run.Results
@@ -108,6 +121,32 @@ public sealed class TransformCacheTests
         return String.Join("\n", sources.Concat(diagnostics));
     }
     #endregion
+
+    [Test]
+    public void SameFilesWithOtherOptions_ShouldNotCompareTheResolversOfTheOptions()
+    {
+        // Arrange: two builds of one project as a compiler server runs them, each with a driver of its own and options of
+        // its own, which hold a resolver whose Equals throws. The same trees keep the first build's results in the cache,
+        // so the second build reaches the comparison of the shapes.
+        var trees = new[] { English, Dutch }
+            .Select(static (text, index) => CSharpSyntaxTree.ParseText(text, GeneratorTestHelper.ParseOptions, path: $"File{index}.cs"))
+            .ToArray();
+
+        var first = CSharpCompilation.Create("TestAssembly", trees, GeneratorTestHelper.References,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary).WithMetadataReferenceResolver(new ThrowingReferenceResolver()));
+
+        var second = CSharpCompilation.Create("TestAssembly", trees, GeneratorTestHelper.References,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary).WithMetadataReferenceResolver(new ThrowingReferenceResolver()));
+
+        var expected = Describe(GeneratorTestHelper.CreateFullDriver(GeneratorTestHelper.ParseOptions).RunGenerators(first).GetRunResult());
+
+        // Act
+        var run = GeneratorTestHelper.CreateFullDriver(GeneratorTestHelper.ParseOptions).RunGenerators(second).GetRunResult();
+
+        // Assert: no generator failed, and the second build gives what the first gave.
+        run.Results.Select(static result => result.Exception).ShouldAllBe(static exception => exception == null);
+        Describe(run).ShouldBe(expected);
+    }
 
     [Test]
     public void EditInsideAMethodOfAFileWithoutSets_ShouldReadNothingAnew()

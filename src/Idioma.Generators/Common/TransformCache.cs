@@ -222,11 +222,15 @@ internal static class TransformCache
             if (ReferenceEquals(this, other))
                 return true;
 
+            // The options by reference too: the compilations of one project after an edit share their options, and a
+            // change of option makes new ones. Their Equals is no use here, since it compares the resolvers they hold,
+            // and the command-line compiler's resolver for references throws NotImplementedException from its Equals.
+            // A compiler server keeps this cache from one build to the next, so it compared the options of two builds.
             if (other is null
                 || this.DeclarationHash != other.DeclarationHash
                 || !String.Equals(this.AssemblyName, other.AssemblyName, StringComparison.Ordinal)
                 || this.References.Length != other.References.Length
-                || !this.Options.Equals(other.Options))
+                || !ReferenceEquals(this.Options, other.Options))
             {
                 return false;
             }
