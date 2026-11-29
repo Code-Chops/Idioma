@@ -1,3 +1,5 @@
+using CodeChops.Idioma.Generators;
+
 namespace CodeChops.Idioma.Tests;
 
 /// <summary>
@@ -492,7 +494,7 @@ public sealed partial class LocalizationRegistryTests
     {
         // Assert: the generated module initializers call these by name, so a rename or namespace change must update the
         // generator's emission in the same commit.
-        typeof(LocalizationRegistry).FullName.ShouldBe("CodeChops.Idioma.LocalizationRegistry");
+        typeof(LocalizationRegistry).FullName.ShouldBe(PackageNames.LocalizationRegistry);
         typeof(LocalizationRegistry).GetMember(nameof(LocalizationRegistry.Register)).ShouldNotBeEmpty();
     }
 }

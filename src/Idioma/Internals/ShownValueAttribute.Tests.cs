@@ -1,4 +1,5 @@
 using System.Reflection;
+using CodeChops.Idioma.Generators;
 using CodeChops.Idioma.Internals;
 
 namespace CodeChops.Idioma.Tests;
@@ -38,7 +39,7 @@ public sealed class ShownValueAttributeTests
 
         // Assert: the generator writes the attribute by this name with the name of a parameter, and the analyzer finds
         // it by this name and reads that argument by its position.
-        typeof(ShownValueAttribute).FullName.ShouldBe("CodeChops.Idioma.Internals.ShownValueAttribute");
+        typeof(ShownValueAttribute).FullName.ShouldBe(PackageNames.ShownValueAttribute);
         parameters.Select(parameter => parameter.ParameterType).ShouldBe([typeof(string)]);
     }
 }

@@ -1,4 +1,5 @@
 using System.Reflection;
+using CodeChops.Idioma.Generators;
 using CodeChops.Idioma.Internals;
 using CodeChops.Idioma.Tests.TestHelpers;
 
@@ -148,7 +149,7 @@ public sealed partial class GeneratedCodeTests
 
         // Assert: generated code calls these by name, so a rename or namespace change must update the generators'
         // emission in the same commit.
-        typeof(GeneratedCode).FullName.ShouldBe("CodeChops.Idioma.Internals.GeneratedCode");
+        typeof(GeneratedCode).FullName.ShouldBe(PackageNames.GeneratedCode);
         members.Distinct(StringComparer.Ordinal).ShouldBe(
             ["GetLanguageIndexForStandaloneText", "GetLocalizationSet", "GetLocalizationSetForValues", "ResolveWording", "ResolveKeyedWording", "GetKeyedValue", "CreateNullKeyException", "RegisterLanguages", "DescribeSet", "RegisterSets", "RegisterMemberTexts", "GetEnumText", "RegisterEnumTexts"],
             ignoreOrder: true);

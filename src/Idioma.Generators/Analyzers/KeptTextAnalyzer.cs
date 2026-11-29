@@ -17,8 +17,6 @@ public sealed class KeptTextAnalyzer : DiagnosticAnalyzer
 {
     public const string KeptTextDiagnosticId = "LOC602";
 
-    private const string ContractAttributeName = "LocalizationContractAttribute";
-
     /// <summary>
     /// Longer than this, a text is named by what it reads, such as <c>LocalizedText.Inline</c>, rather than written out.
     /// </summary>
@@ -255,17 +253,8 @@ public sealed class KeptTextAnalyzer : DiagnosticAnalyzer
 
         foreach (var contract in type.ContainingNamespace.GetTypeMembers($"I{type.Name}", arity: 0))
         {
-            if (contract.TypeKind is not TypeKind.Interface)
-                continue;
-
-            foreach (var attribute in contract.GetAttributes())
-            {
-                if (attribute.AttributeClass is { Name: ContractAttributeName } attributeClass
-                    && String.Equals(attributeClass.ContainingNamespace.ToDisplayString(), PackageNames.InternalsNamespace, StringComparison.Ordinal))
-                {
-                    return contract;
-                }
-            }
+            if (PackageNames.IsGeneratedContract(contract))
+                return contract;
         }
 
         return null;

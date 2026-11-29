@@ -145,7 +145,7 @@ internal static class LocalizedMembers
 
         static bool IsPackageNamespaceName(NameSyntax name)
         {
-            var isPackageNamespace = name.ToString() is "CodeChops.Idioma" or "global::CodeChops.Idioma";
+            var isPackageNamespace = name.ToString() is PackageNames.Namespace or "global::" + PackageNames.Namespace;
             return isPackageNamespace;
         }
     }

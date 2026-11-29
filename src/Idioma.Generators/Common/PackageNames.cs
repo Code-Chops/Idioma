@@ -5,25 +5,40 @@ namespace CodeChops.Idioma.Generators;
 /// <summary>
 /// The names of this package's types and namespaces, as the build finds them and generated code writes them.
 /// </summary>
-// The tests pin each name to its type (Metadata_ShouldMatchWhatGeneratorReads).
+// The tests of each type pin its name to the constant here (Metadata_ShouldMatch...), and PackageNamesTests pin the
+// assembly, the namespaces, and the checks below that compare a name part by part.
 internal static class PackageNames
 {
     public const string Assembly = "CodeChops.Idioma";
-    public const string Namespace = "CodeChops.Idioma";
-    public const string InternalsNamespace = Namespace + ".Internals";
+    public const string RootNamespaceName = "CodeChops";
+    public const string NamespaceName = "Idioma";
+    public const string Namespace = RootNamespaceName + "." + NamespaceName;
+    public const string InternalsNamespaceName = "Internals";
+    public const string InternalsNamespace = Namespace + "." + InternalsNamespaceName;
 
     public const string LocalizationSetName = "ILocalizationSet";
     public const string LocalizationSet = Namespace + "." + LocalizationSetName;
     public const string LocalizedTextName = "LocalizedText";
     public const string LocalizedText = Namespace + "." + LocalizedTextName;
     public const string LocalizationRegistry = Namespace + ".LocalizationRegistry";
-    public const string SupportedLanguagesAttribute = Namespace + ".SupportedLanguagesAttribute";
+    public const string SupportedLanguagesAttributeName = "SupportedLanguagesAttribute";
+    public const string SupportedLanguagesAttribute = Namespace + "." + SupportedLanguagesAttributeName;
     public const string ExcludeFromLocalizationDiscoveryAttribute = Namespace + ".ExcludeFromLocalizationDiscoveryAttribute";
 
     public const string GeneratedCode = InternalsNamespace + ".GeneratedCode";
     public const string LocalizationSetAttribute = InternalsNamespace + ".LocalizationSetAttribute";
+    public const string LocalizationContractAttributeName = "LocalizationContractAttribute";
+    public const string LocalizationContractAttribute = InternalsNamespace + "." + LocalizationContractAttributeName;
     public const string StandaloneTextsAttribute = InternalsNamespace + ".StandaloneTextsAttribute";
     public const string ShownValueAttribute = InternalsNamespace + ".ShownValueAttribute";
+
+    /// <summary>
+    /// The tiers of <c>SetTier</c> that generated code registers sets with, by the members' names.
+    /// </summary>
+    public const string SetTier = InternalsNamespace + ".SetTier";
+    public const string LibrarySetsTier = "LibrarySets";
+    public const string RewordingsTier = "Rewordings";
+    public const string ApplicationRewordingsTier = "ApplicationRewordings";
 
     /// <summary>
     /// The docs of the release this assembly ships in, under the tag the publish workflow requires, such as
@@ -94,12 +109,12 @@ internal static class PackageNames
     {
         var isLocalizationSet = type is
         {
-            Name: "ILocalizationSet",
+            Name: LocalizationSetName,
             ContainingType: null,
             ContainingNamespace:
             {
-                Name: "Idioma",
-                ContainingNamespace: { Name: "CodeChops", ContainingNamespace.IsGlobalNamespace: true },
+                Name: NamespaceName,
+                ContainingNamespace: { Name: RootNamespaceName, ContainingNamespace.IsGlobalNamespace: true },
             },
         } && type.Arity == arity;
 
@@ -164,20 +179,40 @@ internal static class PackageNames
     {
         var isLocalizationContractAttribute = type is
         {
-            Name: "LocalizationContractAttribute",
+            Name: LocalizationContractAttributeName,
             Arity: 0,
             ContainingType: null,
             ContainingNamespace:
             {
-                Name: "Internals",
+                Name: InternalsNamespaceName,
                 ContainingNamespace:
                 {
-                    Name: "Idioma",
-                    ContainingNamespace: { Name: "CodeChops", ContainingNamespace.IsGlobalNamespace: true },
+                    Name: NamespaceName,
+                    ContainingNamespace: { Name: RootNamespaceName, ContainingNamespace.IsGlobalNamespace: true },
                 },
             },
         };
 
         return isLocalizationContractAttribute;
+    }
+
+    /// <summary>
+    /// Whether a type is <c>SupportedLanguagesAttribute</c>.
+    /// </summary>
+    public static bool IsSupportedLanguagesAttribute(INamedTypeSymbol? type)
+    {
+        var isSupportedLanguagesAttribute = type is
+        {
+            Name: SupportedLanguagesAttributeName,
+            Arity: 0,
+            ContainingType: null,
+            ContainingNamespace:
+            {
+                Name: NamespaceName,
+                ContainingNamespace: { Name: RootNamespaceName, ContainingNamespace.IsGlobalNamespace: true },
+            },
+        };
+
+        return isSupportedLanguagesAttribute;
     }
 }

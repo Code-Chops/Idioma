@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using CodeChops.Idioma.Generators;
 using CodeChops.Idioma.Tests.TestHelpers;
 using Microsoft.CodeAnalysis;
@@ -336,5 +337,22 @@ public sealed partial class LocalizationRegistrationPartTests
         var text = GeneratedText(result);
         text.ShouldContain("new TestApp.ShopLocalizationNl()");
         text.ShouldNotContain("RegisterLanguages");
+    }
+
+    [Test]
+    public void PropsOfThePackage_ShouldShowTheGeneratorThePropertiesItReads()
+    {
+        // Arrange: the props file the package ships, which the test project copies next to the tests. NuGet imports it
+        // only under the package's ID, which is the name of its assembly.
+        var path = Path.Combine(AppContext.BaseDirectory, "build", $"{PackageNames.Assembly}.props");
+
+        // Act
+        var properties = XDocument.Load(path)
+            .Descendants("CompilerVisibleProperty")
+            .Select(static property => $"build_property.{(string?)property.Attribute("Include")}");
+
+        // Assert: the generator sees only the properties the file lists. Without one, a project that sets it would
+        // silently stay a library.
+        properties.ShouldBe([LocalizationRegistrationPart.AndroidApplicationProperty, LocalizationRegistrationPart.IdiomaApplicationProperty], ignoreOrder: true);
     }
 }

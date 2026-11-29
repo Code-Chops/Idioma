@@ -1,3 +1,5 @@
+using CodeChops.Idioma.Generators;
+
 namespace CodeChops.Idioma.Tests;
 
 /// <summary>
@@ -180,7 +182,7 @@ public sealed class ILocalizationSetTests
     {
         // Assert: the source generators reference this name as a string constant, so a rename or namespace change must
         // update the generator constant in the same commit.
-        typeof(ILocalizationSet).FullName.ShouldBe("CodeChops.Idioma.ILocalizationSet");
+        typeof(ILocalizationSet).FullName.ShouldBe(PackageNames.LocalizationSet);
     }
 
     [Test]
@@ -195,7 +197,7 @@ public sealed class ILocalizationSetTests
     {
         // Assert: the generators tell this interface by its name and its one type parameter, and a set that lists it
         // is a set like any other.
-        typeof(ILocalizationSet<>).FullName.ShouldBe("CodeChops.Idioma.ILocalizationSet`1");
+        typeof(ILocalizationSet<>).FullName.ShouldBe($"{PackageNames.LocalizationSet}`1");
         typeof(ILocalizationSet).IsAssignableFrom(typeof(ILocalizationSet<DayOfWeek>)).ShouldBeTrue();
         typeof(ILocalizationSet<>).GetMembers().ShouldBeEmpty();
     }

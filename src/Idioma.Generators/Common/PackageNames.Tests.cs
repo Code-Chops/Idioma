@@ -1,15 +1,63 @@
 using System.Reflection;
 using CodeChops.Idioma.Generators;
+using CodeChops.Idioma.Internals;
+using CodeChops.Idioma.Tests.TestHelpers;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace CodeChops.Idioma.Tests;
 
 /// <summary>
-/// Tests for <see cref="PackageNames"/>: every build error and warning links to its section of the page that lists
-/// them.
+/// Tests for <see cref="PackageNames"/>: the names the build finds this package by, and every build error and warning
+/// links to its section of the page that lists them. The tests of each type pin its own name.
 /// </summary>
 public sealed class PackageNamesTests
 {
+    #region Fixture
+    /// <summary>
+    /// A project that references this package, with a contract as the generator writes one.
+    /// </summary>
+    private static CSharpCompilation Project { get; } = CSharpCompilation.Create(
+        "Shop",
+        [CSharpSyntaxTree.ParseText("[CodeChops.Idioma.Internals.LocalizationContract] public interface IShopLocalization : CodeChops.Idioma.ILocalizationSet { }", GeneratorTestHelper.ParseOptions)],
+        GeneratorTestHelper.References,
+        new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+    private static INamedTypeSymbol FindType(string metadataName)
+    {
+        return Project.GetTypeByMetadataName(metadataName).ShouldNotBeNull(metadataName);
+    }
+    #endregion
+
+    [Test]
+    public void Assembly_ShouldBeTheNameOfThePackageAssembly()
+    {
+        // Act
+        var name = typeof(ILocalizationSet).Assembly.GetName().Name;
+
+        // Assert: the build finds the package among a project's references by this name.
+        name.ShouldBe(PackageNames.Assembly);
+    }
+
+    [Test]
+    public void Namespaces_ShouldBeThoseOfThePackageTypes()
+    {
+        // Assert: generated code names the package's types in these namespaces.
+        typeof(ILocalizationSet).Namespace.ShouldBe(PackageNames.Namespace);
+        typeof(GeneratedCode).Namespace.ShouldBe(PackageNames.InternalsNamespace);
+    }
+
+    [Test]
+    public void TypeChecks_ShouldRecognizeThePackageTypes()
+    {
+        // Assert: these compare a type part by part, without building its name, so each must hold for the type itself.
+        PackageNames.IsLocalizationSet(FindType(PackageNames.LocalizationSet)).ShouldBeTrue();
+        PackageNames.IsLocalizationSetOfEnum(FindType($"{PackageNames.LocalizationSet}`1")).ShouldBeTrue();
+        PackageNames.IsSupportedLanguagesAttribute(FindType(PackageNames.SupportedLanguagesAttribute)).ShouldBeTrue();
+        PackageNames.IsGeneratedContract(FindType("IShopLocalization")).ShouldBeTrue();
+        PackageNames.IsContract(FindType("IShopLocalization")).ShouldBeTrue();
+    }
+
     [Test]
     public void HelpLink_ShouldPointAtTheSectionOfTheCode_InTheDocsOfThisRelease()
     {

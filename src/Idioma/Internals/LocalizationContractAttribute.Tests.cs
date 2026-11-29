@@ -1,4 +1,5 @@
 using System.Reflection;
+using CodeChops.Idioma.Generators;
 using CodeChops.Idioma.Internals;
 
 namespace CodeChops.Idioma.Tests;
@@ -31,7 +32,7 @@ public sealed class LocalizationContractAttributeTests
 
         // Assert: the generator writes the attribute by this name, without arguments or with the enums of a set of an
         // enum, and the build matches it by name and reads the enums by position.
-        typeof(LocalizationContractAttribute).FullName.ShouldBe("CodeChops.Idioma.Internals.LocalizationContractAttribute");
+        typeof(LocalizationContractAttribute).FullName.ShouldBe(PackageNames.LocalizationContractAttribute);
         constructors.Length.ShouldBe(2);
         constructors[0].ShouldBeEmpty();
         constructors[1].ShouldBe([typeof(Type[])]);

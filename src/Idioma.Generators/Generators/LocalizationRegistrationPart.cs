@@ -453,8 +453,8 @@ public static class LocalizationRegistrationPart
                 sb.AppendLine($"        {PackageNames.GeneratedCode}.DescribeSet<{description.FullyQualifiedName}>({SymbolDisplay.FormatLiteral(description.Code, quote: true)}{script});");
             }
 
-            AppendRegistration(sb, "LibrarySets", registrar.Sets.AsImmutableArray().Where(static set => !set.IsOverride));
-            AppendRegistration(sb, registrar.IsApplication ? "ApplicationRewordings" : "Rewordings", registrar.Sets.AsImmutableArray().Where(static set => set.IsOverride));
+            AppendRegistration(sb, PackageNames.LibrarySetsTier, registrar.Sets.AsImmutableArray().Where(static set => !set.IsOverride));
+            AppendRegistration(sb, registrar.IsApplication ? PackageNames.ApplicationRewordingsTier : PackageNames.RewordingsTier, registrar.Sets.AsImmutableArray().Where(static set => set.IsOverride));
 
             sb.AppendLine("""
                     }
@@ -479,7 +479,7 @@ public static class LocalizationRegistrationPart
         if (registrations.Length is 0)
             return;
 
-        sb.AppendLine($"        {PackageNames.GeneratedCode}.RegisterSets({PackageNames.InternalsNamespace}.SetTier.{tier},");
+        sb.AppendLine($"        {PackageNames.GeneratedCode}.RegisterSets({PackageNames.SetTier}.{tier},");
 
         for (var i = 0; i < registrations.Length; i++)
             sb.AppendLine($"            {registrations[i]}{(i < registrations.Length - 1 ? "," : ");")}");

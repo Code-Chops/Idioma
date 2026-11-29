@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.Loader;
+using CodeChops.Idioma.Generators;
 using CodeChops.Idioma.Internals;
 using CodeChops.Idioma.Tests.TestHelpers;
 
@@ -615,7 +616,7 @@ namespace CodeChops.Idioma.Tests
         {
             // Assert: the source generator writes LocalizedText.Inline as an extension on this type by name, so a
             // rename or namespace change must update the generator's emission in the same commit.
-            typeof(LocalizedText).FullName.ShouldBe("CodeChops.Idioma.LocalizedText");
+            typeof(LocalizedText).FullName.ShouldBe(PackageNames.LocalizedText);
         }
     }
 }

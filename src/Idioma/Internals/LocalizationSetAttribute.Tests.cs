@@ -1,4 +1,5 @@
 using System.Reflection;
+using CodeChops.Idioma.Generators;
 using CodeChops.Idioma.Internals;
 
 namespace CodeChops.Idioma.Tests;
@@ -40,7 +41,7 @@ public sealed class LocalizationSetAttributeTests
         var parameters = typeof(LocalizationSetAttribute).GetConstructors().ShouldHaveSingleItem().GetParameters();
 
         // Assert: the generator matches the attribute by this name, and reads its arguments by position.
-        typeof(LocalizationSetAttribute).FullName.ShouldBe("CodeChops.Idioma.Internals.LocalizationSetAttribute");
+        typeof(LocalizationSetAttribute).FullName.ShouldBe(PackageNames.LocalizationSetAttribute);
         parameters.Select(parameter => parameter.ParameterType).ShouldBe([typeof(string), typeof(string), typeof(string), typeof(string), typeof(string[])]);
     }
 }

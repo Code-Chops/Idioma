@@ -1,4 +1,5 @@
 using System.Reflection;
+using CodeChops.Idioma.Generators;
 using CodeChops.Idioma.Internals;
 
 namespace CodeChops.Idioma.Tests;
@@ -26,7 +27,7 @@ public sealed class StandaloneTextsAttributeTests
         var constructor = typeof(StandaloneTextsAttribute).GetConstructors().ShouldHaveSingleItem();
 
         // Assert: one generator writes the attribute by this name without arguments, and another matches it by name.
-        typeof(StandaloneTextsAttribute).FullName.ShouldBe("CodeChops.Idioma.Internals.StandaloneTextsAttribute");
+        typeof(StandaloneTextsAttribute).FullName.ShouldBe(PackageNames.StandaloneTextsAttribute);
         constructor.GetParameters().ShouldBeEmpty();
     }
 }

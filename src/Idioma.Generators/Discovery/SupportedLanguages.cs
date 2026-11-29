@@ -67,7 +67,7 @@ internal static class SupportedLanguages
 
         foreach (var attribute in assembly.GetAttributes())
         {
-            if (!IsPackageAttribute(attribute.AttributeClass))
+            if (!PackageNames.IsSupportedLanguagesAttribute(attribute.AttributeClass))
                 continue;
 
             first ??= attribute;
@@ -101,13 +101,13 @@ internal static class SupportedLanguages
                 foreach (var attribute in list.Attributes)
                 {
                     // By its name first, which binds nothing.
-                    if (MethodWording.GetRightmostName(attribute.Name) is not ("SupportedLanguages" or "SupportedLanguagesAttribute"))
+                    if (MethodWording.GetRightmostName(attribute.Name) is not ("SupportedLanguages" or PackageNames.SupportedLanguagesAttributeName))
                         continue;
 
                     model ??= compilation.GetSemanticModel(tree);
 
                     if (model.GetOperation(attribute) is not IAttributeOperation { Operation: IObjectCreationOperation { Constructor: { } constructor } creation }
-                        || !IsPackageAttribute(constructor.ContainingType))
+                        || !PackageNames.IsSupportedLanguagesAttribute(constructor.ContainingType))
                     {
                         continue;
                     }
@@ -119,12 +119,6 @@ internal static class SupportedLanguages
         }
 
         return first is { } arguments ? ToLanguages(arguments, count) : null;
-    }
-
-    private static bool IsPackageAttribute(INamedTypeSymbol? type)
-    {
-        var isPackageAttribute = type is { Name: "SupportedLanguagesAttribute", Arity: 0, ContainingType: null, ContainingNamespace: { Name: "Idioma", ContainingNamespace: { Name: "CodeChops", ContainingNamespace.IsGlobalNamespace: true } } };
-        return isPackageAttribute;
     }
 
     /// <summary>
@@ -263,7 +257,7 @@ internal static class SupportedLanguages
     /// <summary>
     /// The interface every set lists, as a diagnostic and a code fix write it.
     /// </summary>
-    public const string SetInterface = "ILocalizationSet";
+    public const string SetInterface = PackageNames.LocalizationSetName;
 
     /// <summary>
     /// Whether a type's name ends in the suffix of a language (<see cref="ToTypeSuffix"/>), with something before it. Any

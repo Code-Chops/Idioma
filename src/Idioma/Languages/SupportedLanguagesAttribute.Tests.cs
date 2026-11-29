@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Xml.Linq;
+using CodeChops.Idioma.Generators;
 
 namespace CodeChops.Idioma.Tests;
 
@@ -70,7 +71,7 @@ public sealed class SupportedLanguagesAttributeTests
 
         // Assert: the generators match the attribute by this name, and read its arguments by position, so a change here
         // must update them in the same commit.
-        typeof(SupportedLanguagesAttribute).FullName.ShouldBe("CodeChops.Idioma.SupportedLanguagesAttribute");
+        typeof(SupportedLanguagesAttribute).FullName.ShouldBe(PackageNames.SupportedLanguagesAttribute);
         parameters.Select(parameter => parameter.ParameterType).ShouldBe([typeof(string), typeof(string[])]);
     }
 
