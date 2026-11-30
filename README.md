@@ -6,13 +6,13 @@
 
 ## Why use Idioma?
 
-Lightweight and fast translations for any .NET 10+ app, written in C# and checked at compile time:
+Fast translations for any .NET 10+ app, written in C# and checked at compile time:
 
 - The build catches the mistakes that resx files hide until a user sees them:
-  - A mistyped key;
   - A text missing from a language;
   - A translation that never uses a value the original shows;
-  - An enum member that has no translation.
+  - An enum member that has no translation;
+  - A key mistyped in `localizer["Checkout"]`, which `IStringLocalizer` looks up only at run time.
 - There are no resource files, so you get full IDE support:
   - Autocomplete;
   - Go to definition;
@@ -235,7 +235,7 @@ Each gives a `string`: the wording for the user's language at the moment you rea
 ### The user's language
 
 The user's language is `CultureInfo.CurrentUICulture`.
-A desktop or console app starts with the language of the user's system, and a Blazor WebAssembly app with that of the browser.
+A desktop or console app starts with the language of the user's system ([details](https://github.com/Code-Chops/Idioma/blob/main/docs/desktop-and-console.md)), and a Blazor WebAssembly app with that of the browser.
 
 > An ASP.NET Core app needs request localization, as in `app.UseRequestLocalization([.. LocalizationRegistry.SupportedLanguages])`,
 > which sets the language for each request. Without it, every user gets the language of the server. The [ASP.NET Core page](https://github.com/Code-Chops/Idioma/blob/main/docs/aspnet-core.md) has the rest.
@@ -322,6 +322,7 @@ A member you add to the enum later is a build error in every language until it h
 
 - When you need to add translations without a new build. Every language is compiled into your assembly, so a new language or a changed wording takes a new build. Where a wording must change without one, your app can ask an `IStringLocalizer` first, such as one that reads a database, and show the text where it has no entry. The key of a text is its name.
 - When your translators work in a translation tool, which reads files such as XLIFF.
+- When your Blazor WebAssembly app has many languages and many texts. Every user downloads the texts of every language, because each set is code in your assemblies. With resx, a user downloads only the satellite assembly of their own language ([details](https://github.com/Code-Chops/Idioma/blob/main/docs/performance.md#download-size-in-blazor-webassembly)).
 - When your app targets .NET 9 or earlier, or can't move to C# 14.
 
 ## Documentation
@@ -330,13 +331,14 @@ The docs cover the rest, a page per subject:
 
 - [Enums](https://github.com/Code-Chops/Idioma/blob/main/docs/enums.md): a [set of an enum](https://github.com/Code-Chops/Idioma/blob/main/docs/enums.md#a-set-of-the-enum), or [an attribute on each member](https://github.com/Code-Chops/Idioma/blob/main/docs/enums.md#an-attribute-on-each-member).
 - [Attributes](https://github.com/Code-Chops/Idioma/blob/main/docs/attributes.md): labels in a form, a table or an export, written with `[Localized]`, and [finding them by their member](https://github.com/Code-Chops/Idioma/blob/main/docs/attributes.md#finding-a-text-by-its-member).
-- [Advanced topics](https://github.com/Code-Chops/Idioma/blob/main/docs/advanced-topics.md): [which wording a user sees](https://github.com/Code-Chops/Idioma/blob/main/docs/advanced-topics.md#fallback-order), [getting a text by its key](https://github.com/Code-Chops/Idioma/blob/main/docs/advanced-topics.md#getting-a-text-by-its-key), [registering a set by hand](https://github.com/Code-Chops/Idioma/blob/main/docs/advanced-topics.md#registration), and [testing](https://github.com/Code-Chops/Idioma/blob/main/docs/advanced-topics.md#testing).
+- [Advanced topics](https://github.com/Code-Chops/Idioma/blob/main/docs/advanced-topics.md): [which wording a user sees](https://github.com/Code-Chops/Idioma/blob/main/docs/advanced-topics.md#fallback-order), [a wording chosen by a value](https://github.com/Code-Chops/Idioma/blob/main/docs/advanced-topics.md#texts-with-parameters) such as a plural or a salutation, [getting a text by its key](https://github.com/Code-Chops/Idioma/blob/main/docs/advanced-topics.md#getting-a-text-by-its-key), [registering a set by hand](https://github.com/Code-Chops/Idioma/blob/main/docs/advanced-topics.md#registration), and [testing](https://github.com/Code-Chops/Idioma/blob/main/docs/advanced-topics.md#testing).
 - [Language codes](https://github.com/Code-Chops/Idioma/blob/main/docs/language-codes.md): how a set's name gives its language, and [regional variants](https://github.com/Code-Chops/Idioma/blob/main/docs/language-codes.md#regional-variants) such as British English.
 - [Libraries that use Idioma](https://github.com/Code-Chops/Idioma/blob/main/docs/libraries-and-apps.md): writing a library, and [changing a text of a library](https://github.com/Code-Chops/Idioma/blob/main/docs/libraries-and-apps.md#changing-a-text-of-a-library) in your app.
 - [Translating your texts](https://github.com/Code-Chops/Idioma/blob/main/docs/translating.md): with an AI coding assistant, and reviewing each language in a pull request.
 - [ASP.NET Core](https://github.com/Code-Chops/Idioma/blob/main/docs/aspnet-core.md): the language of a request, labels and validation messages, and what to watch on a server.
-- [Blazor](https://github.com/Code-Chops/Idioma/blob/main/docs/blazor.md): a language picker for every render mode, a browser language the app doesn't have, and dates and numbers.
+- [Blazor](https://github.com/Code-Chops/Idioma/blob/main/docs/blazor.md): where the sets of a Blazor Web App go, a language picker for every render mode, a link inside a text, a browser language the app doesn't have, and dates and numbers.
 - [.NET MAUI](https://github.com/Code-Chops/Idioma/blob/main/docs/maui.md): showing a text in XAML, the device's language, and switching languages in the app.
+- [Desktop and console apps](https://github.com/Code-Chops/Idioma/blob/main/docs/desktop-and-console.md): WPF, Windows Forms, Avalonia and console apps, texts read once, and switching languages while the app runs.
 - [What the build rejects](https://github.com/Code-Chops/Idioma/blob/main/docs/build-errors.md): every build error and warning, by its code.
 - [Coming from resx](https://github.com/Code-Chops/Idioma/blob/main/docs/coming-from-resx.md): what becomes what, and [validation and display attributes](https://github.com/Code-Chops/Idioma/blob/main/docs/coming-from-resx.md#validation-and-display-attributes).
 - [Performance](https://github.com/Code-Chops/Idioma/blob/main/docs/performance.md): how long a text takes next to `IStringLocalizer`, and what Idioma adds to a download.

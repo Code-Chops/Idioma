@@ -450,4 +450,36 @@ public sealed class TextParametersAnalyzerTests
         diagnostic.Id.ShouldBe("LOC402");
         diagnostic.GetMessage().ShouldBe("'MailLocalizationNl.Welcome' doesn't use its parameter 'name', but the default wording of 'IMailLocalization.Welcome' shows it. Use 'name' in every language, or users of 'nl' won't see it.");
     }
+
+    [Test]
+    public async Task HandWrittenContractWithoutDefaultLanguage_ShouldHoldNoLanguageToAnother()
+    {
+        // Arrange & Act: the first language is null (LOC102), so there's no default language. The next one used to take
+        // its place, so the Dutch set was read as the default wording, and English was held to it.
+        var diagnostics = await AnalyzeAsync("""
+            using CodeChops.Idioma;
+
+            [assembly: SupportedLanguages(null, "nl")]
+
+            namespace TestApp;
+
+            public interface IMailLocalization : ILocalizationSet
+            {
+                string Welcome(string name);
+            }
+
+            public class MailLocalizationEn : IMailLocalization
+            {
+                public string Welcome(string name) => "Welcome!";
+            }
+
+            public class MailLocalizationNl : IMailLocalization
+            {
+                public string Welcome(string name) => $"Welkom, {name}!";
+            }
+            """);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
 }

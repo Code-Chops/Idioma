@@ -123,6 +123,47 @@ public sealed partial class LocalizationSetsPartTests
     }
 
     [Test]
+    [Arguments("""
+        public static class Outer
+        {
+            public interface IGridLocalization : ILocalizationSet
+            {
+                string First { get; }
+            }
+        }
+        """, "Outer.IGridLocalization", "TestApp.Outer.IGridLocalization")]
+    [Arguments("""
+        public enum Size { Small }
+
+        public interface IGridLocalization<T> : ILocalizationSet
+        {
+            string First { get; }
+        }
+        """, "IGridLocalization<TestApp.Size>", "TestApp.IGridLocalization<TestApp.Size>")]
+    public void HandWrittenContractNestedOrWithTypeArguments_ShouldBeNamedFromItsNamespace(string contract, string written, string fullName)
+    {
+        // Arrange & Act: the contract's full name has dots that don't part namespaces. They used to give the new set the
+        // namespace TestApp.Outer, or a name taken from the type argument.
+        var result = Run($$"""
+            {{Header}}
+
+            {{contract}}
+
+            public sealed class GridLocalizationEn : ILocalizationSet, {{written}}
+            {
+                public string First => "First";
+            }
+            """);
+
+        // Assert
+        var diagnostic = SingleDiagnostic(result, LocalizationSetsPart.MissingLanguageDiagnosticId);
+        diagnostic.GetMessage().ShouldContain($"'{fullName}' has no set for 'nl'");
+        diagnostic.GetMessage().ShouldContain($"Add 'class GridLocalizationNl : ILocalizationSet, {written}'.");
+        diagnostic.Properties[LocalizationSetsPart.SuggestedNamespaceProperty].ShouldBe("TestApp");
+        diagnostic.Properties[LocalizationSetsPart.SuggestedDeclarationProperty].ShouldBe($"public class GridLocalizationNl : ILocalizationSet, {written}");
+    }
+
+    [Test]
     public void HandWrittenContractInEveryLanguage_ShouldReportNothing()
     {
         // Arrange & Act: Dutch through a set of a derived contract, which serves the base contract too.

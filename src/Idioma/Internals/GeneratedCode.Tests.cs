@@ -85,9 +85,14 @@ public sealed partial class GeneratedCodeTests
         public string CulturesOf(string name) => $"{name}: {this.Cultures}";
     }
 
+    // As the source generator writes a text without parameters.
+    private static string Cultures =>
+        GeneratedCode.GetLocalizationSet<ICulturesLocalization>()?.Cultures
+        ?? GeneratedCode.ResolveWording<ICulturesLocalization, CulturesLocalizationEn>("Cultures", static set => set.Cultures);
+
     // As the source generator writes a text that takes values.
     private static string CulturesOf(string name) =>
-        GeneratedCode.GetLocalizationSetForValues<ICulturesLocalization>()?.CulturesOf(name)
+        GeneratedCode.GetLocalizationSet<ICulturesLocalization>()?.CulturesOf(name)
         ?? GeneratedCode.ResolveWording<ICulturesLocalization, CulturesLocalizationEn, string>("CulturesOf", static (set, name) => set.CulturesOf(name), name);
 
     /// <summary>
@@ -113,7 +118,7 @@ public sealed partial class GeneratedCodeTests
 
     // As the source generator writes a text that takes values.
     private static string Nickname(string? nickname) =>
-        GeneratedCode.GetLocalizationSetForValues<INicknameLocalization>()?.Nickname(nickname)
+        GeneratedCode.GetLocalizationSet<INicknameLocalization>()?.Nickname(nickname)
         ?? GeneratedCode.ResolveWording<INicknameLocalization, NicknameLocalizationEn, string?>("Nickname", static (set, nickname) => set.Nickname(nickname), nickname);
 
     /// <summary>
@@ -151,7 +156,7 @@ public sealed partial class GeneratedCodeTests
         // emission in the same commit.
         typeof(GeneratedCode).FullName.ShouldBe(PackageNames.GeneratedCode);
         members.Distinct(StringComparer.Ordinal).ShouldBe(
-            ["GetLanguageIndexForStandaloneText", "GetLocalizationSet", "GetLocalizationSetForValues", "ResolveWording", "ResolveKeyedWording", "GetKeyedValue", "CreateNullKeyException", "RegisterLanguages", "DescribeSet", "RegisterSets", "RegisterMemberTexts", "GetEnumText", "RegisterEnumTexts"],
+            ["GetLanguageIndexForStandaloneText", "GetLocalizationSet", "ResolveWording", "ResolveKeyedWording", "GetKeyedValue", "CreateNullKeyException", "RegisterLanguages", "DescribeSet", "RegisterSets", "RegisterMemberTexts", "GetEnumText", "RegisterEnumTexts"],
             ignoreOrder: true);
     }
 
@@ -335,7 +340,7 @@ public sealed partial class GeneratedCodeTests
         // Assert: in the cultures of the user, and kept for the generated class to call itself.
         first.ShouldBe("Ada: fr-FR/fr-FR");
         second.ShouldBe("Max: fr-FR/fr-FR");
-        resolved.SetForValues.ShouldBeOfType<CulturesLocalizationEn>();
+        resolved.Set.ShouldBeOfType<CulturesLocalizationEn>();
         resolved.Fallback.ShouldBeNull();
         CultureInfo.CurrentUICulture.Name.ShouldBe("fr-FR");
     }
@@ -375,6 +380,47 @@ public sealed partial class GeneratedCodeTests
         // Assert: the set was asked once, and the exception names it.
         NicknameLocalizationEn.Reads.ShouldBe(reads + 1);
         exception.Message.ShouldContain(nameof(NicknameLocalizationEn));
+    }
+
+    [Test]
+    [NotInParallel(nameof(LocalizationRegistry))]
+    public void GetWording_OfPropertyThatFallsBackAlone_ShouldKeepItsSetAsFallback()
+    {
+        // Arrange: a Dutch user of an app in English and Dutch, and a contract without a Dutch set, as a plugin's. Its
+        // texts fall back alone to English. No other test reads this contract for nl-NL.
+        using var _ = new CulturesScope("nl-NL");
+
+        // Act: the first read looks the set up, and the next one words the text with the set kept for it.
+        var first = Cultures;
+        var second = Cultures;
+        var resolved = ResolvedSets<ICulturesLocalization>.Get(CultureInfo.GetCultureInfo("nl-NL"));
+
+        // Assert: in a scope of English, so a text the wording shows is English too. Kept with the culture of English,
+        // and not for the generated class to read without that scope.
+        first.ShouldBe("en/nl-NL");
+        second.ShouldBe("en/nl-NL");
+        resolved.Set.ShouldBeNull();
+        resolved.Fallback.ShouldNotBeNull().Set.ShouldBeOfType<CulturesLocalizationEn>();
+        resolved.Fallback.Culture.ShouldNotBeNull().Name.ShouldBe("en");
+        CultureInfo.CurrentUICulture.Name.ShouldBe("nl-NL");
+    }
+
+    [Test]
+    [NotInParallel(nameof(LocalizationRegistry))]
+    public void GetWording_OfPropertyWithKeptFallback_ShouldWordItInAScopeOfThatLanguageWithoutALookup()
+    {
+        // Arrange: a fallback kept with the culture of English for a user from Luxembourg, whom a lookup would give no
+        // scope, because the app doesn't show French. No other test reads this contract for fr-LU.
+        using var _ = new CulturesScope("fr-LU");
+        var resolved = ResolvedSets<ICulturesLocalization>.Get(CultureInfo.GetCultureInfo("fr-LU"));
+        resolved.KeepFallback(GeneratedCode.GetDefaultSet<CulturesLocalizationEn>(), CultureInfo.GetCultureInfo("en"));
+
+        // Act
+        var wording = Cultures;
+
+        // Assert: worded by the kept fallback, in its scope, and the user's cultures after it.
+        wording.ShouldBe("en/fr-LU");
+        CultureInfo.CurrentUICulture.Name.ShouldBe("fr-LU");
     }
 
     [Test]

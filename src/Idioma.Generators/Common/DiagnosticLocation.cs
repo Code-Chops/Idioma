@@ -13,8 +13,17 @@ namespace CodeChops.Idioma.Generators;
 // comes from models without a location, and discovery keeps a set's locations apart (SetLocations).
 internal readonly record struct DiagnosticLocation(SyntaxTree? Tree, TextSpan Span)
 {
+    /// <summary>
+    /// The location to carry. A transform that runs on this thread and holds it is read anew when its file changes
+    /// (<see cref="TransformCache.RecordRead"/>).
+    /// </summary>
+    // Otherwise a result given again after an edit of that file, such as of a comment above an enum member, reports at a
+    // tree the compilation no longer holds, and Roslyn drops all the generator writes.
     public static DiagnosticLocation From(Location location)
     {
+        if (location.SourceTree is { } tree)
+            TransformCache.RecordRead(tree);
+
         var from = new DiagnosticLocation(location.SourceTree, location.SourceSpan);
         return from;
     }

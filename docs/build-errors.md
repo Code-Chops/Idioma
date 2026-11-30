@@ -82,4 +82,3 @@ public sealed class Menu // Registered as a singleton
 ```
 
 Read the text where you show it instead ([details](aspnet-core.md#what-to-watch-on-a-server)).
-

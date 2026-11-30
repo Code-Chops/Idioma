@@ -166,7 +166,8 @@ internal static class PackageNames
             if (attribute.AttributeClass is not { } attributeClass || !IsLocalizationContractAttribute(attributeClass))
                 continue;
 
-            if (attribute.ConstructorArguments is not [{ Kind: TypedConstantKind.Array } enums])
+            // An attribute written by hand can pass null, whose Values would throw.
+            if (attribute.ConstructorArguments is not [{ Kind: TypedConstantKind.Array, IsNull: false } enums])
                 return [];
 
             return [.. enums.Values.Select(static value => value.Value).OfType<INamedTypeSymbol>().Where(static type => type.TypeKind is TypeKind.Enum)];

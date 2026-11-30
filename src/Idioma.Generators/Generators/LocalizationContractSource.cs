@@ -216,18 +216,33 @@ internal static partial class LocalizationContractSource
     }
 
     /// <summary>
-    /// Writes the repeated using directives (<see cref="RepeatedUsings"/>), skipping those the file has (CS0105).
+    /// Writes the repeated using directives (<see cref="RepeatedUsings"/>), skipping those that name what the file
+    /// imports already (CS0105). <c>using global::System;</c> names what <c>using System;</c> does.
     /// </summary>
     private static void AppendUsings(StringBuilder sb, EquatableArray<string> usings)
     {
-        foreach (var directive in usings)
+        var written = new HashSet<string>(ImportedNamespaces.Select(static imported => $"using {imported};"), StringComparer.Ordinal)
         {
-            var isWritten = String.Equals(directive, $"using static {PackageNames.GeneratedCode};", StringComparison.Ordinal)
-                            || ImportedNamespaces.Any(imported => String.Equals(directive, $"using {imported};", StringComparison.Ordinal));
+            $"using static {PackageNames.GeneratedCode};",
+        };
 
-            if (!isWritten)
+        foreach (var directive in usings)
+            if (written.Add(WithoutGlobalAlias(directive)))
                 sb.AppendLine(directive);
-        }
+    }
+
+    /// <summary>
+    /// A using directive without the <c>global::</c> before the name it imports, as in <c>using System;</c>. The
+    /// directive is written as the set writes it, with its whitespace normalized.
+    /// </summary>
+    // An alias keeps it after the equals sign, so it never equals a directive that imports a namespace.
+    private static string WithoutGlobalAlias(string directive)
+    {
+        var withoutGlobalAlias = directive
+            .Replace("using global::", "using ")
+            .Replace("using static global::", "using static ");
+
+        return withoutGlobalAlias;
     }
 
     /// <summary>

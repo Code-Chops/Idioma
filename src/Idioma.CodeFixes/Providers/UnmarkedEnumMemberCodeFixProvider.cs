@@ -34,7 +34,7 @@ public sealed class UnmarkedEnumMemberCodeFixProvider : CodeFixProvider
         // The diagnostic sits on the name of the member.
         if (root?.FindToken(context.Span.Start).Parent is not EnumMemberDeclarationSyntax { Parent: EnumDeclarationSyntax declaration } member
             || semanticModel is null
-            || SupportedLanguages.ReadCodes(semanticModel.Compilation.Assembly) is not [var defaultLanguage, ..]
+            || SupportedLanguages.ReadDefaultLanguage(semanticModel.Compilation.Assembly) is not { } defaultLanguage
             || FindMarked(declaration, semanticModel, context.CancellationToken) is not { } marked)
         {
             return;

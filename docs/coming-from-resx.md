@@ -16,7 +16,7 @@ Other subjects have a page of their own, listed in the [README](../README.md#doc
 | `localizer["Greeting", customer.Name]`, with a `{0}` placeholder   | `ShopLocalization.Greeting(customer.Name)`, a method with a parameter per value |
 | `ResourceType = typeof(Shop)` in a validation or display attribute | `ResourceType = typeof(ShopLocalization)`                                        |
 | `AddLocalization()` and an injected `IStringLocalizer<Shop>`       | Nothing to register or inject                                                   |
-| A mistyped key shows as the key itself                             | A mistyped name doesn't compile                                                 |
+| A key mistyped in `localizer[...]` shows as the key itself         | A mistyped name doesn't compile                                                 |
 | An entry missing from `Shop.nl.resx` falls back to the default     | A text missing from `ShopLocalizationNl` doesn't compile                        |
 | A satellite assembly per language                                  | Every language compiled into your assembly                                      |
 
@@ -39,6 +39,6 @@ The attribute reads the property each time it needs the wording, so the label an
 
 A message can show the field's label as `{0}`, as in `"Enter {0}"`, because the attribute fills it in. The build sees that the attribute names the text as its error message, so the placeholder gets no warning (`LOC403`). Where the attribute is in another project than the texts, mark the text `[StringSyntax(StringSyntaxAttribute.CompositeFormat)]` instead ([details](build-errors/LOC4XX-texts-with-parameters.md#loc403)). A display name is shown as written, so a `{0}` there is still reported.
 
-Keep such a text a property. The attribute finds it by its name at run time, and a method of that name would make it throw. The IDE fix for `LOC403` leaves a text alone that an attribute or a `nameof` names.
+Keep such a text a property. The attribute finds it by its name at run time, and a method of that name would make it throw. The IDE fix for `LOC403` leaves a text alone that an attribute or a `nameof` names, also in another project of your solution.
 
 Code of your own that shows a property's label can keep the label on the property. Mark the property `[Localized(en: "Name", nl: "Naam")]`, and read the label with `LocalizedText.GetTextByMember` ([Write an attribute](../README.md#write-an-attribute)). `[Display]` and the validation attributes don't read that label.

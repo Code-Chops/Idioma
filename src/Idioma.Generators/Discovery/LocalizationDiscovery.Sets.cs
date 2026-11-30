@@ -122,6 +122,33 @@ internal static partial class LocalizationDiscovery
     }
 
     /// <summary>
+    /// The nearest concrete class a set derives from, past abstract classes, when it's a set: it implements
+    /// <c>ILocalizationSet</c> or a contract, or a contract generated here through a class of this assembly. Else
+    /// <see langword="null"/>. So <c>ShopLocalizationNl : ShopShared</c> derives from <c>ShopLocalizationEn</c> where
+    /// <c>ShopShared</c> is an abstract class that derives from it.
+    /// </summary>
+    /// <param name="ancestors">The classes of this assembly the set derives from, nearest first.</param>
+    /// <returns>The class, and how many steps above the set's base class it is, counted from 0.</returns>
+    private static (INamedTypeSymbol? BaseSet, int Index) FindBaseSet(INamedTypeSymbol type, ImmutableArray<SourceAncestor> ancestors)
+    {
+        var index = 0;
+        for (var current = type.BaseType; current is { TypeKind: TypeKind.Class }; current = current.BaseType, index++)
+        {
+            if (current.IsAbstract)
+                continue;
+
+            // A generated contract doesn't bind yet, so an unresolved base type stands in for the interface.
+            var isSet = ImplementsLocalizationSet(current)
+                        || ImplementsAnyContract(current)
+                        || ancestors.Skip(index).Any(static ancestor => ancestor.UnresolvedBaseTypes.Length > 0);
+
+            return isSet ? (current, index) : (null, -1);
+        }
+
+        return (null, -1);
+    }
+
+    /// <summary>
     /// What keeps the generator from extending a class, as the clause of the <c>LOC200</c> message.
     /// </summary>
     private static string DescribeShape(INamedTypeSymbol type)
@@ -163,10 +190,7 @@ internal static partial class LocalizationDiscovery
         baseTypeLocations.AddRange(ancestors.SelectMany(static ancestor => ancestor.BaseTypeLocations));
 
         var listsLocalizationSet = ListsLocalizationSet(type);
-        var baseSet = type.BaseType is { IsAbstract: false, TypeKind: TypeKind.Class } baseType
-                      && (ImplementsLocalizationSet(baseType) || ImplementsAnyContract(baseType) || inheritedBaseTypes.Length > 0)
-            ? baseType
-            : null;
+        var (baseSet, baseSetIndex) = FindBaseSet(type, ancestors);
 
         var constructor = FindConstructorCalledWithoutArguments(type, semanticModel);
         var language = GetLanguage(type, ancestors);
@@ -191,15 +215,17 @@ internal static partial class LocalizationDiscovery
             Language: language,
             ListsLocalizationSet: listsLocalizationSet,
             ContractNames: new EquatableArray<string>(GetPublicContractNames(type)),
-            OwnContractNames: new EquatableArray<string>(GetOwnContractNames(type)),
+            OwnContracts: new EquatableArray<OwnContract>(GetOwnContracts(type)),
             ImplementsInternalContract: ImplementsInternalContract(type),
             AncestorNames: new EquatableArray<string>([.. ancestors.Select(static ancestor => ancestor.Name)]),
             BaseSet: baseSet is null
                 ? null
                 : new BaseSet(
                     Name: baseSet.Name,
-                    Language: GetLanguage(baseSet, [.. ancestors.Skip(1)]),
-                    Contracts: ImplementsLocalizationSet(baseSet) ? default : new EquatableArray<UnresolvedBaseType>(inheritedBaseTypes)),
+                    Language: GetLanguage(baseSet, [.. ancestors.Skip(baseSetIndex + 1)]),
+                    Contracts: ImplementsLocalizationSet(baseSet)
+                        ? default
+                        : new EquatableArray<UnresolvedBaseType>([.. ancestors.Skip(baseSetIndex).SelectMany(static ancestor => ancestor.UnresolvedBaseTypes)])),
             BaseSetNames: new EquatableArray<string>(GetBaseSetNames(type)),
             Reworded: FindRewordedSet(type) is { } reworded
                 ? new RewordedSet(reworded.ToDisplayString(), reworded.ContainingAssembly.Identity.Name, GetLanguage(reworded, []))
@@ -396,7 +422,12 @@ internal static partial class LocalizationDiscovery
                                .SelectMany(setOfEnum => setOfEnum.TypeArguments[0].GetMembers(text.Name))
                                .FirstOrDefault(static member => member is IFieldSymbol);
 
-            var location = declared?.Locations.FirstOrDefault(static location => location.IsInSource) ?? type.Locations[0];
+            // An enum of a project that an IDE references by its compilation is in source too, in a file no diagnostic of
+            // this compilation can lie in.
+            var location = declared is not null && IsDeclaredIn(declared, type.ContainingAssembly)
+                ? declared.Locations.FirstOrDefault(static location => location.IsInSource) ?? type.Locations[0]
+                : type.Locations[0];
+
             reserved.Add(new ReservedText(text.Name, DiagnosticLocation.From(location)));
         }
 
@@ -616,16 +647,26 @@ internal static partial class LocalizationDiscovery
     /// The contracts written by hand in the type's own assembly (<see cref="PackageNames.IsContract"/>), whatever their
     /// accessibility.
     /// </summary>
-    private static ImmutableArray<string> GetOwnContractNames(INamedTypeSymbol type)
+    // Its namespace from the symbol, because a contract nested in a class or with type arguments has dots of its own.
+    private static ImmutableArray<OwnContract> GetOwnContracts(INamedTypeSymbol type)
     {
-        var contractNames = type.AllInterfaces
+        var contracts = type.AllInterfaces
             .Where(@interface => PackageNames.IsContract(@interface)
                                  && IsDeclaredIn(@interface, type.ContainingAssembly))
-            .Select(static @interface => @interface.ToDisplayString())
-            .OrderBy(static name => name, StringComparer.Ordinal)
+            .Select(static @interface =>
+            {
+                var fullName = @interface.ToDisplayString();
+                var @namespace = GetNamespaceName(@interface.ContainingNamespace);
+                var name = @namespace.Length > 0 && fullName.StartsWith(@namespace + ".", StringComparison.Ordinal)
+                    ? fullName.Substring(@namespace.Length + 1)
+                    : fullName;
+
+                return new OwnContract(@namespace, name, @interface.Name);
+            })
+            .OrderBy(static contract => contract.FullName, StringComparer.Ordinal)
             .ToImmutableArray();
 
-        return contractNames;
+        return contracts;
     }
 
     /// <summary>

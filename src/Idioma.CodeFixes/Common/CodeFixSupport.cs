@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis.CodeFixes;
-using Microsoft.CodeAnalysis.Formatting;
 
 namespace CodeChops.Idioma.CodeFixes;
 
@@ -8,12 +7,6 @@ namespace CodeChops.Idioma.CodeFixes;
 /// </summary>
 internal static class CodeFixSupport
 {
-    /// <summary>
-    /// Marks a replacement to be formatted with its file's line endings (<see cref="ReplaceNodesAsync"/>). Use it in
-    /// place of <see cref="Formatter.Annotation"/>, which takes the line endings of .editorconfig or the machine.
-    /// </summary>
-    public static SyntaxAnnotation FormatAnnotation { get; } = new(nameof(FormatAnnotation));
-
     /// <summary>
     /// The class a diagnostic sits on, or <see langword="null"/>.
     /// </summary>
@@ -59,16 +52,25 @@ internal static class CodeFixSupport
     }
 
     /// <summary>
-    /// The top-level classes of a namespace and its nested namespaces.
+    /// The classes and structs of a namespace and its nested namespaces, the nested ones included, such as a test
+    /// double inside a test class.
     /// </summary>
-    public static IEnumerable<INamedTypeSymbol> GetClasses(INamespaceSymbol @namespace)
+    public static IEnumerable<INamedTypeSymbol> GetClassesAndStructs(INamespaceOrTypeSymbol container)
     {
-        foreach (var type in @namespace.GetTypeMembers())
-            if (type.TypeKind is TypeKind.Class)
+        foreach (var type in container.GetTypeMembers())
+        {
+            if (type.TypeKind is TypeKind.Class or TypeKind.Struct)
                 yield return type;
 
+            foreach (var nested in GetClassesAndStructs(type))
+                yield return nested;
+        }
+
+        if (container is not INamespaceSymbol @namespace)
+            yield break;
+
         foreach (var inner in @namespace.GetNamespaceMembers())
-            foreach (var type in GetClasses(inner))
+            foreach (var type in GetClassesAndStructs(inner))
                 yield return type;
     }
 
@@ -144,6 +146,22 @@ internal static class CodeFixSupport
             : type.ToDisplayString();
 
         return name;
+    }
+
+    /// <summary>
+    /// Whether a name stands in a declaration already as an identifier, used or declared, as a local, a pattern
+    /// variable or a lambda parameter is. The names of doc comment elements and attributes don't count, and neither
+    /// does <paramref name="except"/>, such as the declaration's own name.
+    /// </summary>
+    public static bool UsesName(SyntaxNode declaration, IEnumerable<string> names, SyntaxToken except = default)
+    {
+        var set = new HashSet<string>(names, StringComparer.Ordinal);
+
+        var usesName = declaration
+            .DescendantTokens(descendIntoTrivia: true)
+            .Any(token => token.IsKind(SyntaxKind.IdentifierToken) && token.Parent is not XmlNameSyntax && token != except && set.Contains(token.ValueText));
+
+        return usesName;
     }
 
     /// <summary>
@@ -307,8 +325,7 @@ internal static class CodeFixSupport
     /// stays as it is.
     /// </summary>
     /// <remarks>
-    /// A node inside another replaced node is written into that node's replacement (<see cref="Nest"/>). A replacement
-    /// marked <see cref="FormatAnnotation"/> is formatted with its file's line endings.
+    /// A node inside another replaced node is written into that node's replacement (<see cref="Nest"/>).
     /// </remarks>
     public static async Task<Solution> ReplaceNodesAsync<TNode>(
         Solution solution,
@@ -327,24 +344,9 @@ internal static class CodeFixSupport
 
             var replaced = root.ReplaceNodes(replacements.Keys, (original, _) => replacements[original]);
             solution = solution.WithDocumentSyntaxRoot(document.Id, replaced);
-
-            if (replaced.HasAnnotation(FormatAnnotation) || replaced.GetAnnotatedNodes(FormatAnnotation).Any())
-                solution = await FormatAsync(solution.GetDocument(document.Id)!, FindEndOfLine(root), cancellationToken).ConfigureAwait(false);
         }
 
         return solution;
-    }
-
-    private static async Task<Solution> FormatAsync(
-        Document document,
-        SyntaxTrivia endOfLine,
-        CancellationToken cancellationToken)
-    {
-        var options = await document.GetOptionsAsync(cancellationToken).ConfigureAwait(false);
-        var withEndOfLine = options.WithChangedOption(FormattingOptions.NewLine, LanguageNames.CSharp, endOfLine.ToString());
-
-        var formatted = await Formatter.FormatAsync(document, FormatAnnotation, withEndOfLine, cancellationToken).ConfigureAwait(false);
-        return formatted.Project.Solution;
     }
 
     /// <summary>

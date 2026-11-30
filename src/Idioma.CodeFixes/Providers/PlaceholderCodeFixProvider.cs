@@ -3,6 +3,8 @@ using System.Text;
 using CodeChops.Idioma.Generators;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
+using Microsoft.CodeAnalysis.FindSymbols;
+using Microsoft.CodeAnalysis.Text;
 
 namespace CodeChops.Idioma.CodeFixes;
 
@@ -19,21 +21,29 @@ namespace CodeChops.Idioma.CodeFixes;
 /// </para>
 /// <para>
 /// The same text of every other set of this assembly becomes a method too, so each set still implements the contract.
-/// A set without a placeholder then leaves the value out, which the build reports (<c>LOC402</c>). A read of
-/// <c>base.Greeting</c> becomes <c>base.Greeting(arg0)</c>.
+/// So does that of another class or struct that implements the contract, such as a test double. A set without a
+/// placeholder then leaves the value out, which the build reports (<c>LOC402</c>). A read of <c>base.Greeting</c>
+/// becomes <c>base.Greeting(arg0)</c>. An attribute a method can't take, such as <c>[StringSyntax]</c>, is left out.
 /// </para>
 /// <para>The fix changes every language or none. There's no fix for:</para>
 /// <list type="bullet">
 /// <item>a standalone text, which has no parameter to take the value.</item>
 /// <item>a wording in a raw string, unless another language's fix makes its property a method.</item>
-/// <item>a text that can't be a method, such as one with a setter or one the constructor assigns.</item>
+/// <item>a wording whose closing quote is missing.</item>
+/// <item>a text that can't be a method, such as one with a setter, one the constructor assigns, or a partial property.</item>
 /// <item>a text other code uses as a property of a set, because that code would stop compiling.</item>
 /// <item>a text code names on the generated class, in <c>nameof</c> or as an attribute's resource, because that would fail at run time.</item>
 /// <item>a text of an enum member, which the contract takes from the enum.</item>
 /// <item>a text of a contract the build doesn't generate here, because the fix doesn't change a contract.</item>
 /// <item>a property that overrides one of another assembly.</item>
 /// <item>a placeholder without a parameter.</item>
+/// <item>a parameter name the text already uses or declares, such as a local.</item>
 /// </list>
+/// <para>
+/// Other code counts in this project and in each project of the solution that depends on it. Those other projects are
+/// read once the fix is chosen. So the light bulb still offers the fix for a text that their code uses, and the fix
+/// then changes nothing.
+/// </para>
 /// <para>
 /// A string passed to a method, such as <c>string.Format</c>, stays as it is, because the method may fill it in.
 /// </para>
@@ -51,14 +61,18 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
     private static readonly FixAllProvider FixAll = new ReplaceNodesFixAllProvider<MemberDeclarationSyntax>(
         "Replace the placeholders with parameters",
         EquivalenceKey,
-        static (root, semanticModel, diagnostic, cancellationToken) => FindText(root, diagnostic) is { } text ? Fix(text, semanticModel, cancellationToken) : null,
+        static (root, semanticModel, diagnostic, cancellationToken) => FindText(root, diagnostic) is { } text ? Fix(text, semanticModel, cancellationToken)?.Replacements : null,
         prepare: static (root, semanticModel, diagnostic) =>
         {
             // So one pass finds the uses of every property that may become a method.
             if (FindText(root, diagnostic) is PropertyDeclarationSyntax property)
                 ProjectTexts.Of(semanticModel.Compilation).ExpectUsesOf(property.Identifier.ValueText);
         },
-        findStart: FindText);
+        findStart: FindText,
+        isApplicableAsync: static async (project, root, semanticModel, diagnostic, cancellationToken) =>
+            FindText(root, diagnostic) is not { } text
+            || Fix(text, semanticModel, cancellationToken) is not { } fix
+            || !await IsUsedInDependentProjectsAsync(project, ProjectTexts.Of(semanticModel.Compilation), fix, cancellationToken).ConfigureAwait(false));
 
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = [PlaceholderAnalyzer.PlaceholderDiagnosticId];
 
@@ -79,20 +93,43 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
         foreach (var diagnostic in context.Diagnostics)
         {
             // Whether there's a fix depends on the other languages and the text's uses. It's cached (ProjectTexts).
-            if (FindText(root, diagnostic) is not { } text || Fix(text, semanticModel, context.CancellationToken) is not { } fixedTexts)
+            if (FindText(root, diagnostic) is not { } text || Fix(text, semanticModel, context.CancellationToken) is not { } fix)
                 continue;
 
             var title = text is PropertyDeclarationSyntax property
                 ? $"Make '{property.Identifier.ValueText}' a method"
                 : "Replace the placeholders with the parameters";
 
+            var projectTexts = ProjectTexts.Of(semanticModel.Compilation);
+
             context.RegisterCodeFix(
                 CodeAction.Create(
                     title,
-                    createChangedSolution: cancellationToken => CodeFixSupport.ReplaceNodesAsync(document.Project.Solution, fixedTexts.Keys, changed => fixedTexts[changed], cancellationToken),
+                    createChangedSolution: cancellationToken => ApplyAsync(document.Project, projectTexts, fix, cancellationToken),
                     equivalenceKey: EquivalenceKey),
                 diagnostic);
         }
+    }
+
+    /// <summary>
+    /// The solution with a text fixed, or as it is when code of a project that depends on this one still uses the
+    /// text as a property (<see cref="IsUsedInDependentProjectsAsync"/>).
+    /// </summary>
+    // The other projects are read once the fix is chosen, because that compiles each of them, and a light bulb asks for
+    // its fixes each time the caret lands on the line.
+    private static async Task<Solution> ApplyAsync(
+        Project project,
+        ProjectTexts projectTexts,
+        TextFix fix,
+        CancellationToken cancellationToken)
+    {
+        var solution = project.Solution;
+
+        if (await IsUsedInDependentProjectsAsync(project, projectTexts, fix, cancellationToken).ConfigureAwait(false))
+            return solution;
+
+        var result = await CodeFixSupport.ReplaceNodesAsync(solution, fix.Replacements.Keys, changed => fix.Replacements[changed], cancellationToken).ConfigureAwait(false);
+        return result;
     }
 
     /// <summary>
@@ -123,7 +160,7 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
     /// The text with a parameter in place of each placeholder, and for a property also every other set's text. Gives
     /// <see langword="null"/> when there's no fix (see the class remarks).
     /// </summary>
-    private static Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax>? Fix(
+    private static TextFix? Fix(
         MemberDeclarationSyntax text,
         SemanticModel semanticModel,
         CancellationToken cancellationToken)
@@ -136,21 +173,21 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
             var parameters = method.ParameterList.Parameters;
 
             return FillIn(text, wordings, number => number < parameters.Count ? parameters[number].Identifier.ValueText : null, [], []) is { } filled
-                ? new Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax> { [text] = filled }
+                ? new TextFix(new Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax> { [text] = filled }, Properties: [])
                 : null;
         }
 
         var property = (PropertyDeclarationSyntax)text;
         var projectTexts = ProjectTexts.Of(semanticModel.Compilation);
 
-        var fixedTexts = projectTexts.GetOrAddFix(property, () => ToMethods(property, semanticModel, projectTexts, cancellationToken));
-        return fixedTexts;
+        var fix = projectTexts.GetOrAddFix(property, () => ToMethods(property, semanticModel, projectTexts, cancellationToken));
+        return fix;
     }
 
     /// <summary>
     /// A property and the same text of every other set of this assembly, each as a method, or <see langword="null"/>.
     /// </summary>
-    private static Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax>? ToMethods(
+    private static TextFix? ToMethods(
         PropertyDeclarationSyntax property,
         SemanticModel semanticModel,
         ProjectTexts projectTexts,
@@ -172,9 +209,10 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
         {
             var languageModel = language.SyntaxTree == property.SyntaxTree ? semanticModel : compilation.GetSemanticModel(language.SyntaxTree);
             var baseReads = FindBaseReads(language, properties, languageModel, cancellationToken);
+            var parameters = writeParameters(language, languageModel);
 
             // A raw string keeps its placeholders, and a wording without any has none to fill in.
-            if (ToMethod(language, FindWordings(language) ?? [], baseReads, writeParameters(language, languageModel)) is not { } fixedText)
+            if (ToMethod(language, FindWordings(language) ?? [], baseReads, parameters, languageModel, cancellationToken) is not { } fixedText)
                 return null;
 
             fixedTexts.Add(language, fixedText);
@@ -183,7 +221,7 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
         // Last, because it reads every file of the project.
         var result = IsUsedAsProperty(properties, languages, projectTexts, semanticModel, cancellationToken)
             ? null
-            : fixedTexts;
+            : new TextFix(fixedTexts, properties);
 
         return result;
     }
@@ -192,21 +230,152 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
     /// A property as a method with its placeholders filled in and its <paramref name="baseReads"/> passing the values
     /// on, or <see langword="null"/> when it can't become one.
     /// </summary>
+    /// <param name="semanticModel">
+    /// The model of the property's file, which tells which attributes a method can take.
+    /// </param>
     private static MethodDeclarationSyntax? ToMethod(
         PropertyDeclarationSyntax property,
         ImmutableArray<ExpressionSyntax> wordings,
         ImmutableArray<MemberAccessExpressionSyntax> baseReads,
-        ParameterListSyntax parameters)
+        ParameterListSyntax parameters,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
     {
         var names = parameters.Parameters.Select(static parameter => parameter.Identifier.ValueText).ToArray();
 
-        // A name the text already uses, such as a field, would then bind to the parameter.
-        if (property.DescendantNodes().OfType<IdentifierNameSyntax>().Any(identifier => names.Contains(identifier.Identifier.ValueText, StringComparer.Ordinal)))
+        // A name the text already uses or declares, such as a field or a local, would bind to the parameter or clash
+        // with it.
+        if (CodeFixSupport.UsesName(property, names, except: property.Identifier))
             return null;
 
+        // Read from the property as written, because the filled-in one has no semantic model. Filling in leaves the
+        // attributes as they are.
+        var methodCantTake = FindAttributesMethodCantTake(property, semanticModel, cancellationToken);
+
         return FillIn(property, wordings, number => number < names.Length ? names[number] : null, baseReads, names) is PropertyDeclarationSyntax filled
-            ? ToMethod(filled, parameters)
+            ? ToMethod(RemoveAttributes(filled, methodCantTake), parameters)
             : null;
+    }
+
+    /// <summary>
+    /// The attributes of a property that a method can't take, by the index of their list and their index in it.
+    /// </summary>
+    /// <remarks>
+    /// <para>A method can't take:</para>
+    /// <list type="bullet">
+    /// <item>an attribute whose <see cref="AttributeUsageAttribute"/> leaves out methods, such as <c>[StringSyntax]</c>.</item>
+    /// <item>an attribute of the property's field, as in <c>[field: NonSerialized]</c>, because a method has no field.</item>
+    /// </list>
+    /// </remarks>
+    private static HashSet<(int List, int Attribute)> FindAttributesMethodCantTake(
+        PropertyDeclarationSyntax property,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
+    {
+        var found = new HashSet<(int List, int Attribute)>();
+
+        for (var list = 0; list < property.AttributeLists.Count; list++)
+        {
+            var attributeList = property.AttributeLists[list];
+            var isForProperty = attributeList.Target is null || attributeList.Target.Identifier.IsKind(SyntaxKind.PropertyKeyword);
+
+            for (var attribute = 0; attribute < attributeList.Attributes.Count; attribute++)
+                if (!isForProperty || !FitsMethod(attributeList.Attributes[attribute], semanticModel, cancellationToken))
+                    found.Add((list, attribute));
+        }
+
+        return found;
+    }
+
+    /// <summary>
+    /// Whether a method can take an attribute: its <see cref="AttributeUsageAttribute"/>, or that of a class it derives
+    /// from, lists methods. An attribute without one, or one that doesn't bind, stays as it's written.
+    /// </summary>
+    private static bool FitsMethod(
+        AttributeSyntax attribute,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
+    {
+        if (semanticModel.GetSymbolInfo(attribute, cancellationToken).Symbol is not IMethodSymbol { ContainingType: var attributeClass })
+            return true;
+
+        for (var type = attributeClass; type is not null; type = type.BaseType)
+        {
+            foreach (var usage in type.GetAttributes())
+            {
+                if (usage.AttributeClass is { Name: nameof(AttributeUsageAttribute), ContainingNamespace: { Name: nameof(System), ContainingNamespace.IsGlobalNamespace: true } }
+                    && usage.ConstructorArguments is [{ Value: int validOn }, ..])
+                {
+                    return ((AttributeTargets)validOn).HasFlag(AttributeTargets.Method);
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// A property without some of its attributes (<see cref="FindAttributesMethodCantTake"/>). An attribute list
+    /// without attributes left goes too, and its leading trivia, such as a doc comment, moves to the token after it.
+    /// </summary>
+    private static PropertyDeclarationSyntax RemoveAttributes(
+        PropertyDeclarationSyntax property,
+        HashSet<(int List, int Attribute)> removed)
+    {
+        if (removed.Count is 0)
+            return property;
+
+        var kept = new List<AttributeListSyntax>();
+        var carried = SyntaxTriviaList.Empty;
+
+        for (var list = 0; list < property.AttributeLists.Count; list++)
+        {
+            var attributeList = property.AttributeLists[list];
+            var attributes = attributeList.Attributes;
+
+            // From the last, so the indexes of the others stay.
+            for (var attribute = attributes.Count - 1; attribute >= 0; attribute--)
+                if (removed.Contains((list, attribute)))
+                    attributes = attributes.RemoveAt(attribute);
+
+            if (attributes.Count > 0)
+            {
+                // A method takes no target of a property.
+                var keptList = attributeList.WithAttributes(attributes).WithTarget(null);
+                kept.Add(keptList.WithLeadingTrivia(carried.AddRange(keptList.GetLeadingTrivia())));
+                carried = SyntaxTriviaList.Empty;
+                continue;
+            }
+
+            // A list on a line of its own leaves its indentation to the next line, which has its own.
+            var leading = attributeList.GetLeadingTrivia();
+            var endsLine = attributeList.GetTrailingTrivia().Any(SyntaxKind.EndOfLineTrivia);
+
+            carried = carried.AddRange(endsLine ? WithoutIndentation(leading) : leading);
+        }
+
+        var result = property.WithAttributeLists(SyntaxFactory.List(kept));
+
+        if (carried.Count is 0)
+            return result;
+
+        var next = result.Modifiers.Count > 0 ? result.Modifiers[0] : result.Type.GetFirstToken();
+        result = result.ReplaceToken(next, next.WithLeadingTrivia(carried.AddRange(next.LeadingTrivia)));
+
+        return result;
+    }
+
+    /// <summary>
+    /// Leading trivia without the whitespace after its last line break, which indents the token it leads.
+    /// </summary>
+    private static SyntaxTriviaList WithoutIndentation(SyntaxTriviaList leading)
+    {
+        var count = leading.Count;
+
+        while (count > 0 && leading[count - 1].IsKind(SyntaxKind.WhitespaceTrivia))
+            count--;
+
+        return SyntaxFactory.TriviaList(leading.Take(count));
     }
 
     /// <summary>
@@ -313,6 +482,7 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
     /// <item>a text of a contract the build doesn't generate here.</item>
     /// <item>a text of an enum member.</item>
     /// <item>a property not declared as a property, such as a record parameter.</item>
+    /// <item>a partial property, whose two parts would each have to become a part of a method.</item>
     /// </list>
     /// </returns>
     private static (ImmutableArray<PropertyDeclarationSyntax> Languages, ImmutableHashSet<IPropertySymbol> Properties, bool ImplementsContractText)? FindLanguages(
@@ -340,7 +510,7 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
 
             foreach (var reference in property.DeclaringSyntaxReferences)
             {
-                if (reference.GetSyntax(cancellationToken) is not PropertyDeclarationSyntax declaration)
+                if (reference.GetSyntax(cancellationToken) is not PropertyDeclarationSyntax declaration || declaration.Modifiers.Any(SyntaxKind.PartialKeyword))
                     return null;
 
                 languages.Add(declaration);
@@ -392,15 +562,21 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
     /// <item><c>ShopLocalization.GetTextByKey("Greeting")</c> with a constant key (<see cref="IsAskedForByKeyWithoutValues"/>).</item>
     /// </list>
     /// </remarks>
+    /// <param name="semanticModel">
+    /// A model of the project's compilation that the caller has already, or <see langword="null"/>.
+    /// </param>
     // Matches by name first, which binds nothing, and binds only the few names that match.
     private static bool IsUsedAsProperty(
         ImmutableHashSet<IPropertySymbol> properties,
         ImmutableArray<PropertyDeclarationSyntax> languages,
         ProjectTexts projectTexts,
-        SemanticModel semanticModel,
+        SemanticModel? semanticModel,
         CancellationToken cancellationToken)
     {
-        var models = new Dictionary<SyntaxTree, SemanticModel> { [semanticModel.SyntaxTree] = semanticModel };
+        var models = new Dictionary<SyntaxTree, SemanticModel>();
+
+        if (semanticModel is not null)
+            models.Add(semanticModel.SyntaxTree, semanticModel);
 
         var generatedClasses = properties
             .SelectMany(FindImplementedMembers)
@@ -440,6 +616,55 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
                     return true;
                 }
             }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Whether code of a project that depends on this one uses one of the properties a fix makes methods, as
+    /// <see cref="IsUsedAsProperty"/> means. The build of this project doesn't see that code, such as an app's model
+    /// whose <c>[Required]</c> names a text of its library as the error message.
+    /// </summary>
+    /// <param name="projectTexts">
+    /// This project's, whose fixes so far give the names to search the other projects for.
+    /// </param>
+    private static async Task<bool> IsUsedInDependentProjectsAsync(
+        Project project,
+        ProjectTexts projectTexts,
+        TextFix fix,
+        CancellationToken cancellationToken)
+    {
+        if (fix.Properties.IsEmpty)
+            return false;
+
+        var solution = project.Solution;
+
+        foreach (var dependentId in solution.GetProjectDependencyGraph().GetProjectsThatTransitivelyDependOnThisProject(project.Id))
+        {
+            if (solution.GetProject(dependentId) is not { Language: LanguageNames.CSharp } dependent
+                || await dependent.GetCompilationAsync(cancellationToken).ConfigureAwait(false) is not { } compilation)
+            {
+                continue;
+            }
+
+            // As that project sees them, which are the same symbols where it references this one by its compilation.
+            var properties = fix.Properties
+                .SelectMany(property => SymbolFinder.FindSimilarSymbols(property, compilation, cancellationToken))
+                .ToImmutableHashSet<IPropertySymbol>(SymbolEqualityComparer.Default);
+
+            if (properties.IsEmpty)
+                continue;
+
+            // So one pass over each of its files finds the names of every text "Fix all" asks about.
+            var dependentTexts = ProjectTexts.Of(compilation);
+
+            foreach (var name in projectTexts.GetNamesOfFixes())
+                dependentTexts.ExpectUsesOf(name);
+
+            // A base read of this project's languages can't stand in another project.
+            if (IsUsedAsProperty(properties, languages: [], dependentTexts, semanticModel: null, cancellationToken))
+                return true;
         }
 
         return false;
@@ -640,12 +865,16 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
 
     /// <summary>
     /// A wording as an interpolated string: <c>"Hey, {0}!"</c> becomes <c>$"Hey, {arg0}!"</c>, with other braces
-    /// doubled. Gives <see langword="null"/> when a placeholder has no parameter.
+    /// doubled. Gives <see langword="null"/> when a placeholder has no parameter, or the closing quote is missing.
     /// </summary>
     private static string? FillIn(ExpressionSyntax wording, Func<int, string?> name)
     {
         if (wording is LiteralExpressionSyntax literal)
         {
+            // Without its closing quote, the string runs to the end of the line, and its last character is text.
+            if (literal.Token.ContainsDiagnostics)
+                return null;
+
             var written = literal.Token.Text;
             var start = written.StartsWith("@", StringComparison.Ordinal) ? "@\"" : "\"";
 
@@ -655,6 +884,10 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
         }
 
         var interpolated = (InterpolatedStringExpressionSyntax)wording;
+
+        if (interpolated.StringEndToken.IsMissing)
+            return null;
+
         var builder = new StringBuilder(interpolated.StringStartToken.Text);
 
         foreach (var content in interpolated.Contents)
@@ -677,7 +910,7 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
 
     /// <summary>
     /// Source text with an interpolation in place of each placeholder (<see cref="Placeholder.Read"/>) and every other
-    /// brace doubled.
+    /// brace doubled, so the wording shows the same text around the values.
     /// </summary>
     /// <param name="written">The source text, without quotes.</param>
     /// <param name="bracesWrittenTwice">Whether a literal brace is written twice, as in an interpolated string.</param>
@@ -695,6 +928,14 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
             {
                 filled.Append(character);
                 i++;
+                continue;
+            }
+
+            // Two braces the wording shows, which hold no placeholder, as in {{0}}.
+            if (Placeholder.IsEscapedBrace(written, i, width))
+            {
+                filled.Append(character, 4);
+                i += 2 * width;
                 continue;
             }
 
@@ -729,6 +970,10 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
     /// The property as a method with the body of the property or its getter. Gives <see langword="null"/> for a
     /// property with a setter, or one the constructor assigns.
     /// </summary>
+    /// <remarks>
+    /// A comment in a part the method has no place for, as in <c>{ get; /* keep */ }</c>, moves to the end of the
+    /// method. A directive there gives <see langword="null"/>, because it can't move.
+    /// </remarks>
     private static MethodDeclarationSyntax? ToMethod(PropertyDeclarationSyntax property, ParameterListSyntax parameters)
     {
         var method = SyntaxFactory.MethodDeclaration(
@@ -759,7 +1004,8 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
         if (property.Initializer is { } initializer)
         {
             return getter is { Body: null, ExpressionBody: null }
-                ? Arrow(method, initializer.Value, property.SemicolonToken.TrailingTrivia)
+                   && WithMovedComments(property, initializer.Value.Span, property.SemicolonToken.TrailingTrivia) is { } initializerTrailing
+                ? Arrow(method, initializer.Value, initializerTrailing)
                 : null;
         }
 
@@ -767,22 +1013,117 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
         if (getter is { Body: null, ExpressionBody: null })
         {
             return property.Modifiers.Any(SyntaxKind.AbstractKeyword)
-                ? method.WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken).WithTrailingTrivia(property.GetTrailingTrivia()))
+                   && WithMovedComments(property, kept: null, property.GetTrailingTrivia()) is { } abstractTrailing
+                ? method.WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken).WithTrailingTrivia(abstractTrailing))
                 : null;
         }
 
         // public string Greeting { get => "Hey, {0}!"; }
         if (getter.ExpressionBody is { } getterExpressionBody)
-            return Arrow(method, getterExpressionBody.Expression, property.GetTrailingTrivia());
+        {
+            var expression = getterExpressionBody.Expression;
 
-        // public string Greeting { get { return "Hey, {0}!"; } }, formatted because the block sat deeper.
-        var result = getter.Body is { } body
-            ? method
-                .WithParameterList(parameters.WithTrailingTrivia(SyntaxFactory.Space))
-                .WithBody(body.WithoutTrivia().WithTrailingTrivia(property.GetTrailingTrivia()))
-                .WithAdditionalAnnotations(CodeFixSupport.FormatAnnotation)
-            : null;
+            return WithMovedComments(property, expression.Span, property.GetTrailingTrivia()) is { } getterTrailing
+                ? Arrow(method, expression, getterTrailing)
+                : null;
+        }
 
+        // public string Greeting { get { return "Hey, {0}!"; } }. The block keeps the line break before it, or the
+        // space, and moves out to where the property starts.
+        if (getter.Body is not { } body
+            || WithMovedComments(property, TextSpan.FromBounds(getter.Keyword.Span.End, body.Span.End), property.GetTrailingTrivia()) is not { } bodyTrailing)
+        {
+            return null;
+        }
+
+        var block = Reindent(body, from: FindIndentation(body, body.SpanStart), to: FindIndentation(property, property.SpanStart));
+
+        var result = method
+            .WithParameterList(parameters.WithTrailingTrivia(getter.Keyword.TrailingTrivia))
+            .WithBody(block.WithTrailingTrivia(bodyTrailing));
+
+        return result;
+    }
+
+    /// <summary>
+    /// The trailing trivia of the method: the comments that stood where the method has no place for them, each after a
+    /// space, before <paramref name="trailing"/>. Gives <see langword="null"/> when a directive stood there.
+    /// </summary>
+    /// <param name="kept">
+    /// The part after the property's name that the method keeps with its trivia, or <see langword="null"/>.
+    /// </param>
+    /// <param name="trailing">The trailing trivia of the property's last token, which the method keeps.</param>
+    // Such as the comment in { get; /* keep */ } = "Hey, {0}!", or one between the braces of a getter's block and those
+    // of the property.
+    private static SyntaxTriviaList? WithMovedComments(
+        PropertyDeclarationSyntax property,
+        TextSpan? kept,
+        SyntaxTriviaList trailing)
+    {
+        var moved = new List<SyntaxTrivia>();
+        var start = property.Identifier.Span.End;
+        var endsLine = false;
+
+        foreach (var trivia in property.DescendantTrivia())
+        {
+            if (trivia.SpanStart < start || trivia.Span.End > property.Span.End || kept?.Contains(trivia.Span) is true)
+                continue;
+
+            switch (trivia.Kind())
+            {
+                case SyntaxKind.WhitespaceTrivia or SyntaxKind.EndOfLineTrivia:
+                    break;
+                case SyntaxKind.SingleLineCommentTrivia or SyntaxKind.MultiLineCommentTrivia:
+                    moved.Add(SyntaxFactory.Space);
+                    moved.Add(trivia);
+                    endsLine = trivia.IsKind(SyntaxKind.SingleLineCommentTrivia);
+                    break;
+                default:
+                    return null;
+            }
+        }
+
+        if (moved.Count is 0)
+            return trailing;
+
+        // A comment to the end of the line needs a line break before the next token.
+        if (endsLine && !trailing.Any(SyntaxKind.EndOfLineTrivia))
+            moved.Add(property.DescendantTrivia().First(static trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia)));
+
+        return SyntaxFactory.TriviaList(moved.Concat(trailing));
+    }
+
+    /// <summary>
+    /// The whitespace that starts the line of a position in a node's file.
+    /// </summary>
+    private static string FindIndentation(SyntaxNode node, int position)
+    {
+        var text = node.SyntaxTree.GetText();
+        var start = text.Lines.GetLineFromPosition(position).Start;
+        var end = start;
+
+        while (end < position && text[end] is (' ' or '\t'))
+            end++;
+
+        return text.ToString(TextSpan.FromBounds(start, end));
+    }
+
+    /// <summary>
+    /// A block with each line that starts with the indentation <paramref name="from"/> indented by
+    /// <paramref name="to"/> instead. Only the block changes, which a formatter wouldn't promise.
+    /// </summary>
+    private static BlockSyntax Reindent(BlockSyntax block, string from, string to)
+    {
+        if (String.Equals(from, to, StringComparison.Ordinal))
+            return block;
+
+        var text = block.SyntaxTree.GetText();
+
+        var indentations = block.DescendantTrivia().Where(trivia => trivia.IsKind(SyntaxKind.WhitespaceTrivia)
+                                                                    && text.Lines.GetLineFromPosition(trivia.SpanStart).Start == trivia.SpanStart
+                                                                    && trivia.ToString().StartsWith(from, StringComparison.Ordinal));
+
+        var result = block.ReplaceTrivia(indentations, (original, _) => SyntaxFactory.Whitespace(to + original.ToString().Substring(from.Length)));
         return result;
     }
 
@@ -802,4 +1143,12 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
 
         return result;
     }
+
+    /// <summary>
+    /// The texts a fix replaces, with their replacements, and the properties it makes methods. Code of a project that
+    /// depends on this one may still use those (<see cref="IsUsedInDependentProjectsAsync"/>).
+    /// </summary>
+    private sealed record TextFix(
+        Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax> Replacements,
+        ImmutableHashSet<IPropertySymbol> Properties);
 }

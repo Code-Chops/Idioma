@@ -50,7 +50,7 @@ public sealed class LocalizedMemberAnalyzer : DiagnosticAnalyzer
         category: "Design",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "LocalizedText.GetTextByMember and GetTextOfType give the text that [Localized] writes on a member or a type, or null where there's none. A call that names its type and its member in the code asks for a text the build can look for, so a member or a type without [Localized] is a mistake it can see. A type of another assembly is checked only when that assembly doesn't use Idioma, because the attribute isn't kept in a compiled assembly.",
+        description: "LocalizedText.GetTextByMember and GetTextOfType give the text that [Localized] writes on a member or a type, or null where there's none. A call that names its type and its member in the code asks for a text the build can look for, so a member or a type without [Localized] is a mistake it can see. A call on the left of ?? isn't reported, because the code gives null a fallback. A type of another assembly is checked only when that assembly doesn't use Idioma, because the attribute isn't kept in a compiled assembly.",
         helpLinkUri: PackageNames.HelpLink(NoTextToFindDiagnosticId));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [CannotRegisterRule, UnmarkedEnumMemberRule, NoTextToFindRule];
@@ -92,7 +92,7 @@ public sealed class LocalizedMemberAnalyzer : DiagnosticAnalyzer
 
     /// <summary>
     /// Reports a <c>GetTextByMember</c> or <c>GetTextOfType</c> call whose type and member are constants in the code,
-    /// when that member or type has no text (<c>LOC601</c>).
+    /// when that member or type has no text and the code gives <see langword="null"/> no fallback (<c>LOC601</c>).
     /// </summary>
     // A MemberInfo or Type known only at run time isn't checked, because null is a valid answer there.
     private static void AnalyzeLookup(
@@ -106,7 +106,8 @@ public sealed class LocalizedMemberAnalyzer : DiagnosticAnalyzer
 
         if (method.Name is not (GetTextByMemberName or GetTextOfTypeName)
             || !SymbolEqualityComparer.Default.Equals(method.ContainingType, text)
-            || !AnalyzerSupport.IsHandWritten(context.IsGeneratedCode, invocation.Syntax.SyntaxTree))
+            || !AnalyzerSupport.IsHandWritten(context.IsGeneratedCode, invocation.Syntax.SyntaxTree)
+            || HasFallback(invocation))
         {
             return;
         }
@@ -141,6 +142,26 @@ public sealed class LocalizedMemberAnalyzer : DiagnosticAnalyzer
                        ?? (invocation.Syntax is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax access } ? access.Name.GetLocation() : invocation.Syntax.GetLocation());
 
         context.ReportDiagnostic(Diagnostic.Create(NoTextToFindRule, location, missing.Subject, method.Name, missing.Advice));
+    }
+
+    /// <summary>
+    /// Whether the code gives a call's <see langword="null"/> a fallback, because the call is the left side of
+    /// <c>??</c>: <c>LocalizedText.GetTextByMember&lt;Address&gt;(nameof(Address.Id)) ?? "Id"</c>. A <c>?? throw</c>
+    /// gives none.
+    /// </summary>
+    private static bool HasFallback(IOperation call)
+    {
+        var operation = call;
+
+        // Such as (string?)LocalizedText.GetTextOfType<Address>() ?? "Address".
+        while (operation.Parent is IConversionOperation or IParenthesizedOperation)
+            operation = operation.Parent;
+
+        var hasFallback = operation.Parent is ICoalesceOperation coalesce
+                          && ReferenceEquals(coalesce.Value, operation)
+                          && coalesce.WhenNull is not IThrowOperation and not IConversionOperation { Operand: IThrowOperation };
+
+        return hasFallback;
     }
 
     /// <summary>

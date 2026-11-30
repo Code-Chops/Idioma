@@ -25,9 +25,22 @@
     <None Include="..\..\src\Idioma\build\*.props" Link="build\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <ItemGroup>
+  <!--
+    The tests compile against the central version of Roslyn, and so run the generators and the code fixes on it. Those
+    are built against Roslyn 5.0.0 (see Idioma.Generators.csproj), so CI runs the tests on that version too:
+    -p:TestRoslynVersion=5.0.0.
+  -->
+  <ItemGroup Condition="'$(TestRoslynVersion)' == ''">
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TestRoslynVersion)' != ''">
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="$(TestRoslynVersion)" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" VersionOverride="$(TestRoslynVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Shouldly" />
     <PackageReference Include="TUnit" />
     <PackageReference Include="Verify" />

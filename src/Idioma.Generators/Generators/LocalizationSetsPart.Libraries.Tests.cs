@@ -263,6 +263,46 @@ public sealed partial class LocalizationSetsPartTests
     }
 
     [Test]
+    public void LibraryWithHandWrittenAttributesOfNullArrays_ShouldNotStopTheGenerator()
+    {
+        // Arrange: attributes that only generated code should apply, written by hand with null for their arrays. Reading
+        // either array used to throw in the generator.
+        var library = GeneratorTestHelper.CompileLibrary("HandWrittenLibrary", """
+            using CodeChops.Idioma;
+            using CodeChops.Idioma.Internals;
+
+            [assembly: SupportedLanguages("en")]
+            [assembly: LocalizationSet("HandWrittenLibrary.IShopLocalization", "en", "HandWrittenLibrary.ShopLocalizationEn", null, null)]
+
+            namespace HandWrittenLibrary;
+
+            [LocalizationContract(null)]
+            public interface IShopLocalization
+            {
+                string Checkout { get; }
+            }
+
+            public class ShopLocalizationEn : ILocalizationSet, IShopLocalization
+            {
+                public string Checkout => "Checkout";
+            }
+            """);
+
+        // Act
+        var result = Run("""
+            using CodeChops.Idioma;
+
+            [assembly: SupportedLanguages("en", "de")]
+
+            namespace TestApp;
+            """, library);
+
+        // Assert: read as empty arrays, so the library lacks German, and its contract names no enum.
+        SingleDiagnostic(result, LocalizationSetsPart.LibraryMissingLanguageDiagnosticId).GetMessage()
+            .ShouldContain("Add 'class ShopLocalizationDe : ILocalizationSet, HandWrittenLibrary.IShopLocalization'.");
+    }
+
+    [Test]
     public void LibraryWithSetsAndInlineTextsMissingLanguage_ShouldReportBoth()
     {
         // Arrange: the app can add German to the contract (LOC700), but not to the inline text (LOC701).

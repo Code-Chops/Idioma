@@ -71,11 +71,18 @@ internal static class CodeFixTestHelper
 
     private static Func<Compilation, Task<ImmutableArray<Diagnostic>>> Generate(IIncrementalGenerator generator)
     {
-        return compilation => Task.FromResult(CSharpGeneratorDriver
-            .Create(generators: [generator.AsSourceGenerator()], parseOptions: GeneratorTestHelper.ParseOptions)
-            .RunGenerators(compilation)
-            .GetRunResult()
-            .Diagnostics);
+        return compilation =>
+        {
+            var diagnostics = CSharpGeneratorDriver
+                .Create(generators: [generator.AsSourceGenerator()], parseOptions: GeneratorTestHelper.ParseOptions)
+                .RunGenerators(compilation)
+                .GetRunResult()
+                .Diagnostics;
+
+            GeneratorTestHelper.ShouldNotHaveFailed(diagnostics);
+
+            return Task.FromResult(diagnostics);
+        };
     }
 
     /// <summary>
@@ -135,6 +142,61 @@ internal static class CodeFixTestHelper
     {
         var fixes = await FixAsync(provider, AnalyzeAfterGenerators(analyzer), sources, references, withGeneratedCode: true);
         return [.. fixes.Select(static fix => (fix.Title, fix.Sources))];
+    }
+
+    /// <summary>
+    /// Runs every generator, then <paramref name="analyzer"/>, over each of <paramref name="projects"/>, which form one
+    /// solution, and offers the analyzer's diagnostics of each project to <paramref name="provider"/>, as an IDE does.
+    /// The workspace holds the generated code. Returns every suggested fix by its title, with the files of each project
+    /// as the fix leaves them, in the order given.
+    /// </summary>
+    internal static async Task<ImmutableArray<(string Title, ImmutableArray<ImmutableArray<string>> Projects)>> FixWithGeneratedCodeAsync(CodeFixProvider provider,
+        DiagnosticAnalyzer analyzer, params TestProject[] projects)
+    {
+        using var workspace = new AdhocWorkspace();
+        var (solution, created) = CreateSolution(workspace, projects, []);
+        var diagnostics = new List<(ProjectId ProjectId, Diagnostic Diagnostic)>();
+
+        // In the order given, so that a project sees the generated code of each project it references.
+        foreach (var (projectId, _) in created)
+        {
+            var project = solution.GetProject(projectId)!;
+            var compilation = (await project.GetCompilationAsync())!;
+
+            diagnostics.AddRange((await AnalyzeAfterGenerators(analyzer)(compilation))
+                .Where(diagnostic => provider.FixableDiagnosticIds.Contains(diagnostic.Id, StringComparer.Ordinal))
+                .Select(diagnostic => (projectId, diagnostic)));
+
+            solution = AddGeneratedCode(project, compilation).Solution;
+        }
+
+        var actions = new List<CodeAction>();
+        foreach (var (projectId, diagnostic) in diagnostics)
+        {
+            var document = FindDocument(solution.GetProject(projectId)!, diagnostic);
+            await provider.RegisterCodeFixesAsync(new CodeFixContext(document, diagnostic.Location.SourceSpan, [diagnostic], (action, _) => actions.Add(action), CancellationToken.None));
+        }
+
+        var fixes = ImmutableArray.CreateBuilder<(string, ImmutableArray<ImmutableArray<string>>)>();
+        foreach (var action in actions)
+        {
+            var operations = await action.GetOperationsAsync(CancellationToken.None);
+            var changed = operations.OfType<ApplyChangesOperation>().Single().ChangedSolution;
+
+            var fixedProjects = ImmutableArray.CreateBuilder<ImmutableArray<string>>();
+            foreach (var (_, documentIds) in created)
+            {
+                var texts = ImmutableArray.CreateBuilder<string>();
+                foreach (var documentId in documentIds)
+                    texts.Add((await changed.GetDocument(documentId)!.GetTextAsync()).ToString());
+
+                fixedProjects.Add(texts.ToImmutable());
+            }
+
+            fixes.Add((action.Title, fixedProjects.ToImmutable()));
+        }
+
+        return fixes.ToImmutable();
     }
 
     /// <summary>
@@ -293,7 +355,8 @@ internal static class CodeFixTestHelper
     /// </summary>
     private static Project AddGeneratedCode(Project project, Compilation compilation)
     {
-        GeneratorTestHelper.CreateFullDriver(GeneratorTestHelper.ParseOptions).RunGeneratorsAndUpdateCompilation(compilation, out var updated, out _);
+        GeneratorTestHelper.CreateFullDriver(GeneratorTestHelper.ParseOptions).RunGeneratorsAndUpdateCompilation(compilation, out var updated, out var diagnostics);
+        GeneratorTestHelper.ShouldNotHaveFailed(diagnostics);
 
         foreach (var tree in updated.SyntaxTrees.Where(tree => !compilation.ContainsSyntaxTree(tree)))
             project = project.AddDocument(Path.GetFileName(tree.FilePath), tree.GetText(), filePath: tree.FilePath).Project;
@@ -314,7 +377,8 @@ internal static class CodeFixTestHelper
     {
         return compilation =>
         {
-            GeneratorTestHelper.CreateFullDriver(GeneratorTestHelper.ParseOptions).RunGeneratorsAndUpdateCompilation(compilation, out var updated, out _);
+            GeneratorTestHelper.CreateFullDriver(GeneratorTestHelper.ParseOptions).RunGeneratorsAndUpdateCompilation(compilation, out var updated, out var diagnostics);
+            GeneratorTestHelper.ShouldNotHaveFailed(diagnostics);
 
             return updated.WithAnalyzers([analyzer]).GetAnalyzerDiagnosticsAsync();
         };

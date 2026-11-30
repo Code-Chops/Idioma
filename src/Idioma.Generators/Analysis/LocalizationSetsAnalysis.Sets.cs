@@ -114,19 +114,27 @@ internal sealed partial record LocalizationSetsAnalysis
     /// <c>ShopLocalizationEnUk</c>, gets the code it likely meant (<c>en-GB</c>) and the name that gives it.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// A region after a language that isn't listed, as in <c>ShopLocalizationFrBe</c> without <c>fr</c>, may be either:
     /// <c>fr-BE</c>, or <c>be</c> (Belarusian) after a word. The message names both, and the fix offers both, the long
     /// code first.
+    /// </para>
+    /// <para>
+    /// A set whose contract leaves its language, as <c>IConfirmYesNo</c> leaves <c>de</c> of <c>ConfirmYesNoDe</c>, gets
+    /// no longer code. Its name would still give <c>de</c> once that code is listed
+    /// (<see cref="SupportedLanguages.FindNamedLanguage"/>).
+    /// </para>
     /// </remarks>
     private static LocalizationSetsFinding UnlistedLanguage(
         DiscoveredLocalization set,
         string language,
         EquatableArray<string> codes)
     {
-        var meant = GuessLongCode(set.Name, codes);
+        var isNamedAfterContract = IsNamedAfterContract(set, language);
+        var meant = isNamedAfterContract ? null : GuessLongCode(set.Name, codes);
         var isGuessed = false;
 
-        if (meant is null && GuessLongCode(set.Name, codes, afterAnyLanguage: true) is { } guessed)
+        if (meant is null && !isNamedAfterContract && GuessLongCode(set.Name, codes, afterAnyLanguage: true) is { } guessed)
         {
             meant = guessed;
             isGuessed = true;
@@ -164,6 +172,23 @@ internal sealed partial record LocalizationSetsAnalysis
             AlternativeName: meant is not null && isGuessed && isLanguage ? language : null);
 
         return unlistedLanguageFinding;
+    }
+
+    /// <summary>
+    /// Whether the name of a set without its language ends in the name a contract it lists gives its sets, as
+    /// <c>ConfirmYesNoDe</c> without <c>de</c> ends in <c>ConfirmYesNo</c> of <c>IConfirmYesNo</c>.
+    /// </summary>
+    private static bool IsNamedAfterContract(DiscoveredLocalization set, string language)
+    {
+        if (LocalizationDiscovery.DeriveBaseName(set.Name, language) is not { } rest)
+            return false;
+
+        var isNamedAfterContract = set.UnresolvedBaseTypes.Select(static baseType => baseType.Name)
+            .Concat(set.ContractNames)
+            .Concat(set.OwnContracts.Select(static contract => contract.SimpleName))
+            .Any(contract => rest.EndsWith(GetContractBaseName(contract), StringComparison.Ordinal));
+
+        return isNamedAfterContract;
     }
 
     /// <summary>

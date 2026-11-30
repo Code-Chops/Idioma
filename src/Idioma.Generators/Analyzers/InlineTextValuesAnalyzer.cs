@@ -9,9 +9,11 @@ namespace CodeChops.Idioma.Generators;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The default wording is the first language's argument. It shows the locals, parameters, fields and properties its
-/// interpolated strings hold, without those it only chooses by (<see cref="TextParameters"/>). A constant or a text
-/// (<see cref="TextProperties"/>) is wording and no value.
+/// The default wording is the first language's argument. It shows the locals, parameters, fields and properties it
+/// reads, in an interpolated string, a concatenation or any other use, without those it only chooses by
+/// (<see cref="TextParameters"/>). A variable that a pattern declares for the whole value stands for that value. A
+/// constant or a text (<see cref="TextProperties"/>) is wording and no value. A default wording that isn't written in
+/// place shows nothing.
 /// </para>
 /// <para>
 /// Another language uses a value when its argument reads it anywhere, directly or through a local's declaration.
@@ -75,7 +77,7 @@ public sealed partial class InlineTextValuesAnalyzer : DiagnosticAnalyzer
             return;
 
         var texts = new TextProperties(context.Compilation, invocation.SemanticModel, text, context.CancellationToken);
-        var shown = FindShownValues(defaultArgument, texts);
+        var shown = FindShownValues(defaultArgument, texts, context.CancellationToken);
 
         if (shown.Count is 0)
             return;
@@ -134,56 +136,34 @@ public sealed partial class InlineTextValuesAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// The values an argument's interpolated strings show, in order, without those they only choose by.
+    /// The values an argument shows, in order, without those it only chooses by. An argument that holds no string
+    /// written in place, where <see cref="WrittenWording"/> finds a wording's strings, shows none, because a variable or
+    /// a call may hold any wording.
     /// </summary>
-    private static List<ISymbol> FindShownValues(IArgumentOperation argument, TextProperties texts)
+    // As a set's method shows a parameter: in an interpolated string, a concatenation, or any other use but a choice.
+    private static List<ISymbol> FindShownValues(
+        IArgumentOperation argument,
+        TextProperties texts,
+        CancellationToken cancellationToken)
     {
         var shown = new List<ISymbol>();
 
-        foreach (var interpolated in FindWrittenInterpolatedStrings(argument.Value))
-            foreach (var part in interpolated.Parts)
-                if (part is IInterpolationOperation value)
-                    AddShownValues(value.Expression, argument, shown, texts);
+        if (WrittenWording.FindStrings(argument.Value.Syntax as ExpressionSyntax).Any())
+            AddShownValues(argument.Value, argument, shown, texts, cancellationToken);
 
         return shown;
     }
 
     /// <summary>
-    /// The interpolated strings an operation shows, where <see cref="WrittenWording"/> finds a wording's strings.
-    /// </summary>
-    private static IEnumerable<IInterpolatedStringOperation> FindWrittenInterpolatedStrings(IOperation? operation)
-    {
-        if (operation is IInterpolatedStringOperation interpolated)
-        {
-            yield return interpolated;
-            yield break;
-        }
-
-        IOperation?[] parts = operation switch
-        {
-            IBinaryOperation { OperatorKind: BinaryOperatorKind.Add } addition => [addition.LeftOperand, addition.RightOperand],
-            ICoalesceOperation coalesce => [coalesce.Value, coalesce.WhenNull],
-            IConditionalOperation conditional => [conditional.WhenTrue, conditional.WhenFalse],
-            ISwitchExpressionOperation @switch => [.. @switch.Arms.Select(static arm => arm.Value)],
-            IConversionOperation conversion => [conversion.Operand],
-            IParenthesizedOperation parenthesized => [parenthesized.Operand],
-            _ => [],
-        };
-
-        foreach (var part in parts)
-            foreach (var found in FindWrittenInterpolatedStrings(part))
-                yield return found;
-    }
-
-    /// <summary>
-    /// Adds the values an interpolation shows. A value in a condition, switch, pattern or comparison only chooses, so
-    /// it's left out, as in <see cref="TextParameters"/>.
+    /// Adds the values an operation shows. A value in a condition, switch, pattern or comparison only chooses, so it's
+    /// left out, as in <see cref="TextParameters"/>.
     /// </summary>
     private static void AddShownValues(
         IOperation? operation,
         IArgumentOperation argument,
         List<ISymbol> shown,
-        TextProperties texts)
+        TextProperties texts,
+        CancellationToken cancellationToken)
     {
         switch (operation)
         {
@@ -192,13 +172,13 @@ public sealed partial class InlineTextValuesAnalyzer : DiagnosticAnalyzer
                 return;
 
             case IConditionalOperation conditional:
-                AddShownValues(conditional.WhenTrue, argument, shown, texts);
-                AddShownValues(conditional.WhenFalse, argument, shown, texts);
+                AddShownValues(conditional.WhenTrue, argument, shown, texts, cancellationToken);
+                AddShownValues(conditional.WhenFalse, argument, shown, texts, cancellationToken);
                 return;
 
             case ISwitchExpressionOperation @switch:
                 foreach (var arm in @switch.Arms)
-                    AddShownValues(arm.Value, argument, shown, texts);
+                    AddShownValues(arm.Value, argument, shown, texts, cancellationToken);
 
                 return;
 
@@ -213,6 +193,8 @@ public sealed partial class InlineTextValuesAnalyzer : DiagnosticAnalyzer
 
         if (FindValue(operation) is { } value)
         {
+            value = FindValueOfPattern(value, argument, cancellationToken) ?? value;
+
             // A text is wording, so another language may word it its own way.
             if (IsValueOfCaller(value, argument) && !texts.IsText(value) && !shown.Contains(value, SymbolEqualityComparer.Default))
                 shown.Add(value);
@@ -221,7 +203,50 @@ public sealed partial class InlineTextValuesAnalyzer : DiagnosticAnalyzer
         }
 
         foreach (var child in operation.ChildOperations)
-            AddShownValues(child, argument, shown, texts);
+            AddShownValues(child, argument, shown, texts, cancellationToken);
+    }
+
+    /// <summary>
+    /// The value a variable stands for where a pattern of the argument declares it for the whole value, as
+    /// <see cref="TextParameters"/> reads a set's method: <c>count</c> for <c>n</c> in
+    /// <c>count switch { 1 => "1 item", var n => $"{n} items" }</c>, and in <c>count is int n</c>. Else
+    /// <see langword="null"/>.
+    /// </summary>
+    private static ISymbol? FindValueOfPattern(
+        ISymbol variable,
+        IArgumentOperation argument,
+        CancellationToken cancellationToken)
+    {
+        if (variable is not ILocalSymbol || argument.SemanticModel is not { } semanticModel)
+            return null;
+
+        foreach (var reference in variable.DeclaringSyntaxReferences)
+        {
+            // var n, int n and { } n, also in parentheses or with and. { Length: var length } isn't one.
+            if (reference.SyntaxTree != argument.Syntax.SyntaxTree
+                || reference.GetSyntax(cancellationToken) is not SingleVariableDesignationSyntax { Parent: PatternSyntax declaring }
+                || declaring is not (VarPatternSyntax or DeclarationPatternSyntax or RecursivePatternSyntax))
+            {
+                continue;
+            }
+
+            SyntaxNode pattern = declaring;
+
+            while (pattern.Parent is ParenthesizedPatternSyntax or BinaryPatternSyntax { RawKind: (int)SyntaxKind.AndPattern })
+                pattern = pattern.Parent;
+
+            var input = pattern.Parent switch
+            {
+                SwitchExpressionArmSyntax { Parent: SwitchExpressionSyntax @switch } => @switch.GoverningExpression,
+                IsPatternExpressionSyntax @is => @is.Expression,
+                _ => null,
+            };
+
+            if (input is not null && semanticModel.GetOperation(input, cancellationToken) is { } read && FindValue(read) is { } value)
+                return value;
+        }
+
+        return null;
     }
 
     /// <summary>

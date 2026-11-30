@@ -10,6 +10,23 @@ In a Blazor or Razor project, add three namespaces to `_Imports.razor`: Idioma's
 
 Other subjects have a page of their own, listed in the [README](../README.md#documentation).
 
+## A Blazor Web App
+
+A Blazor Web App has two projects: the server, and the client that runs in WebAssembly. Put your sets where both render modes reach them:
+
+- **In the client project.** The server project references it, so the pages the server renders read the same sets.
+- **In a library** that both projects reference.
+
+A set in the server project doesn't reach a component that runs in WebAssembly.
+
+Both projects reference the package, and each declares the same languages, because each is an app ([details](libraries-and-apps.md#the-apps-languages)). Add this to the `Program.cs` of each, after its `using` lines:
+
+```csharp
+[assembly: SupportedLanguages(defaultLanguage: "en", "nl")]
+```
+
+The build doesn't compare the two lists, so keep them the same yourself. A language that only one project declares shows in one render mode and not in the other.
+
 ## A language picker
 
 This picker works in Blazor WebAssembly, Blazor Server, and a Blazor Web App in any interactive render mode, `InteractiveAuto` included. The picker itself must be interactive, because its buttons run code ([details](#a-picker-in-a-static-layout)). It shows a button for each language your app declares in its own project ([details](libraries-and-apps.md#the-apps-languages)):
@@ -111,7 +128,7 @@ app.MapGet("/culture/set", (string culture, string? returnUrl, HttpContext http)
 
 The cookie gets an expiry, so it lasts as long as the choice in local storage does. Without one, the server would render the next visit in the browser's language, and the page would switch to the stored language once WebAssembly takes over.
 
-The languages come from the `[assembly: SupportedLanguages]` of the server project, so the server lists them nowhere else. In a Blazor Web App, the server project and the client project are each an app, so each declares the same languages ([details](libraries-and-apps.md#the-apps-languages)).
+The languages come from the `[assembly: SupportedLanguages]` of the server project, so the server lists them nowhere else. In a Blazor Web App, the client project declares the same languages ([details](#a-blazor-web-app)).
 
 ### Showing the new language everywhere
 

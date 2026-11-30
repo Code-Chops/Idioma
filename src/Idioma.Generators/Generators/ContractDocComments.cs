@@ -158,7 +158,7 @@ internal static class ContractDocComments
         {
             // Not inside a surrogate pair, which XML can't hold half of.
             var length = Char.IsHighSurrogate(line[MaxWordingLength - 1]) ? MaxWordingLength - 1 : MaxWordingLength;
-            line = line.Substring(0, length);
+            line = line.Substring(startIndex: 0, length);
             isCut = true;
         }
 

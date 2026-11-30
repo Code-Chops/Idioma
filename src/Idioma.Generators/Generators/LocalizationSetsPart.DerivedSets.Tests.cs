@@ -317,6 +317,81 @@ public sealed partial class LocalizationSetsPartTests
     }
 
     [Test]
+    public void SetDerivedFromOtherLanguageThroughAbstractClass_ShouldReportLOC204Only()
+    {
+        // Arrange & Act: the abstract class between them used to hide the English set, so Dutch users saw English for
+        // every text the Dutch set doesn't override, and nothing said so.
+        var ownSet = Run($$"""
+            {{Header}}
+
+            public class ShopLocalizationEn : ILocalizationSet, IShopLocalization
+            {
+                public virtual string Checkout => "Checkout";
+                public virtual string Total => "Total";
+            }
+
+            public abstract class ShopLocalizationShared : ShopLocalizationEn;
+
+            public sealed class ShopLocalizationNl : ShopLocalizationShared
+            {
+                public override string Checkout => "Afrekenen";
+            }
+            """);
+
+        var setOfLibrary = Run("""
+            using CodeChops.Idioma;
+
+            [assembly: SupportedLanguages("en", "nl", "de")]
+
+            namespace TestApp;
+
+            public abstract class GridShared : GridLibrary.GridLocalizationEn;
+
+            public abstract class GridSharedFurther : GridShared;
+
+            public sealed class GridLocalizationDe : GridSharedFurther;
+            """, GridLibrary);
+
+        // Assert: it names the set of the other language, past the abstract classes.
+        SingleDiagnostic(ownSet, LocalizationSetsPart.DerivedFromOtherLanguageDiagnosticId).GetMessage()
+            .ShouldBe("'ShopLocalizationNl' is a set for 'nl' but derives from 'ShopLocalizationEn', so every text it doesn't override stays in 'en'. To translate, implement the contract instead, which requires every text. To reword 'ShopLocalizationEn', give 'ShopLocalizationNl' the language 'en' by ending its name in it.");
+        SingleDiagnostic(setOfLibrary, LocalizationSetsPart.DerivedFromOtherLanguageDiagnosticId).GetMessage()
+            .ShouldContain("'GridLocalizationDe' is a set for 'de' but derives from 'GridLocalizationEn'");
+    }
+
+    [Test]
+    public void SetRewordingItsOwnLanguageThroughAbstractClass_ShouldBeAllowed()
+    {
+        // Arrange & Act: a regional set and a rewording, each through an abstract class of its language.
+        var result = Run($$"""
+            {{Header}}
+
+            public class ShopLocalizationEn : ILocalizationSet, IShopLocalization
+            {
+                public virtual string Checkout => "Checkout";
+                public virtual string Total => "Total";
+            }
+
+            {{DutchSet}}
+
+            public abstract class ShopLocalizationShared : ShopLocalizationEn;
+
+            public sealed class ShopLocalizationEnGb : ShopLocalizationShared
+            {
+                public override string Checkout => "Pay";
+            }
+
+            public sealed class MyShopLocalizationEn : ShopLocalizationShared
+            {
+                public override string Checkout => "Pay now";
+            }
+            """);
+
+        // Assert
+        DiagnosticIds(result).ShouldBeEmpty();
+    }
+
+    [Test]
     public void SetEndingInOtherLanguageDerivedFromRegionalSet_ShouldKeepItsLanguageAndReportLOC204()
     {
         // Arrange & Act: the German set derives from the British one by mistake. It used to take en-GB from it, so

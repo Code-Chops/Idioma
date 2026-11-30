@@ -94,10 +94,11 @@ public sealed partial class LocalizationSetsPartTests
     }
 
     [Test]
-    public void SetEndingInDefaultLanguageThatServesARegionOfAnother_ShouldReportLOC200()
+    public void SetEndingInDefaultLanguageAfterTheNameOfItsContract_ShouldStartThatContract()
     {
-        // Arrange & Act: en-NL is listed, so the name gives en-NL. No set starts IShopLocalizationEn then, so every set
-        // that lists it fails to compile.
+        // Arrange & Act: en-NL is listed, so ShopLocalizationEnNl reads as en-NL too. Its contract leaves
+        // ShopLocalizationEn, so it's the Dutch set, and starts the contract. It used to serve en-NL, so no set started
+        // IShopLocalizationEn (LOC200), and every set that lists it failed to compile.
         var result = Run("""
             using CodeChops.Idioma;
 
@@ -107,14 +108,20 @@ public sealed partial class LocalizationSetsPartTests
 
             public sealed class ShopLocalizationEnNl : ILocalizationSet, IShopLocalizationEn
             {
-                public string Checkout => "Checkout";
+                public string Checkout => "Afrekenen";
             }
+
+            public class ShopLocalizationEnEn : ILocalizationSet, IShopLocalizationEn
+            {
+                public virtual string Checkout => "Checkout";
+            }
+
+            public sealed class ShopLocalizationEnEnNl : ShopLocalizationEnEn;
             """);
 
         // Assert
-        var diagnostic = SingleDiagnostic(result, LocalizationSetsPart.CannotExtendDiagnosticId);
-        diagnostic.GetMessage().ShouldBe("'ShopLocalizationEnNl' is the default-language set of a contract, but it serves 'en-NL', where its name ends in the default language 'nl'. The generator can't use it, so it writes no texts for it. Rename it so that its name gives 'nl'.");
-        diagnostic.Properties.ShouldNotContainKey(LocalizationSetsPart.SuggestedNameProperty);
+        DiagnosticIds(result).ShouldBeEmpty();
+        ContractText(result).ShouldContain("public interface IShopLocalizationEn");
     }
 
     [Test]
@@ -609,6 +616,31 @@ public sealed partial class LocalizationSetsPartTests
         var diagnostic = SingleDiagnostic(result, LocalizationSetsPart.CannotExtendDiagnosticId);
         diagnostic.GetMessage().ShouldContain("its name doesn't end in En, the suffix of the default language");
         diagnostic.Properties[LocalizationSetsPart.SuggestedNameProperty].ShouldBe(expectedName);
+    }
+
+    [Test]
+    [Arguments("ShopLocalizationEng")]
+    [Arguments("ShopLocalizationEnglish")]
+    public void DefaultSetWhoseNameGivesNoLanguage_ShouldBeToldTheNameOfItsContractWithTheSuffix(string name)
+    {
+        // Arrange & Act: the name is that of the contract it lists, followed by something that isn't a code.
+        var result = Run($$"""
+            using CodeChops.Idioma;
+
+            [assembly: SupportedLanguages("en", "nl")]
+
+            namespace TestApp;
+
+            public sealed class {{name}} : ILocalizationSet, IShopLocalization
+            {
+                public string Checkout => "Checkout";
+            }
+            """);
+
+        // Assert: not {name}En, whose contract would be I{name}.
+        var diagnostic = SingleDiagnostic(result, LocalizationSetsPart.CannotExtendDiagnosticId);
+        diagnostic.GetMessage().ShouldEndWith("Rename it to ShopLocalizationEn. If it's the set of another language, end its name in that language instead, as in ShopLocalizationNl.");
+        diagnostic.Properties[LocalizationSetsPart.SuggestedNameProperty].ShouldBe("ShopLocalizationEn");
     }
 
     [Test]

@@ -47,13 +47,14 @@ Use the value in every language. Any use counts, in a condition or in the wordin
 
 A method whose body only throws has no wording yet, so it isn't checked. That's what your IDE's "Implement interface" writes, as in `=> throw new NotImplementedException();`, so a new set doesn't get this error before you word it.
 
-An inline text is held to the same rule. The wording of the default language shows a value where it holds one in an interpolated string:
+An inline text is held to the same rule. The wording of the default language shows a value wherever it uses one, as a set's wording does: in an interpolated string, in a concatenation, or as an argument. A value it only chooses by doesn't count:
 
 ```csharp
 LocalizedText.Inline(en: $"Hello, {name}!", nl: "Hallo!") // LOC402: the 'nl' wording doesn't use 'name'
+LocalizedText.Inline(en: "Hello, " + name, nl: "Hallo!")  // LOC402
 ```
 
-A value is a local variable, a parameter, or a field or property of your own assembly. A constant is wording, so it isn't a value. Neither is a text, such as `ShopLocalization.Checkout`, which another language may word its own way. That includes a property of your own whose getter only gives a text, as in `static string Checkout => LocalizedText.Inline(en: "Checkout", nl: "Afrekenen");`. The build reports only what it can read, so these get no error:
+A value is a local variable, a parameter, or a field or property of your own assembly. A variable that a pattern declares for the whole value counts as the value, so `count switch { 1 => "1 item", var n => $"{n} items" }` shows `count`. A constant is wording, so it isn't a value. Neither is a text, such as `ShopLocalization.Checkout`, which another language may word its own way. That includes a property of your own whose getter only gives a text, as in `static string Checkout => LocalizedText.Inline(en: "Checkout", nl: "Afrekenen");`. The build reports only what it can read, so these get no error:
 
 - a wording that isn't written in the call, such as a variable or the result of a method
 - a wording that calls a local function or a delegate, which may read the value
@@ -95,6 +96,7 @@ A placeholder is a number in braces, as `string.Format` reads it. An alignment o
 
 - `{0}`, `{1,8}`, `{1, -8}` and `{0:N2}` are placeholders.
 - `{name}`, `{}` and `{1, 2, 3}` are text, so they get no warning.
+- `{{0}}` in a string is text too, because `string.Format` reads `{{` and `}}` as a brace each. Users see it as written. In an interpolated string, `$"{{0}}"` shows `{0}`, which is a placeholder.
 
 A wording that shows such braces on purpose, as `"Type {0} to confirm"` might, needs the warning turned off: `#pragma warning disable LOC403` around the text.
 
@@ -105,13 +107,13 @@ The IDE fix writes a parameter in place of each placeholder of a set's text. A m
 
 The fix changes the text in every language of your project at once, so every set still implements the contract. It counts the placeholders of every language, so each language gets the same parameters: `arg0`, `arg1` and so on. A Dutch wording that holds `{0}` alone still takes `arg1` when the English one holds `{1}`. A Dutch wording without a placeholder becomes a method too. The build then reports the value Dutch leaves out (`LOC402`).
 
-Fixing Dutch changes the default-language set too. A set that implements the text explicitly changes with it, and so does one that overrides it.
+Fixing Dutch changes the default-language set too. A set that implements the text explicitly changes with it, and so does one that overrides it. So does a class or struct that implements the contract without being a set, such as a test double.
 
 Code that shows the text, as in `ShopLocalization.Greeting`, then has to pass the value, and the compiler points at each place that does.
 
 The fix changes every language or none. There's no fix when:
 
-- a language's text can't become a method, such as one with a setter or one the constructor assigns
+- a language's text can't become a method, such as one with a setter, one the constructor assigns, or a partial property
 - code of your project uses the text as a property of a set, such as another text that shows it, because that code would no longer compile. The override of the text in a regional set is the exception: its `base.Greeting` becomes `base.Greeting(arg0)`
 - code of your project names the text of the generated class: in `nameof(ShopLocalization.Greeting)`, or as the resource of an attribute such as `[Display(Name = nameof(ShopLocalization.Greeting), ResourceType = typeof(ShopLocalization))]`. That code would go on compiling, and the attribute would throw at run time, because it reads a property by its name
 - code of your project asks for the text by its key without values, as in `ShopLocalization.GetTextByKey("Greeting")`. That would go on compiling and throw, because the text then takes values ([details](../advanced-topics.md#getting-a-text-by-its-key)). A key your code only has at run time, such as one from a database, the build can't see. Pass the values wherever such a key may name the text

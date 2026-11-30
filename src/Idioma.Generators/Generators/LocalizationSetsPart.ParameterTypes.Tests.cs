@@ -75,7 +75,7 @@ public sealed partial class LocalizationSetsPartTests
         text.ShouldContain("    string Tuples((string Name, int Count) pair, (int, string?) unnamed);");
         text.ShouldContain("    string Delegates(System.Func<int, string> format);");
         text.ShouldContain("    string @event(string @class, int @int);");
-        text.ShouldContain("public static string @event(string @class, int @int) => GetLocalizationSetForValues<IShopLocalization>()?.@event(@class, @int) ?? ResolveWording<IShopLocalization, ShopLocalizationEn, (string, int)>(\"event\", static (set, values) => set.@event(values.Item1, values.Item2), (@class, @int));");
+        text.ShouldContain("public static string @event(string @class, int @int) => GetLocalizationSet<IShopLocalization>()?.@event(@class, @int) ?? ResolveWording<IShopLocalization, ShopLocalizationEn, (string, int)>(\"event\", static (set, values) => set.@event(values.Item1, values.Item2), (@class, @int));");
     }
 
     [Test]
@@ -265,5 +265,39 @@ public sealed partial class LocalizationSetsPartTests
         unbound.IndexOf("using MyApp.Domain;", StringComparison.Ordinal).ShouldBeInRange(0, unbound.IndexOf("namespace MyApp.Localization;", StringComparison.Ordinal));
         unbound.ShouldContain("string Total(OrderId value);");
         unbound.Split('\n').Count(static line => String.Equals(line.TrimEnd(), "using System;", StringComparison.Ordinal)).ShouldBe(1);
+    }
+
+    [Test]
+    [Arguments("using global::System;", "using System;")]
+    [Arguments("using global::System.Collections.Immutable;", "using System.Collections.Immutable;")]
+    [Arguments("using static global::CodeChops.Idioma.Internals.GeneratedCode;", "using static CodeChops.Idioma.Internals.GeneratedCode;")]
+    public void UsingDirectiveOfSetWithGlobalAlias_ShouldNotRepeatWhatTheFileImports(string directive, string imported)
+    {
+        // Arrange: OrderId is written by another generator, so the contract repeats the set's directives. One of them
+        // names, after global::, what the contract's file imports itself. Written twice, it would warn (CS0105).
+        var source = $$"""
+            {{directive}}
+            using MyApp.Domain;
+            using CodeChops.Idioma;
+
+            [assembly: SupportedLanguages("en")]
+
+            namespace MyApp.Localization;
+
+            public sealed class ShopLocalizationEn : ILocalizationSet, IShopLocalization
+            {
+                public string Shipped(OrderId id) => $"Order {id} is on its way";
+            }
+            """;
+
+        // Act
+        var text = ContractText(Run(source));
+        var errors = GeneratorTestHelper.CompileWithGeneratorsNextToAnother(source, "namespace MyApp.Domain { public readonly record struct OrderId(int Value); }");
+
+        // Assert: once, as the file writes it, next to the directive the type needs.
+        errors.ShouldBeEmpty();
+        text.ShouldContain("using MyApp.Domain;");
+        text.ShouldNotContain(directive);
+        text.Split('\n').Count(line => String.Equals(line.TrimEnd(), imported, StringComparison.Ordinal)).ShouldBe(1);
     }
 }

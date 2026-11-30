@@ -145,7 +145,8 @@ public sealed class UnnamedLanguageAnalyzer : DiagnosticAnalyzer
     {
         var invocation = (IInvocationOperation)context.Operation;
 
-        if (!AnalyzerSupport.IsHandWritten(context.IsGeneratedCode, invocation.Syntax.SyntaxTree) || !AnalyzerSupport.IsFactory(invocation.TargetMethod))
+        // By name first, because nearly every call is another one.
+        if (!AnalyzerSupport.IsFactory(invocation.TargetMethod) || !AnalyzerSupport.IsHandWritten(context.IsGeneratedCode, invocation.Syntax.SyntaxTree))
             return;
 
         foreach (var argument in invocation.Arguments)

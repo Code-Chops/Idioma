@@ -1,0 +1,16 @@
+# Keeps the actions of the workflows up to date. Each is pinned to a commit with its version in a comment behind it, and
+# Dependabot updates both.
+#
+# NuGet packages are left out on purpose. The generators pin Roslyn 5.0.0 (VersionOverride in Idioma.Generators.csproj),
+# so they load in the compiler of the first .NET 10 SDK. Verify, DiffEngine and EmptyFiles are frozen at their last
+# release before the maintainer's fee (Directory.Packages.props).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # One pull request for every action that has an update, rather than one each.
+    groups:
+      actions:
+        patterns: ['*']

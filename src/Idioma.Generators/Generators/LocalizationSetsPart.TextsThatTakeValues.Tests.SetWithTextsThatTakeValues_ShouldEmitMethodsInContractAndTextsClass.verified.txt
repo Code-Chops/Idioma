@@ -47,7 +47,7 @@ public static partial class ShopLocalization
     /// </list>
     /// </remarks>
     [GeneratedCode("CodeChops.Idioma", "{PackageVersion}"), ExcludeFromCodeCoverage]
-    public static string Greeting(string name) => GetLocalizationSetForValues<IShopLocalization>()?.Greeting(name) ?? ResolveWording<IShopLocalization, ShopLocalizationEn, string>("Greeting", static (set, name) => set.Greeting(name), name);
+    public static string Greeting(string name) => GetLocalizationSet<IShopLocalization>()?.Greeting(name) ?? ResolveWording<IShopLocalization, ShopLocalizationEn, string>("Greeting", static (set, name) => set.Greeting(name), name);
 
     /// <summary>
     /// 1 item in your cart at {shop} / {count} items in your cart at {shop}
@@ -60,7 +60,7 @@ public static partial class ShopLocalization
     /// </list>
     /// </remarks>
     [GeneratedCode("CodeChops.Idioma", "{PackageVersion}"), ExcludeFromCodeCoverage]
-    public static string ItemsInCart(int count, string shop) => GetLocalizationSetForValues<IShopLocalization>()?.ItemsInCart(count, shop) ?? ResolveWording<IShopLocalization, ShopLocalizationEn, (int, string)>("ItemsInCart", static (set, values) => set.ItemsInCart(values.Item1, values.Item2), (count, shop));
+    public static string ItemsInCart(int count, string shop) => GetLocalizationSet<IShopLocalization>()?.ItemsInCart(count, shop) ?? ResolveWording<IShopLocalization, ShopLocalizationEn, (int, string)>("ItemsInCart", static (set, values) => set.ItemsInCart(values.Item1, values.Item2), (count, shop));
 
     /// <summary>
     /// The text with a key, or <see langword="null"/> for an unknown key. The key is the name of the text, such as <c>"Checkout"</c>.

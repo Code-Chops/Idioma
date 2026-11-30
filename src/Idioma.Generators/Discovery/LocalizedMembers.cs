@@ -298,9 +298,11 @@ internal static class LocalizedMembers
 
         return symbols.ToImmutable();
 
+        // A member whose name is being typed has none yet. Its own file reports that (CS1001), and a generated file would
+        // report it again.
         void AddDeclared(SyntaxNode declaration)
         {
-            if (model.GetDeclaredSymbol(declaration, cancellationToken) is { } declared)
+            if (model.GetDeclaredSymbol(declaration, cancellationToken) is { Name.Length: > 0 } declared)
                 symbols.Add(declared);
         }
     }

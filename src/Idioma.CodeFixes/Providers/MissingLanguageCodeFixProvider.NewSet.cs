@@ -31,6 +31,17 @@ public sealed partial class MissingLanguageCodeFixProvider
         }
 
         /// <summary>
+        /// The set in a file of another name, in the same folder.
+        /// </summary>
+        public NewSet WithFileName(string fileName)
+        {
+            var filePath = this.FilePath is { } path && Path.GetDirectoryName(path) is { } directory ? Path.Combine(directory, fileName) : null;
+
+            var result = this with { FileName = fileName, FilePath = filePath };
+            return result;
+        }
+
+        /// <summary>
         /// The set a diagnostic asks for, or <see langword="null"/> when it names none or the name is taken.
         /// </summary>
         public static async Task<NewSet?> ReadAsync(

@@ -61,7 +61,6 @@ public static partial class GeneratedCode
     /// value keeps the text its member is marked <c>[Localized]</c> with, such as a member a newer version of the
     /// enum's assembly adds.
     /// </param>
-    /// <exception cref="ArgumentNullException">When <paramref name="getText"/> is <see langword="null"/>.</exception>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static void RegisterEnumTexts<TEnum, TContract>(Func<TEnum, string?> getText)
         where TEnum : struct, Enum

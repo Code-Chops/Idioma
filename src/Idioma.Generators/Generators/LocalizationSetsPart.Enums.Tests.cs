@@ -417,6 +417,68 @@ public sealed partial class LocalizationSetsPartTests
     }
 
     [Test]
+    public void EnumMemberWhoseNameIsBeingTyped_ShouldLeaveTheGeneratedFilesWithoutErrors()
+    {
+        // Arrange: a name not typed yet, which the enum's own file reports (CS1001).
+        var source = $$"""
+            {{Header}}
+
+            public enum OrderStatus { Pending, , Shipped }
+
+            public sealed class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            {
+                public string Pending => "Pending";
+                public string Shipped => "Shipped";
+            }
+
+            public sealed class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            {
+                public string Pending => "In behandeling";
+                public string Shipped => "Verzonden";
+            }
+            """;
+
+        // Act
+        var errors = GeneratorTestHelper.CompileWithGenerators(source);
+
+        // Assert: the user's own errors, and none in a generated file, so the error list shows each once.
+        errors.ShouldNotBeEmpty();
+        errors.Where(static error => error.Location.SourceTree?.FilePath.EndsWith(".g.cs", StringComparison.Ordinal) is true).ShouldBeEmpty();
+        ContractText(Run(source)).ShouldContain("string Shipped { get; }");
+    }
+
+    [Test]
+    public void MemberNamedGetTextByValueOfEnumOfAnotherProject_ShouldReportLOC300AtTheSet()
+    {
+        // Arrange: an IDE references a project of the solution by its compilation. The enum member then lies in a file of
+        // that project, which no diagnostic of this compilation can lie in.
+        var library = GeneratorTestHelper.CompileProjectWithGenerators("StatusLibrary", """
+            namespace StatusLibrary;
+
+            public enum OrderStatus { Pending, GetTextByValue }
+            """);
+
+        // Act
+        var diagnostics = GeneratorTestHelper.GetGeneratorDiagnostics($$"""
+            {{Header}}
+
+            public sealed class OrderStatusLocalizationEn : ILocalizationSet<StatusLibrary.OrderStatus>, IOrderStatusLocalization
+            {
+                public string Pending => "Pending";
+            }
+
+            public sealed class OrderStatusLocalizationNl : ILocalizationSet<StatusLibrary.OrderStatus>, IOrderStatusLocalization
+            {
+                public string Pending => "In behandeling";
+            }
+            """, library);
+
+        // Assert
+        var error = diagnostics.Where(static diagnostic => diagnostic.Id is "LOC300").ShouldHaveSingleItem();
+        error.Location.SourceTree!.GetText().ToString(error.Location.SourceSpan).ShouldBe("OrderStatusLocalizationEn");
+    }
+
+    [Test]
     public void TextNamedGetTextInSetWithoutEnum_ShouldBeATextLikeAnyOther()
     {
         // Arrange & Act
@@ -563,15 +625,114 @@ public sealed partial class LocalizationSetsPartTests
 
         // Assert
         errors.ShouldBeEmpty();
-        text.ShouldContain("public static string GetTextByValue(Colour value) => TextsByValue<IOptionLocalization>.Get(value);");
-        text.ShouldContain("    internal static string Get(Colour value) => value switch");
-        text.ShouldContain("public static string GetTextByValue(Size value) => TextsByValue<IOptionLocalization>.Get(value);");
+        text.ShouldContain("public static string GetTextByValue(Colour value) => TextsByValue<IOptionLocalization>.TextOf(value);");
+        text.ShouldContain("    internal static string TextOf(Colour value) => value switch");
+        text.ShouldContain("public static string GetTextByValue(Size value) => TextsByValue<IOptionLocalization>.TextOf(value);");
         text.ShouldContain("    extension(Colour value)");
         text.ShouldContain("    extension(Size value)");
-        text.ShouldContain("    internal static string Get(Size value) => value switch");
+        text.ShouldContain("    internal static string TextOf(Size value) => value switch");
         text.ShouldContain("        Colour.Unknown => OptionLocalization.Unknown,");
         text.ShouldContain("        Size.Unknown => OptionLocalization.Unknown,");
         text.Split("    string Unknown { get; }").Length.ShouldBe(2);
+    }
+
+    [Test]
+    [Arguments("Get")]
+    [Arguments("Find")]
+    [Arguments("TextOf")]
+    [Arguments("TextOrNullOf")]
+    [Arguments("TContract")]
+    [Arguments("value")]
+    public void SetOfEnumNamedLikeANameInsideTheSwitchOfItsTexts_ShouldCompile(string enumName)
+    {
+        // Arrange: an enum named like a method of the class that holds the switch, or like its type parameter, which
+        // would hide the enum there (CS0119), and one named like the parameter of a method, which is of the enum's type.
+        var source = $$"""
+            using CodeChops.Idioma;
+
+            [assembly: SupportedLanguages("en", "nl")]
+
+            namespace TestApp;
+
+            public enum {{enumName}} { Pending, Shipped }
+
+            public sealed class {{enumName}}LocalizationEn : ILocalizationSet<{{enumName}}>, I{{enumName}}Localization
+            {
+                public string Pending => "Pending";
+                public string Shipped => "Shipped";
+            }
+
+            public sealed class {{enumName}}LocalizationNl : ILocalizationSet<{{enumName}}>, I{{enumName}}Localization
+            {
+                public string Pending => "In behandeling";
+                public string Shipped => "Verzonden";
+            }
+
+            public static class Usage
+            {
+                public static string Status => {{enumName}}Localization.GetTextByValue(TestApp.{{enumName}}.Shipped);
+                public static string StatusOfValue => TestApp.{{enumName}}.Shipped.GetText();
+            }
+            """;
+
+        // Act
+        var errors = GeneratorTestHelper.CompileWithGenerators(source);
+
+        // Assert
+        errors.ShouldBeEmpty();
+    }
+
+    [Test]
+    [Arguments("Find")]
+    [Arguments("TextOrNullOf")]
+    public void SetOfEnumOfAnotherAssemblyWithLocalizedMembers_NamedLikeANameInsideTheSwitchOfItsTexts_ShouldCompile(string enumName)
+    {
+        // Arrange: a library's enum whose members are marked [Localized], so the set also writes the switch that gives
+        // null for a value without a text. The set is in the enum's namespace, where the enum stands by its name alone.
+        var library = GeneratorTestHelper.CompileLibraryWithGenerators("LibraryWithStatus", $$"""
+            using CodeChops.Idioma;
+
+            [assembly: SupportedLanguages("en", "nl")]
+
+            namespace Shop;
+
+            public enum {{enumName}}
+            {
+                [Localized(en: "Pending", nl: "In behandeling")]
+                Pending,
+
+                [Localized(en: "Shipped", nl: "Verzonden")]
+                Shipped,
+            }
+            """);
+
+        var source = $$"""
+            using CodeChops.Idioma;
+
+            [assembly: SupportedLanguages("en", "nl")]
+
+            namespace Shop;
+
+            public sealed class {{enumName}}LocalizationEn : ILocalizationSet<{{enumName}}>, I{{enumName}}Localization
+            {
+                public string Pending => "Pending";
+                public string Shipped => "On its way";
+            }
+
+            public sealed class {{enumName}}LocalizationNl : ILocalizationSet<{{enumName}}>, I{{enumName}}Localization
+            {
+                public string Pending => "In behandeling";
+                public string Shipped => "Onderweg";
+            }
+            """;
+
+        // Act
+        var errors = GeneratorTestHelper.CompileWithGenerators(source, library);
+        var text = ContractText(Run(source, library));
+
+        // Assert: both switches name the members.
+        errors.ShouldBeEmpty();
+        text.Split($"{enumName}.Shipped => {enumName}Localization.Shipped,").Length.ShouldBe(3);
     }
 
     [Test]
@@ -600,8 +761,8 @@ public sealed partial class LocalizationSetsPartTests
 
         // Assert
         errors.ShouldBeEmpty();
-        text.ShouldContain("public static string GetTextByValue(System.MidpointRounding value) => TextsByValue<IMidpointRoundingLocalization>.Get(value);");
-        text.ShouldContain("    internal static string Get(System.MidpointRounding value) => value switch");
+        text.ShouldContain("public static string GetTextByValue(System.MidpointRounding value) => TextsByValue<IMidpointRoundingLocalization>.TextOf(value);");
+        text.ShouldContain("    internal static string TextOf(System.MidpointRounding value) => value switch");
         text.ShouldContain("        System.MidpointRounding.ToEven => MidpointRoundingLocalization.ToEven,");
         text.ShouldContain("        _ => value.ToString(),");
     }

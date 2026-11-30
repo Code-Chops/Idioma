@@ -49,18 +49,22 @@ public static partial class GeneratedCode
     /// <b>Don't use this method directly! This code is called by source-generated code.</b>
     /// </para>
     /// <para>
-    /// The set that words a text without parameters for <see cref="CultureInfo.CurrentUICulture"/>, or
-    /// <see langword="null"/> where none is kept yet. A property of the generated class reads its wording from it, and
-    /// words the text with <see cref="ResolveWording{TContract, TDefaultSet}(string, Func{TContract, string})"/>
-    /// otherwise:
+    /// The set that words the texts of a contract for <see cref="CultureInfo.CurrentUICulture"/>, or
+    /// <see langword="null"/> where none is kept yet. A property of the generated class reads its wording from it, and a
+    /// method calls the set's method with its values. Each words the text with <c>ResolveWording</c> otherwise:
     /// <code>
     /// GetLocalizationSet&lt;IShopLocalization&gt;()?.Checkout
     ///     ?? ResolveWording&lt;IShopLocalization, ShopLocalizationEn&gt;("Checkout", static set => set.Checkout)
+    ///
+    /// GetLocalizationSet&lt;IShopLocalization&gt;()?.Greeting(name)
+    ///     ?? ResolveWording&lt;IShopLocalization, ShopLocalizationEn, string&gt;("Greeting", static (set, name) => set.Greeting(name), name)
     /// </code>
     /// </para>
     /// </summary>
     /// <remarks>
-    /// Nothing is allocated.
+    /// Nothing is allocated. A set's method formats the values as it runs, for <see cref="CultureInfo.CurrentCulture"/>.
+    /// A set that has to word its texts in the culture of a fallback language isn't given here. <c>ResolveWording</c>
+    /// words them in that culture.
     /// </remarks>
     /// <typeparam name="TContract">The contract the text belongs to.</typeparam>
     [EditorBrowsable(EditorBrowsableState.Never)]
@@ -76,42 +80,21 @@ public static partial class GeneratedCode
     /// <b>Don't use this method directly! This code is called by source-generated code.</b>
     /// </para>
     /// <para>
-    /// The set that words a text with parameters for <see cref="CultureInfo.CurrentUICulture"/>, or
-    /// <see langword="null"/> where none is kept yet. A method of the generated class calls the set's method with its
-    /// values, and words the text with <c>ResolveWording</c> otherwise:
-    /// <code>
-    /// GetLocalizationSetForValues&lt;IShopLocalization&gt;()?.Greeting(name)
-    ///     ?? ResolveWording&lt;IShopLocalization, ShopLocalizationEn, string&gt;("Greeting", static (set, name) => set.Greeting(name), name)
-    /// </code>
-    /// </para>
-    /// </summary>
-    /// <remarks>
-    /// The set's method formats the values as it runs, for <see cref="CultureInfo.CurrentCulture"/>. A set whose method
-    /// has to run in the culture of a fallback language isn't given here. <c>ResolveWording</c> runs it in that culture.
-    /// </remarks>
-    /// <typeparam name="TContract">The contract the text belongs to.</typeparam>
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public static TContract? GetLocalizationSetForValues<TContract>()
-        where TContract : class
-    {
-        var set = ResolvedSets<TContract>.Get(CultureInfo.CurrentUICulture).SetForValues;
-        return set;
-    }
-
-    /// <summary>
-    /// <para>
-    /// <b>Don't use this method directly! This code is called by source-generated code.</b>
-    /// </para>
-    /// <para>
     /// The wording of a text of a localization contract for <see cref="CultureInfo.CurrentUICulture"/>, for a text
-    /// whose set <see cref="GetLocalizationSet{TContract}"/> doesn't hold. It finds the set that words the text, and
+    /// whose set <see cref="GetLocalizationSet{TContract}"/> doesn't give. It finds the set that words the text, and
     /// keeps it where the same set words the text on every call.
     /// </para>
     /// </summary>
     /// <remarks>
+    /// <para>
     /// The text gives the first wording it finds: that of the set for the current UI culture, then that of the set for
     /// the app's default language, then that of the set for the language of <typeparamref name="TDefaultSet"/>, and
     /// last that of <typeparamref name="TDefaultSet"/> itself, which is created when a text first needs it.
+    /// </para>
+    /// <para>
+    /// A set that words the text on every call in a language the text falls back to is read in a scope of that
+    /// language, without a lookup (<see cref="ResolvedSets{TContract}.Fallback"/>).
+    /// </para>
     /// </remarks>
     /// <typeparam name="TContract">
     /// The contract the text belongs to. Every registered set implementing it provides the text.
@@ -124,7 +107,6 @@ public static partial class GeneratedCode
     /// one where a value is missing. Also when the constructor of the set of the default language throws, or that set
     /// has no language code (<c>LOC207</c>).
     /// </exception>
-    // A property is never kept as a fallback (LocalizationRegistry.KeepSet).
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static string ResolveWording<TContract, TDefaultSet>(string name, Func<TContract, string?> selector)
         where TContract : class
@@ -135,7 +117,10 @@ public static partial class GeneratedCode
 
         var resolved = ResolvedSets<TContract>.Get(CultureInfo.CurrentUICulture);
 
-        var wording = LookUp<TContract, TDefaultSet>(resolved, name, selector, takesValues: false);
+        if (resolved.Fallback is { } fallback)
+            return fallback.Word(name, selector);
+
+        var wording = LookUp<TContract, TDefaultSet>(resolved, name, selector);
         return wording;
     }
 
@@ -145,9 +130,9 @@ public static partial class GeneratedCode
     /// </para>
     /// <para>
     /// The wording of a text of a localization contract that takes values, for
-    /// <see cref="CultureInfo.CurrentUICulture"/>, for a text whose set
-    /// <see cref="GetLocalizationSetForValues{TContract}"/> doesn't give. The values come as one: the value itself for
-    /// a text with one parameter, and a tuple of them for more:
+    /// <see cref="CultureInfo.CurrentUICulture"/>, for a text whose set <see cref="GetLocalizationSet{TContract}"/>
+    /// doesn't give. The values come as one: the value itself for a text with one parameter, and a tuple of them for
+    /// more:
     /// <code>
     /// ResolveWording&lt;IShopLocalization, ShopLocalizationEn, (string, int)&gt;("Order",
     ///     static (set, values) => set.Order(values.Item1, values.Item2), (name, count))
@@ -155,16 +140,9 @@ public static partial class GeneratedCode
     /// </para>
     /// </summary>
     /// <remarks>
-    /// <para>
     /// The text falls back as a text without parameters does
-    /// (<see cref="ResolveWording{TContract, TDefaultSet}(string, Func{TContract, string})"/>).
-    /// </para>
-    /// <para>
-    /// A set that words the text on every call in a language the text falls back to is called in a scope of that
-    /// language, without a lookup (<see cref="ResolvedSets{TContract}.Fallback"/>). Any other text is looked up in
-    /// the registry (<see cref="LocalizationRegistry.Word"/>), which keeps its set where the same set words it on every
-    /// call.
-    /// </para>
+    /// (<see cref="ResolveWording{TContract, TDefaultSet}(string, Func{TContract, string})"/>), and a set kept as its
+    /// fallback is called in a scope of that language too.
     /// </remarks>
     /// <typeparam name="TContract">
     /// The contract the text belongs to. Every registered set implementing it provides the text.
@@ -195,13 +173,7 @@ public static partial class GeneratedCode
         var resolved = ResolvedSets<TContract>.Get(CultureInfo.CurrentUICulture);
 
         if (resolved.Fallback is { } fallback)
-        {
-            // Where the language has no culture on this machine, no scope is entered, as in the lookup.
-            using var scope = new WordingScope(fallback.Culture);
-
-            var fallbackWording = selector(fallback.Set, values) ?? throw LocalizationRegistry.CreateNullWordingException(fallback.Set, name);
-            return fallbackWording;
-        }
+            return fallback.Word(name, selector, values);
 
         var wording = LookUpWithValues<TContract, TDefaultSet, TValues>(resolved, name, selector, values);
         return wording;
@@ -216,18 +188,18 @@ public static partial class GeneratedCode
         where TContract : class
         where TDefaultSet : class, ILocalizationSet, TContract, new()
     {
-        var wording = LookUp<TContract, TDefaultSet>(resolved, name, set => selector(set, values), takesValues: true);
+        var wording = LookUp<TContract, TDefaultSet>(resolved, name, set => selector(set, values));
         return wording;
     }
 
     /// <summary>
-    /// Words a text from the sets of the whole app. Every <c>ResolveWording</c> ends here.
+    /// Words a text from the sets of the whole app, and keeps the set that words it where it can be. Every
+    /// <c>ResolveWording</c> without a kept fallback ends here.
     /// </summary>
     private static string LookUp<TContract, TDefaultSet>(
         ResolvedSets<TContract> resolved,
         string name,
-        Func<TContract, string?> select,
-        bool takesValues)
+        Func<TContract, string?> select)
         where TContract : class
         where TDefaultSet : class, ILocalizationSet, TContract, new()
     {
@@ -239,7 +211,6 @@ public static partial class GeneratedCode
             select: select,
             defaultSetType: typeof(TDefaultSet),
             getDefaultSet: static () => GetDefaultSet<TDefaultSet>(),
-            takesValues: takesValues,
             resolved: resolved);
 
         return wording;
@@ -388,7 +359,6 @@ public static partial class GeneratedCode
     /// build knows none, in the order of <paramref name="languages"/>. A user's culture with its script, such as
     /// <c>zh-Hant-TW</c>, tries the language without it only where that's the same script.
     /// </param>
-    /// <exception cref="ArgumentNullException">When <paramref name="registrar"/> is <see langword="null"/>.</exception>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static void RegisterLanguages(Type registrar, ReadOnlySpan<string> languages, ReadOnlySpan<string?> scripts)
     {
@@ -419,9 +389,6 @@ public static partial class GeneratedCode
     /// <exception cref="ArgumentException">
     /// When the set already has another code, because a set's code is described once.
     /// </exception>
-    /// <exception cref="ArgumentNullException">
-    /// When <paramref name="languageCode"/> is <see langword="null"/>.
-    /// </exception>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static void DescribeSet<TSet>(string languageCode, string? script = null)
         where TSet : class, ILocalizationSet
@@ -447,7 +414,6 @@ public static partial class GeneratedCode
     /// <see cref="LocalizationRegistry.Register(ReadOnlySpan{ILocalizationSet})"/>.
     /// </param>
     /// <param name="sets">Each set's type, with what creates it, in the order they apply.</param>
-    /// <exception cref="ArgumentNullException">When a type or what creates it is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException">When <paramref name="tier"/> isn't one of its values.</exception>
     /// <exception cref="InvalidOperationException">
     /// When neither a set's type nor a class it derives from is described.
@@ -484,9 +450,6 @@ public static partial class GeneratedCode
     /// declares the member and the member's name, or the type's own wording for a name that is <see langword="null"/>.
     /// It gives <see langword="null"/> for what has no text. A type with type parameters is passed as its definition.
     /// </param>
-    /// <exception cref="ArgumentNullException">
-    /// When <paramref name="languages"/> or <paramref name="find"/> is <see langword="null"/>.
-    /// </exception>
     [EditorBrowsable(EditorBrowsableState.Never)]
 #pragma warning disable MA0109 // Consider adding an overload with a Span<T> or Memory<T> - The languages are kept.
     public static void RegisterMemberTexts(string[] languages, Func<Type, string?, string[]?> find)

@@ -288,8 +288,18 @@ internal static class SupportedLanguages
     /// The second rule gives way where the last two letters are another declared code. So <c>YesNoDe</c> is German where
     /// <c>no</c> and <c>de</c> are declared, and <c>ShopLocalizationDeDe</c> stays <c>de-DE</c>.
     /// </summary>
+    /// <remarks>
+    /// Where a name reads more than one way, the name its contract gives the sets decides, before both rules. The reading
+    /// whose rest of the name ends in it wins: the longer code, the language and region, or the last two letters. So
+    /// <c>ConfirmYesNoNo</c> of <c>IConfirmYesNo</c> is <c>no</c> and not <c>no-NO</c>, and <c>ShopLocalizationFrCa</c>
+    /// of <c>IShopLocalization</c> is <c>fr-CA</c> where <c>ca</c> is declared too.
+    /// </remarks>
+    /// <param name="contractBaseNames">
+    /// The names the contracts of the type give their sets before the language, such as <c>ConfirmYesNo</c> for
+    /// <c>IConfirmYesNo</c> (<see cref="LocalizationSetsAnalysis.GetContractBaseName"/>).
+    /// </param>
     // Only declared languages, because a name alone can't tell ShopLocalizationEnGb (en-GB) from AdminUiNl (nl).
-    public static string? FindNamedLanguage(string typeName, IEnumerable<string> codes)
+    public static string? FindNamedLanguage(string typeName, IEnumerable<string> codes, IReadOnlyCollection<string>? contractBaseNames = null)
     {
         string? found = null;
         string? language = null;
@@ -313,12 +323,32 @@ internal static class SupportedLanguages
                 language = code;
         }
 
+        // The last two letters are the third reading, which the caller takes for null.
+        if (contractBaseNames is { Count: > 0 })
+        {
+            if (found is not null && LeavesBaseName(typeName, ToTypeSuffix(found).Length, contractBaseNames))
+                return found;
+
+            if (language is not null && LeavesBaseName(typeName, ToTypeSuffix(language).Length + 2, contractBaseNames))
+                return $"{language}-{region}";
+
+            if (region is not null && (found is not null || language is not null) && LeavesBaseName(typeName, 2, contractBaseNames))
+                return null;
+        }
+
         // Another declared language at the end wins, as it did before the region rule. Declaring fr-CA gives
         // ShopLocalizationFrCa its region where ca is declared too.
         if (language is not null && regionIsDeclared && !String.Equals(language, region, StringComparison.OrdinalIgnoreCase))
             language = null;
 
         return found ?? (language is null ? null : $"{language}-{region}");
+
+        // Whether the name without the suffix ends in a name the contracts give their sets.
+        static bool LeavesBaseName(string typeName, int suffixLength, IReadOnlyCollection<string> baseNames)
+        {
+            var rest = typeName.Substring(0, typeName.Length - suffixLength);
+            return baseNames.Any(baseName => baseName.Length > 0 && rest.EndsWith(baseName, StringComparison.Ordinal));
+        }
     }
 
     /// <summary>

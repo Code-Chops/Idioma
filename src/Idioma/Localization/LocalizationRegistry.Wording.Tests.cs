@@ -381,7 +381,7 @@ public sealed class LocalizationRegistryWordingTests
         public static string Checkout => GeneratedCode.GetLocalizationSet<ISetKeptLocalization>()?.Checkout
             ?? WordCheckout();
 
-        public static string Total(decimal amount) => GeneratedCode.GetLocalizationSetForValues<ISetKeptLocalization>()?.Total(amount)
+        public static string Total(decimal amount) => GeneratedCode.GetLocalizationSet<ISetKeptLocalization>()?.Total(amount)
             ?? WordTotal(amount);
 
         // Without the kept set.
@@ -417,10 +417,10 @@ public sealed class LocalizationRegistryWordingTests
     /// </summary>
     private static class TotalTexts
     {
-        public static string Total(decimal amount) => GeneratedCode.GetLocalizationSetForValues<ISetTotalLocalization>()?.Total(amount)
+        public static string Total(decimal amount) => GeneratedCode.GetLocalizationSet<ISetTotalLocalization>()?.Total(amount)
             ?? GeneratedCode.ResolveWording<ISetTotalLocalization, SetTotalLocalizationEn, decimal>("Total", static (set, amount) => set.Total(amount), amount);
 
-        public static string Summary(decimal amount) => GeneratedCode.GetLocalizationSetForValues<ISetTotalLocalization>()?.Summary(amount)
+        public static string Summary(decimal amount) => GeneratedCode.GetLocalizationSet<ISetTotalLocalization>()?.Summary(amount)
             ?? GeneratedCode.ResolveWording<ISetTotalLocalization, SetTotalLocalizationEn, decimal>("Summary", static (set, amount) => set.Summary(amount), amount);
     }
 
@@ -486,7 +486,7 @@ public sealed class LocalizationRegistryWordingTests
     /// <summary>
     /// The text of <see cref="ISetUsingCultureLocalization"/>, read as a method of a generated class reads it.
     /// </summary>
-    private static string UsingCultureCheckouts(int count) => GeneratedCode.GetLocalizationSetForValues<ISetUsingCultureLocalization>()?.Checkouts(count)
+    private static string UsingCultureCheckouts(int count) => GeneratedCode.GetLocalizationSet<ISetUsingCultureLocalization>()?.Checkouts(count)
         ?? GeneratedCode.ResolveWording<ISetUsingCultureLocalization, SetUsingCultureLocalizationEn, int>("Checkouts", static (set, count) => set.Checkouts(count), count);
 
     private interface ISetFlagLocalization : ILocalizationSet
@@ -513,11 +513,11 @@ public sealed class LocalizationRegistryWordingTests
     /// text an app shows.
     /// </summary>
     private static string Word<TContract, TDefaultSet>(LocalizationRegistry registry, CultureInfo culture, string name, Func<TContract, string?> select,
-        bool takesValues = false, ResolvedSets<TContract>? resolved = null)
+        ResolvedSets<TContract>? resolved = null)
         where TContract : class
         where TDefaultSet : class, ILocalizationSet, TContract, new()
     {
-        var wording = registry.Word(registry.Resolve(culture), name, select, typeof(TDefaultSet), static () => GeneratedCode.GetDefaultSet<TDefaultSet>(), takesValues, resolved);
+        var wording = registry.Word(registry.Resolve(culture), name, select, typeof(TDefaultSet), static () => GeneratedCode.GetDefaultSet<TDefaultSet>(), resolved);
         return wording;
     }
 
@@ -536,7 +536,7 @@ public sealed class LocalizationRegistryWordingTests
     /// </summary>
     private static string Total(LocalizationRegistry registry, CultureInfo culture)
     {
-        return Word<ISetCountedLocalization, SetCountedLocalizationEn>(registry, culture, "Total", static set => set.Total(1234.5m), takesValues: true);
+        return Word<ISetCountedLocalization, SetCountedLocalizationEn>(registry, culture, "Total", static set => set.Total(1234.5m));
     }
 
     /// <summary>
@@ -691,7 +691,7 @@ public sealed class LocalizationRegistryWordingTests
 
         // Act
         var property = Should.Throw<InvalidOperationException>(() => Word<ISetLocalization, SetLocalizationEn>(registry, french, "Missing", static _ => null));
-        var method = Should.Throw<InvalidOperationException>(() => Word<ISetCountedLocalization, SetCountedLocalizationEn>(registry, french, "MissingItems", static _ => null, takesValues: true));
+        var method = Should.Throw<InvalidOperationException>(() => Word<ISetCountedLocalization, SetCountedLocalizationEn>(registry, french, "MissingItems", static _ => null));
 
         // Assert: the text names the set that gave null rather than show null.
         property.Message.ShouldContain("'Missing'");
@@ -868,7 +868,7 @@ public sealed class LocalizationRegistryWordingTests
 
         string Items(string culture)
         {
-            return Word<ISetCountedLocalization, SetCountedLocalizationEn>(registry, Culture(culture), "Items", set => set.Items(count), takesValues: true);
+            return Word<ISetCountedLocalization, SetCountedLocalizationEn>(registry, Culture(culture), "Items", set => set.Items(count));
         }
 
         // Act & Assert: every set words the text with the values, and a culture without a set gets the default wording.
@@ -911,7 +911,7 @@ public sealed class LocalizationRegistryWordingTests
         var registry = LocalizationRegistry.Create([new SetThreadCultureLocalizationEn(), new SetCountedLocalizationEn()], "en", "nl");
 
         // Act
-        var cultures = Word<ISetThreadCultureLocalization, SetThreadCultureLocalizationEn>(registry, german, "CulturesOf", static set => set.CulturesOf(1), takesValues: true);
+        var cultures = Word<ISetThreadCultureLocalization, SetThreadCultureLocalizationEn>(registry, german, "CulturesOf", static set => set.CulturesOf(1));
         var total = Total(registry, german);
 
         // Assert: the values keep the user's format.
@@ -931,7 +931,7 @@ public sealed class LocalizationRegistryWordingTests
         var registry = LocalizationRegistry.Create([new SetThreadCultureLocalizationEn()], "en", "nl");
 
         // Act
-        var cultures = Word<ISetThreadCultureLocalization, SetThreadCultureLocalizationEn>(registry, dutch, "CulturesOf", static set => set.CulturesOf(1), takesValues: true);
+        var cultures = Word<ISetThreadCultureLocalization, SetThreadCultureLocalizationEn>(registry, dutch, "CulturesOf", static set => set.CulturesOf(1));
 
         // Assert: the method of the set runs in English, the language it words, so a text it shows is English too.
         // The values keep the user's format, and the Dutch UI culture of the thread is back after.
@@ -950,7 +950,7 @@ public sealed class LocalizationRegistryWordingTests
 
         string Show()
         {
-            return Word<ISetCountedLocalization, SetCountedLocalizationEn>(registry, CultureInfo.CurrentUICulture, "Items", static set => set.Items(3), takesValues: true);
+            return Word<ISetCountedLocalization, SetCountedLocalizationEn>(registry, CultureInfo.CurrentUICulture, "Items", static set => set.Items(3));
         }
 
         // Act: per 10,000 texts, and per 10,000 times the UI culture changes and the context is restored, in the Dutch
@@ -990,7 +990,7 @@ public sealed class LocalizationRegistryWordingTests
         var registry = LocalizationRegistry.Create([new SetFlagLocalizationEn()]);
 
         // Act
-        var shown = Word<ISetFlagLocalization, SetFlagLocalizationEn>(registry, Culture(cultureName), "Flagged", static set => set.Flagged(1), takesValues: true);
+        var shown = Word<ISetFlagLocalization, SetFlagLocalizationEn>(registry, Culture(cultureName), "Flagged", static set => set.Flagged(1));
 
         // Assert: restoring the context that a change of culture captured undoes the change of the set's method too.
         shown.ShouldBe("Flagged 1");
@@ -1069,9 +1069,9 @@ public sealed class LocalizationRegistryWordingTests
         // Act
         var resolved = ResolveGreetingAndFarewell(registry, "nl-NL");
 
-        // Assert: for a property and for a text that takes values, because the thread of a Dutch user needs no scope.
+        // Assert: for every text, because the thread of a Dutch user needs no scope.
         resolved.Set.ShouldBe(dutch);
-        resolved.SetForValues.ShouldBe(dutch);
+        resolved.Fallback.ShouldBeNull();
         resolved.Lookup.ShouldBeSameAs(registry.Resolve(Culture("nl-NL")));
     }
 
@@ -1091,26 +1091,26 @@ public sealed class LocalizationRegistryWordingTests
         Greeting(registry, "en-US").ShouldBe("Hi");
         Farewell(registry, "en-US").ShouldBe("Goodbye");
         resolved.Set.ShouldBe(rewording);
-        resolved.SetForValues.ShouldBe(rewording);
         english.FarewellReads.ShouldBe(0);
     }
 
     [Test]
-    public void ResolvedSets_ShouldNotKeepSetWhereAScopeIsNeeded()
+    public void ResolvedSets_OfPropertyThatFallsBackAlone_ShouldKeepSetAsFallback()
     {
-        // Arrange: a Dutch user of an app that has Dutch, and a contract without a Dutch set. The text falls back
-        // alone, in a scope of English.
+        // Arrange: a Dutch user of an app that has Dutch, and a contract without a Dutch set, as a plugin's. The text
+        // falls back alone, in a scope of English.
         var english = new SetLocalizationEn();
         var registry = LocalizationRegistry.Create([english], "en", "nl");
 
         // Act
         var resolved = ResolveGreetingAndFarewell(registry, "nl-NL");
 
-        // Assert: also not as a fallback, which only a text with parameters keeps.
+        // Assert: kept with the culture of English, so the next text enters that scope without a lookup, and not for
+        // the generated class to read without it.
         Greeting(registry, "nl-NL").ShouldBe("Hello");
         resolved.Set.ShouldBeNull();
-        resolved.SetForValues.ShouldBeNull();
-        resolved.Fallback.ShouldBeNull();
+        resolved.Fallback.ShouldNotBeNull().Set.ShouldBeSameAs(english);
+        resolved.Fallback.Culture.ShouldNotBeNull().Name.ShouldBe("en");
     }
 
     [Test]
@@ -1126,7 +1126,6 @@ public sealed class LocalizationRegistryWordingTests
 
         // Assert
         resolved.Set.ShouldBe(english);
-        resolved.SetForValues.ShouldBe(english);
         resolved.Fallback.ShouldBeNull();
     }
 
@@ -1141,12 +1140,11 @@ public sealed class LocalizationRegistryWordingTests
         var resolved = new ResolvedSets<ISetCountedLocalization>(registry.Resolve(dutch));
 
         // Act
-        var wording = Word<ISetCountedLocalization, SetCountedLocalizationEn>(registry, dutch, "Items", static set => set.Items(3),
-            takesValues: true, resolved: resolved);
+        var wording = Word<ISetCountedLocalization, SetCountedLocalizationEn>(registry, dutch, "Items", static set => set.Items(3), resolved);
 
         // Assert: kept with the culture of English, and not for the generated class to call without its scope.
         wording.ShouldBe("3 items");
-        resolved.SetForValues.ShouldBeNull();
+        resolved.Set.ShouldBeNull();
         resolved.Fallback.ShouldNotBeNull().Set.ShouldBeSameAs(english);
         resolved.Fallback.Culture.ShouldNotBeNull().Name.ShouldBe("en");
     }
@@ -1162,29 +1160,11 @@ public sealed class LocalizationRegistryWordingTests
         var british = ResolveGreetingAndFarewell(registry, "en-GB");
         var french = ResolveGreetingAndFarewell(registry, "fr-FR");
 
-        // Assert: a French user's text is worded in a scope of English, so it isn't kept.
+        // Assert: a French user's text is worded in a scope of English, so the set is kept as a fallback with it.
         british.Set.ShouldBe(defaultSet);
-        british.SetForValues.ShouldBe(defaultSet);
+        british.Fallback.ShouldBeNull();
         french.Set.ShouldBeNull();
-        french.SetForValues.ShouldBeNull();
-        french.Fallback.ShouldBeNull();
-    }
-
-    [Test]
-    public void ResolvedSets_Keep_ForPropertyAlone_ShouldLeaveTheOthersEmpty()
-    {
-        // Arrange
-        var registry = LocalizationRegistry.Create([]);
-        var resolved = new ResolvedSets<ISetLocalization>(registry.Resolve(Culture("en-US")));
-        var set = new SetLocalizationEn();
-
-        // Act
-        resolved.Keep(set, forProperty: true, forValues: false);
-
-        // Assert
-        resolved.Set.ShouldBe(set);
-        resolved.SetForValues.ShouldBeNull();
-        resolved.Fallback.ShouldBeNull();
+        french.Fallback.ShouldNotBeNull().Set.ShouldBeSameAs(defaultSet);
     }
 
     [Test]
@@ -1196,15 +1176,15 @@ public sealed class LocalizationRegistryWordingTests
         var dutch = new SetKeptLocalizationNl();
         LocalizationRegistry.Register(dutch);
 
-        // Act & Assert: none before the text is worded, for a property and for a text that takes values.
+        // Act & Assert: none before a text is worded, and then the one set for a property and for a text that takes
+        // values.
         GeneratedCode.GetLocalizationSet<ISetKeptLocalization>().ShouldBeNull();
-        GeneratedCode.GetLocalizationSetForValues<ISetKeptLocalization>().ShouldBeNull();
 
         KeptTexts.WordCheckout().ShouldBe("Afrekenen");
         GeneratedCode.GetLocalizationSet<ISetKeptLocalization>().ShouldBeSameAs(dutch);
 
         KeptTexts.WordTotal(1.5m).ShouldBe("Totaal: 1,50");
-        GeneratedCode.GetLocalizationSetForValues<ISetKeptLocalization>().ShouldBeSameAs(dutch);
+        GeneratedCode.GetLocalizationSet<ISetKeptLocalization>().ShouldBeSameAs(dutch);
 
         // Kept per culture: an English user has none yet, and gets the set the text was declared with.
         using (new CulturesScope("en-US"))

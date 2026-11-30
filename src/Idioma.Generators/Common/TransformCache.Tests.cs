@@ -64,8 +64,17 @@ public sealed class TransformCacheTests
     /// </summary>
     private static (string Carried, string Cold, int Reads) RunAcrossEdits(string[] files, params (int File, string Find, string Replace)[] edits)
     {
+        return RunAcrossEdits(files, [], edits);
+    }
+
+    /// <summary>
+    /// Runs every generator across edits as <see cref="RunAcrossEdits(string[], ValueTuple{int, string, string}[])"/>
+    /// does, over files compiled against further references, such as a project an IDE references by its compilation.
+    /// </summary>
+    private static (string Carried, string Cold, int Reads) RunAcrossEdits(string[] files, MetadataReference[] references, params (int File, string Find, string Replace)[] edits)
+    {
         var trees = files.Select(static (text, index) => CSharpSyntaxTree.ParseText(text, GeneratorTestHelper.ParseOptions, path: $"File{index}.cs"));
-        Compilation compilation = CSharpCompilation.Create("TestAssembly", trees, GeneratorTestHelper.References, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        Compilation compilation = CSharpCompilation.Create("TestAssembly", trees, [.. GeneratorTestHelper.References, .. references], new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
         var driver = GeneratorTestHelper.CreateFullDriver(GeneratorTestHelper.ParseOptions).RunGenerators(compilation);
         var readsBefore = TransformCache.ReadsOnCurrentThread;
@@ -80,6 +89,7 @@ public sealed class TransformCacheTests
             // An incremental parse, as an IDE makes of each keystroke.
             compilation = compilation.ReplaceSyntaxTree(tree, tree.WithChangedText(text.WithChanges(new TextChange(new TextSpan(start, find.Length), replace))));
             driver = driver.RunGenerators(compilation);
+            GeneratorTestHelper.ShouldNotHaveFailed(driver.GetRunResult().Diagnostics);
         }
 
         var reads = TransformCache.ReadsOnCurrentThread - readsBefore;
@@ -87,10 +97,11 @@ public sealed class TransformCacheTests
         var fresh = CSharpCompilation.Create(
             "TestAssembly",
             compilation.SyntaxTrees.Select(static tree => CSharpSyntaxTree.ParseText(tree.GetText(), GeneratorTestHelper.ParseOptions, tree.FilePath)),
-            GeneratorTestHelper.References,
+            [.. GeneratorTestHelper.References, .. references],
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
         var cold = GeneratorTestHelper.CreateFullDriver(GeneratorTestHelper.ParseOptions).RunGenerators(fresh).GetRunResult();
+        GeneratorTestHelper.ShouldNotHaveFailed(cold.Diagnostics);
 
         return (Describe(driver.GetRunResult()), Describe(cold), reads);
     }
@@ -286,5 +297,95 @@ public sealed class TransformCacheTests
         carried.ShouldBe(cold);
         carried.ShouldContain("\"Place\"");
         reads.ShouldBe(1);
+    }
+
+    [Test]
+    public void SetDerivingFromSetOfProjectReferencedAsCompilation_ShouldReadNothingAnewOnAnEditInAMethod()
+    {
+        // Arrange: an IDE references a project of the solution by its compilation. The British set inherits the wording
+        // of Cart from a file of that project, which this compilation never holds.
+        var library = GeneratorTestHelper.CompileProjectWithGenerators("ShopLibrary", """
+            using CodeChops.Idioma;
+
+            [assembly: SupportedLanguages("en", "nl")]
+
+            namespace ShopLibrary;
+
+            public class ShopLocalizationEn : ILocalizationSet, IShopLocalization
+            {
+                public virtual string Cart => "Cart";
+            }
+
+            public class ShopLocalizationNl : ILocalizationSet, IShopLocalization
+            {
+                public string Cart => "Winkelwagen";
+            }
+            """);
+
+        const string british = """
+            using CodeChops.Idioma;
+
+            [assembly: SupportedLanguages("en", "nl", "en-GB")]
+
+            namespace TestApp;
+
+            public sealed class ShopLocalizationEnGb : ShopLibrary.ShopLocalizationEn
+            {
+            }
+            """;
+
+        // Act
+        var (carried, cold, reads) = RunAcrossEdits([british, Plain], [library], (1, "=> 1;", "=> 2;"), (1, "=> 2;", "=> 3;"));
+
+        // Assert: the other project's file isn't one to wait for.
+        carried.ShouldBe(cold);
+        reads.ShouldBe(0);
+    }
+
+    [Test]
+    public void LocationInAFileTheSetDoesNotDeclare_ShouldFollowThatFile()
+    {
+        // Arrange: the sets don't declare a text for the enum member GetTextByValue, so LOC300 is reported at that member,
+        // in the enum's file.
+        const string status = """
+            namespace TestApp;
+
+            public enum OrderStatus
+            {
+                Pending,
+                GetTextByValue,
+            }
+            """;
+
+        const string english = """
+            using CodeChops.Idioma;
+
+            [assembly: SupportedLanguages("en", "nl")]
+
+            namespace TestApp;
+
+            public sealed class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            {
+                public string Pending => "Pending";
+            }
+            """;
+
+        const string dutch = """
+            using CodeChops.Idioma;
+
+            namespace TestApp;
+
+            public sealed class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            {
+                public string Pending => "In behandeling";
+            }
+            """;
+
+        // Act: a comment moves the member, and changes nothing a file declares.
+        var (carried, cold, _) = RunAcrossEdits([status, english, dutch], (0, "public enum OrderStatus", "// The states of an order.\npublic enum OrderStatus"));
+
+        // Assert
+        carried.ShouldBe(cold);
+        carried.ShouldContain("LOC300 File0.cs");
     }
 }

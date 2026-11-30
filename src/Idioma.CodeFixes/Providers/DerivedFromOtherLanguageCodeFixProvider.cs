@@ -14,7 +14,8 @@ namespace CodeChops.Idioma.CodeFixes;
 /// <see langword="override"/> becomes <see langword="virtual"/> (or goes, where sealed) and <see langword="new"/> goes,
 /// except on overrides of <see cref="object"/>'s members. A region that derives from another region also gets a fix
 /// that derives from the set of its language further up, such as
-/// <c>ShopLocalizationEn</c> for <c>ShopLocalizationEnUs : ShopLocalizationEnGb</c>.
+/// <c>ShopLocalizationEn</c> for <c>ShopLocalizationEnUs : ShopLocalizationEnGb</c>. A set that derives from the other
+/// language through an abstract class gets no fix.
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(DerivedFromOtherLanguageCodeFixProvider))]
 [Shared]
@@ -31,9 +32,11 @@ public sealed class DerivedFromOtherLanguageCodeFixProvider : CodeFixProvider
     {
         var document = context.Document;
 
+        // Not through an abstract class, whose members the class would lose with it. That class derives from the set of
+        // the other language, so it's the one to change.
         if (await CodeFixSupport.FindDeclarationAsync(context).ConfigureAwait(false) is not { } declaration
             || await CodeFixSupport.FindTypeAsync(document, declaration, context.CancellationToken).ConfigureAwait(false) is not var (type, semanticModel)
-            || type.BaseType is not { } baseSet)
+            || type.BaseType is not { IsAbstract: false } baseSet)
         {
             return;
         }

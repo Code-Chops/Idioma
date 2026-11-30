@@ -27,12 +27,16 @@ internal sealed partial record LocalizationSetsAnalysis
                 continue;
             }
 
-            var suggestedName = SuggestNameEndingIn(set.Name, suffix);
-
             // It may be meant for another language, as ShopLocalizationDutch is. The contract it lists gives that name.
             var otherLanguage = declared.Codes.FirstOrDefault(code => !String.Equals(code, defaultLanguage, StringComparison.OrdinalIgnoreCase));
             var contractStem = set.UnresolvedBaseTypes.Select(static baseType => baseType.Name)
                 .FirstOrDefault(static name => name.Length > 1 && name[0] == 'I' && Char.IsUpper(name[1]))?.Substring(1);
+
+            // The suffix in place of what follows the name of the contract, so ShopLocalizationEng of IShopLocalization
+            // becomes ShopLocalizationEn, and not ShopLocalizationEngEn. Its contract then has the name the set lists.
+            var suggestedName = contractStem is not null && set.Name.Length > contractStem.Length && set.Name.StartsWith(contractStem, StringComparison.Ordinal)
+                ? contractStem + suffix
+                : SuggestNameEndingIn(set.Name, suffix);
             var advice = otherLanguage is null || contractStem is null
                 ? $"Rename it to {suggestedName}."
                 : $"Rename it to {suggestedName}. If it's the set of another language, end its name in that language instead, as in {contractStem}{SupportedLanguages.ToTypeSuffix(otherLanguage)}.";
@@ -46,10 +50,15 @@ internal sealed partial record LocalizationSetsAnalysis
     }
 
     /// <summary>
-    /// Reports a set whose name ends in the default language but serves another language, such as
-    /// <c>ShopLocalizationEnNl</c> for a declared <c>en-NL</c> where the default language is <c>nl</c> (<c>LOC200</c>). No
-    /// set then starts its contract, so every set that lists it fails to compile (CS0246).
+    /// Reports a set whose name ends in the default language and that lists the contract named after it, but serves
+    /// another language (<c>LOC200</c>). No set then starts its contract, so every set that lists it fails to compile
+    /// (CS0246).
     /// </summary>
+    /// <remarks>
+    /// That contract makes the name read as the default language (<see cref="SupportedLanguages.FindNamedLanguage"/>),
+    /// so <c>ShopLocalizationEnNl</c> of <c>IShopLocalizationEn</c> is Dutch where <c>en-NL</c> is listed too. What's
+    /// left is a language the set takes from a set it derives from.
+    /// </remarks>
     private static void ReportDefaultSetsOfAnotherLanguage(
         ImmutableArray<DiscoveredLocalization> sets,
         string defaultLanguage,

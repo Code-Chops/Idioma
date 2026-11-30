@@ -30,7 +30,7 @@ internal sealed class WordingReader(Compilation compilation, SemanticModel? sema
     // as in a build, which sees no syntax of it at all.
     public SemanticModel? FindModel(SyntaxTree tree)
     {
-        // A result read from the file depends on it (TransformCache).
+        // A result read from the file depends on it, where it's a file of this compilation (TransformCache).
         TransformCache.RecordRead(tree);
 
         if (tree == semanticModel?.SyntaxTree)

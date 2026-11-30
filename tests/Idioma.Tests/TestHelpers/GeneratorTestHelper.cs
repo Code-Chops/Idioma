@@ -25,7 +25,7 @@ internal static class GeneratorTestHelper
     {
         var driver = CreateDriver(generator);
 
-        return driver.RunGenerators(CreateCompilation(references, source)).GetRunResult();
+        return GetRunResult(driver.RunGenerators(CreateCompilation(references, source)));
     }
 
     /// <summary>
@@ -41,7 +41,7 @@ internal static class GeneratorTestHelper
     /// </summary>
     internal static GeneratorDriverRunResult RunOverFiles(IIncrementalGenerator generator, MetadataReference[] references, params string[] sources)
     {
-        return CreateDriver(generator).RunGenerators(CreateCompilation(references, sources)).GetRunResult();
+        return GetRunResult(CreateDriver(generator).RunGenerators(CreateCompilation(references, sources)));
     }
 
     /// <summary>
@@ -51,7 +51,7 @@ internal static class GeneratorTestHelper
     {
         var compilation = CreateCompilation(references, source).WithOptions(new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-        return CreateDriver(generator).RunGenerators(compilation).GetRunResult();
+        return GetRunResult(CreateDriver(generator).RunGenerators(compilation));
     }
 
     /// <summary>
@@ -65,7 +65,7 @@ internal static class GeneratorTestHelper
             additionalTexts: [.. files.Select(static file => (AdditionalText)new InMemoryAdditionalText(file.Path, file.Text))],
             parseOptions: ParseOptions);
 
-        return driver.RunGenerators(CreateCompilation([], source)).GetRunResult();
+        return GetRunResult(driver.RunGenerators(CreateCompilation([], source)));
     }
 
     /// <summary>
@@ -80,7 +80,7 @@ internal static class GeneratorTestHelper
             parseOptions: ParseOptions,
             optionsProvider: new BuildProperties(properties));
 
-        return driver.RunGenerators(CreateCompilation(references, source)).GetRunResult();
+        return GetRunResult(driver.RunGenerators(CreateCompilation(references, source)));
     }
 
     /// <summary>
@@ -91,9 +91,10 @@ internal static class GeneratorTestHelper
     {
         var compilation = CreateCompilation([], source, "namespace TestApp { public static class Anchor; }");
         var driver = CreateDriver(generator).RunGenerators(compilation);
+        GetRunResult(driver);
         var edited = compilation.ReplaceSyntaxTree(compilation.SyntaxTrees.First(), CSharpSyntaxTree.ParseText(source, ParseOptions));
 
-        return driver.RunGenerators(edited).GetRunResult();
+        return GetRunResult(driver.RunGenerators(edited));
     }
 
     /// <summary>
@@ -107,7 +108,7 @@ internal static class GeneratorTestHelper
             parseOptions: ParseOptions,
             driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true));
 
-        var run = driver.RunGenerators(CreateCompilation([], source)).GetRunResult().Results.Single();
+        var run = GetRunResult(driver.RunGenerators(CreateCompilation([], source))).Results.Single();
 
         return (T)run.TrackedSteps[stepName].Single().Outputs.Single().Value;
     }
@@ -139,13 +140,14 @@ internal static class GeneratorTestHelper
             driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true));
 
         driver = driver.RunGenerators(compilation);
+        GetRunResult(driver);
         driver = driver.RunGenerators(compilation.ReplaceSyntaxTree(
             unrelated,
             CSharpSyntaxTree.ParseText("namespace Unrelated; internal sealed class Noise { public int A => 1; public int B => 2; }", ParseOptions)));
 
         return
         [
-            .. driver.GetRunResult().Results.Single().TrackedOutputSteps
+            .. GetRunResult(driver).Results.Single().TrackedOutputSteps
                 .SelectMany(static step => step.Value)
                 .SelectMany(static step => step.Outputs)
                 .Select(static output => output.Reason),
@@ -167,9 +169,10 @@ internal static class GeneratorTestHelper
             driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true));
 
         driver = driver.RunGenerators(compilation);
+        GetRunResult(driver);
         driver = driver.RunGenerators(compilation.ReplaceSyntaxTree(compilation.SyntaxTrees.Single(), edited));
 
-        return (driver.GetRunResult().Results.Single(), edited);
+        return (GetRunResult(driver).Results.Single(), edited);
     }
 
     /// <summary>
@@ -206,7 +209,7 @@ internal static class GeneratorTestHelper
     /// </summary>
     internal static ImmutableArray<Diagnostic> CompileFilesWithGenerators(IEnumerable<string> sources)
     {
-        CreateFullDriver(ParseOptions).RunGeneratorsAndUpdateCompilation(CreateCompilation([], [.. sources]), out var updated, out var diagnostics);
+        var (updated, diagnostics) = RunAsBuild(CreateFullDriver(ParseOptions), CreateCompilation([], [.. sources]));
 
         return
         [
@@ -222,7 +225,7 @@ internal static class GeneratorTestHelper
     internal static ImmutableArray<Diagnostic> CompileWithGeneratorsNextToAnother(string source, string writtenByOtherGenerator)
     {
         var driver = CreateFullDriver(ParseOptions).AddGenerators([new OtherGenerator(writtenByOtherGenerator).AsSourceGenerator()]);
-        driver.RunGeneratorsAndUpdateCompilation(CreateCompilation([], source), out var updated, out var diagnostics);
+        var (updated, diagnostics) = RunAsBuild(driver, CreateCompilation([], source));
 
         return
         [
@@ -248,7 +251,7 @@ internal static class GeneratorTestHelper
     /// </summary>
     internal static ImmutableArray<Diagnostic> GetGeneratorDiagnostics(string source, params MetadataReference[] references)
     {
-        CreateFullDriver(ParseOptions).RunGeneratorsAndUpdateCompilation(CreateCompilation(references, source), out _, out var diagnostics);
+        var (_, diagnostics) = RunAsBuild(CreateFullDriver(ParseOptions), CreateCompilation(references, source));
 
         return diagnostics;
     }
@@ -266,7 +269,7 @@ internal static class GeneratorTestHelper
             References,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-        CreateFullDriver(parseOptions).RunGeneratorsAndUpdateCompilation(compilation, out var updated, out _);
+        var (updated, _) = RunAsBuild(CreateFullDriver(parseOptions), compilation);
 
         return [.. updated.GetDiagnostics().Where(static diagnostic => diagnostic.Id is "CS1574" or "CS1584" or "CS1570")];
     }
@@ -289,7 +292,7 @@ internal static class GeneratorTestHelper
         var trees = files.Select(static file => CSharpSyntaxTree.ParseText(file.Text, ParseOptions, file.Path));
         var compilation = CreateCompilation(references, source).AddSyntaxTrees(trees);
 
-        CreateFullDriver(ParseOptions).RunGeneratorsAndUpdateCompilation(compilation, out var updated, out _);
+        var (updated, _) = RunAsBuild(CreateFullDriver(ParseOptions), compilation);
 
         return await updated
             .WithAnalyzers([analyzer])
@@ -349,7 +352,7 @@ internal static class GeneratorTestHelper
             [.. References, .. references],
             new CSharpCompilationOptions(outputKind));
 
-        CreateFullDriver(ParseOptions).RunGeneratorsAndUpdateCompilation(compilation, out var updated, out _);
+        var (updated, _) = RunAsBuild(CreateFullDriver(ParseOptions), compilation);
 
         return updated;
     }
@@ -407,9 +410,43 @@ internal static class GeneratorTestHelper
     /// </summary>
     private static (Compilation Compilation, ImmutableArray<Diagnostic> Diagnostics) RunAllGenerators(string source, MetadataReference[] references)
     {
-        CreateFullDriver(ParseOptions).RunGeneratorsAndUpdateCompilation(CreateCompilation(references, source), out var updated, out var diagnostics);
+        var (updated, diagnostics) = RunAsBuild(CreateFullDriver(ParseOptions), CreateCompilation(references, source));
 
         return (updated, [.. diagnostics, .. updated.GetDiagnostics()]);
+    }
+
+    /// <summary>
+    /// Runs <paramref name="driver"/> over <paramref name="compilation"/> as a build does. Returns the compilation with
+    /// what the generators wrote, and what they reported. Fails the test when a generator threw
+    /// (<see cref="ShouldNotHaveFailed"/>).
+    /// </summary>
+    private static (Compilation Updated, ImmutableArray<Diagnostic> Diagnostics) RunAsBuild(GeneratorDriver driver, Compilation compilation)
+    {
+        driver.RunGeneratorsAndUpdateCompilation(compilation, out var updated, out var diagnostics);
+        ShouldNotHaveFailed(diagnostics);
+
+        return (updated, diagnostics);
+    }
+
+    /// <summary>
+    /// The result of the last run of <paramref name="driver"/>. Fails the test when a generator threw
+    /// (<see cref="ShouldNotHaveFailed"/>).
+    /// </summary>
+    private static GeneratorDriverRunResult GetRunResult(GeneratorDriver driver)
+    {
+        var run = driver.GetRunResult();
+        ShouldNotHaveFailed(run.Diagnostics);
+
+        return run;
+    }
+
+    /// <summary>
+    /// Fails the test when a generator threw. The driver reports that as a warning (CS8785, or CS8784 when the generator
+    /// threw while it started) and leaves out all the generator wrote, so a test of errors alone would pass.
+    /// </summary>
+    internal static void ShouldNotHaveFailed(IEnumerable<Diagnostic> diagnostics)
+    {
+        diagnostics.Where(static diagnostic => diagnostic.Id is "CS8784" or "CS8785").ShouldBeEmpty();
     }
 
     private static CSharpCompilation CreateCompilation(MetadataReference[] references, params string[] sources)

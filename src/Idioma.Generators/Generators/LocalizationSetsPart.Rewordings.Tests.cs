@@ -182,14 +182,15 @@ public sealed class LocalizationSetsPartRewordingsTests
     }
 
     [Test]
-    public void RewordingRegisteredByHand_ShouldReportNothing()
+    public void RewordingRegisteredByHand_ShouldReportLOC208AndNotLOC209()
     {
-        // Arrange: it wins over every other set, next to a regional set and next to a library's rewording.
+        // Arrange: it wins over every other set of English, so next to a library's rewording it shows. It doesn't reach
+        // the library's British set, which British users still see. It needs no parameterless constructor.
         const string rewording = """
             [ExcludeFromLocalizationDiscovery]
-            public sealed class MyShopLocalizationEn : Shop.ShopLocalizationEn
+            public sealed class MyShopLocalizationEn(string checkout) : Shop.ShopLocalizationEn
             {
-                public override string Checkout => "Pay";
+                public override string Checkout => checkout;
             }
             """;
 
@@ -198,7 +199,10 @@ public sealed class LocalizationSetsPartRewordingsTests
         var nextToRewording = Analyze(rewording, Shop, Shared);
 
         // Assert
-        nextToRegionalSet.ShouldBeEmpty();
+        var diagnostic = nextToRegionalSet.ShouldHaveSingleItem();
+        diagnostic.Id.ShouldBe("LOC208");
+        diagnostic.GetMessage().ShouldBe("'MyShopLocalizationEn' rewords 'ShopLocalizationEn', but users of 'en-GB' see 'ShopLocalizationEnGb', which it doesn't reach. Add 'class MyShopLocalizationEnGb : ShopLocalizationEnGb' to reword it too.");
+        At(diagnostic).ShouldStartWith("MyShopLocalizationEn(");
         nextToRewording.ShouldBeEmpty();
     }
 
@@ -326,16 +330,70 @@ public sealed class LocalizationSetsPartRewordingsTests
     }
 
     [Test]
-    public void RewordingsOfReferencedLibrariesAlone_ShouldReportLOC209OnceWithoutLocation()
+    public void RewordingsOfReferencedLibrariesAlone_ShouldReportLOC209OnceAtTheLanguages()
     {
-        // Arrange & Act: neither library references the other, so the build can't tell which registers last.
+        // Arrange & Act: neither library references the other, and this library isn't the app that decides which
+        // registers last.
         var diagnostics = Analyze("public static class Anchor;", Shop, Shared, Other);
 
         // Assert
         var diagnostic = diagnostics.ShouldHaveSingleItem();
         diagnostic.Id.ShouldBe("LOC209");
-        diagnostic.Location.ShouldBe(Location.None);
+        At(diagnostic).ShouldStartWith("SupportedLanguages(\"en\")");
         diagnostic.GetMessage().ShouldBe("'OtherShopLocalizationEn' and 'SharedShopLocalizationEn' both reword 'ShopLocalizationEn', so only one of them shows. Derive one from the other, so both show.");
+    }
+
+    [Test]
+    public void RewordingsOfReferencedLibrariesInApp_ShouldNameTheOneThatShows()
+    {
+        // Arrange & Act: the app calls the registrar of each library in the order of their names, so Shared registers
+        // after Other, and its rewording wins.
+        var diagnostics = GeneratorTestHelper.RunAsApplication(LocalizationParts.Sets(), App("public static class Anchor;"), Shop, Shared, Other)
+            .Results.ShouldHaveSingleItem().Diagnostics;
+
+        // Assert
+        var diagnostic = diagnostics.ShouldHaveSingleItem();
+        diagnostic.Id.ShouldBe("LOC209");
+        At(diagnostic).ShouldStartWith("SupportedLanguages(\"en\")");
+        diagnostic.GetMessage().ShouldBe("'SharedShopLocalizationEn' and 'OtherShopLocalizationEn' both reword 'ShopLocalizationEn', so only 'SharedShopLocalizationEn' shows. Derive one from the other, so both show.");
+    }
+
+    [Test]
+    public void RewordingsOfReferencedLibrariesOfWhichOneReferencesTheOther_ShouldNameTheOneThatShows()
+    {
+        // Arrange: Aardvark's name sorts first, but it references Alpha's library through Bridge, whose registrar calls
+        // Alpha's. Aardvark's build doesn't see Alpha.
+        var alpha = Rewording("Alpha", "AlphaShopLocalizationEn", "Cart", "Bag");
+        var bridge = GeneratorTestHelper.CompileLibraryWithGenerators("Bridge", """
+            using CodeChops.Idioma;
+
+            [assembly: SupportedLanguages("en")]
+
+            namespace Bridge;
+
+            public class BridgeLocalizationEn : ILocalizationSet, IBridgeLocalization
+            {
+                public string Name => "Bridge";
+            }
+            """, Shop, alpha);
+        var aardvark = GeneratorTestHelper.CompileLibraryWithGenerators("Aardvark", """
+            using CodeChops.Idioma;
+
+            [assembly: SupportedLanguages("en")]
+
+            namespace Aardvark;
+
+            public class AardvarkShopLocalizationEn : Shop.ShopLocalizationEn
+            {
+                public override string Checkout => "Pay";
+            }
+            """, Shop, bridge);
+
+        // Act: in a library, which isn't the app.
+        var diagnostics = Analyze("public static class Anchor;", Shop, alpha, bridge, aardvark);
+
+        // Assert: Alpha registers before Bridge, and Bridge before Aardvark, in every app.
+        diagnostics.ShouldHaveSingleItem().GetMessage().ShouldBe("'AardvarkShopLocalizationEn' and 'AlphaShopLocalizationEn' both reword 'ShopLocalizationEn', so only 'AardvarkShopLocalizationEn' shows. Derive one from the other, so both show.");
     }
 
     [Test]

@@ -103,7 +103,7 @@ So a rewording always wins over the library's own set, whichever assembly loads 
 
 ### Regional sets
 
-A rewording doesn't reach a region that the library has a set for. British users see `ShopLocalizationEnGb`, so rewording `ShopLocalizationEn` doesn't change what they see. Reword the British set too, the same way:
+A rewording doesn't reach a region that the library has a set for. British users see `ShopLocalizationEnGb`, so rewording `ShopLocalizationEn` doesn't change what they see. That goes for a rewording you register yourself too, because it wins only for its own language. Reword the British set too, the same way:
 
 ```csharp
 public sealed class MyShopLocalizationEnGb : ShopLocalizationEnGb

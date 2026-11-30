@@ -133,6 +133,52 @@ public sealed partial class LocalizationRegistrationPartTests
     }
 
     [Test]
+    public void SetWhoseNameReadsTwoWays_IsDescribedWithTheReadingItsContractLeaves()
+    {
+        // Arrange & Act: each name ends in no, a listed language, and a region. The contract it lists, itself or through
+        // the set it derives from, leaves ConfirmYesNo or ShopLocalization of the name.
+        var text = GeneratedText(Run("""
+            using CodeChops.Idioma;
+
+            [assembly: SupportedLanguages("en", "no")]
+
+            namespace TestApp;
+
+            public interface IConfirmYesNo : ILocalizationSet
+            {
+                string Yes { get; }
+            }
+
+            public sealed class ConfirmYesNoNo : ILocalizationSet, IConfirmYesNo
+            {
+                public string Yes => "Ja";
+            }
+
+            public sealed class ConfirmYesNoDe : ILocalizationSet, IConfirmYesNo
+            {
+                public string Yes => "Ja";
+            }
+
+            public interface IShopLocalization : ILocalizationSet
+            {
+                string Checkout { get; }
+            }
+
+            public class ShopLocalizationNo : ILocalizationSet, IShopLocalization
+            {
+                public virtual string Checkout => "Til kassen";
+            }
+
+            public sealed class ShopLocalizationNoNo : ShopLocalizationNo;
+            """));
+
+        // Assert: they used to be no-NO and no-DE.
+        text.ShouldContain("DescribeSet<TestApp.ConfirmYesNoNo>(\"no\");");
+        text.ShouldContain("DescribeSet<TestApp.ConfirmYesNoDe>(\"de\");");
+        text.ShouldContain("DescribeSet<TestApp.ShopLocalizationNoNo>(\"no-NO\");");
+    }
+
+    [Test]
     public void SetNamedAfterTwoLetterCode_IsNotDescribedWithLongerCodeItsNameHappensToEndIn()
     {
         // Arrange & Act: "MessagesAr" ends in the letters of EsAr, the suffix of es-AR, but not at a capital, so it is

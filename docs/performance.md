@@ -6,9 +6,9 @@ Other subjects have a page of their own, listed in the [README](../README.md#doc
 
 ## In short
 
-- A plain text of a set takes less than a tenth of the time `IStringLocalizer` takes, on .NET and in Blazor WebAssembly, and allocates nothing. A text with a parameter takes about a tenth on .NET and an eighth in Blazor WebAssembly, and allocates only the string it returns.
+- A plain text of a set takes less than a tenth of the time `IStringLocalizer` takes on .NET, and about a tenth or less in Blazor WebAssembly. It allocates nothing. A text with a parameter takes about a tenth on .NET and an eighth in Blazor WebAssembly, and allocates only the string it returns.
 - A user whose language falls back takes as long as any other, such as a German user of an app in English and Dutch.
-- A plain inline text takes a tenth of the time or less, and a text written as an attribute a seventh.
+- A plain inline text takes about a tenth of the time or less. A text written as an attribute takes about a seventh or less on .NET, and a fifth or less in Blazor WebAssembly.
 - Idioma adds more to a download. For 100 texts, it adds 26.9 KB and 1.8 KB for each extra language. resx and `IStringLocalizer` add 19.3 KB, and 3.9 KB for a user whose language isn't the default. With AOT, Idioma also adds 215 KB of native code before compression, and resx 76 KB.
 
 So speed rarely decides between them. A page that shows 200 texts spends about 9 µs on them with `IStringLocalizer` on .NET, and under 1 µs with Idioma's sets. With Mono's interpreter, that's about 0.15 ms, and under 0.01 ms. With AOT, it's about 0.04 ms, and 3 µs.
@@ -92,7 +92,11 @@ The times in the browser vary more between runs than those on .NET, most of all 
 - **Inline text with parameter.** C# builds the wording of every language before `Inline` picks one. With three languages, that takes about 16 ns and allocates 144 bytes, and it grows with each language. For a text you show often, write a method of a set, which builds one wording.
 - **Attribute.** Idioma finds the text by its type and the name of its member on each call. It compares the name as an object first, and `nameof(Address.City)` gives the same string every time. That takes about 6.6 ns on .NET, and allocates nothing.
 
-A text with a parameter switches the thread's culture only where it falls back alone. That's for a culture the app shows whose contract lacks its set, such as a plugin's contract without Dutch for a Dutch user. The first switch in an execution context, such as the first of a request, copies the context. The next ones reuse that copy.
+A text switches the thread's UI culture only where it falls back alone. That's for a culture the app shows whose contract lacks its set, such as a plugin's contract without Dutch for a Dutch user. It's also for every culture without a set of its own, in a process that declares no languages. These cases aren't in the tables. What to know about them:
+
+- Such a text switches the culture and back on every read, which costs more than the rest of the text.
+- The first switch in an execution context copies the context, and the next switches in that context reuse the copy.
+- Code that sets an `AsyncLocal`, such as a logging scope or an `Activity`, makes a new execution context. So in an ASP.NET Core request, the copy can come back every few texts.
 
 ## Labels and enum values
 
@@ -160,7 +164,7 @@ The benchmarks are in [`benchmarks`](../benchmarks). One script runs them all in
 ```
 
 - It needs Chrome. Set `CHROME` to its path when it's installed somewhere else.
-- The AOT steps need the `wasm-tools` workload: `dotnet workload install wasm-tools`. Without it, the script skips those steps.
+- The AOT steps need the `wasm-tools` workload: `dotnet workload install wasm-tools`. Without it, the script skips those steps. It keeps the AOT table of an earlier run, and writes the download sizes without AOT.
 
 To compare two versions of your code, run only the .NET benchmarks you need, with `--quick`. That's one process per benchmark, with fewer iterations, so each takes a few seconds:
 

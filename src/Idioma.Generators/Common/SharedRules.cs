@@ -31,6 +31,6 @@ internal static class SharedRules
         category: "Design",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "The compiler allows wording that leaves a value out: a parameter a method never uses, or a parameter of LocalizedText.Inline that doesn't show what another language shows. Every language must use a value that the default wording shows, as a parameter of a text of a set, or in an interpolated string of an inline text. A value the default wording only uses to choose between wordings, such as a form of address, may go unused in a language that makes no such distinction.",
+        description: "The compiler allows wording that leaves a value out: a parameter a method never uses, or a parameter of LocalizedText.Inline that doesn't show what another language shows. Every language must use a value that the default wording shows, as a parameter of a text of a set, or anywhere in the wording of an inline text. A value the default wording only uses to choose between wordings, such as a form of address, may go unused in a language that makes no such distinction.",
         helpLinkUri: PackageNames.HelpLink(TextParametersAnalyzer.ValueLeftOutDiagnosticId));
 }

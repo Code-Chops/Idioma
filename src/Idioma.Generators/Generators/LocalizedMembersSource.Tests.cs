@@ -342,6 +342,35 @@ public sealed class LocalizedMembersSourceTests
     }
 
     [Test]
+    [Arguments("public class Address { [Localized(en: \"City\", nl: \"Plaats\")] public string  { get; set; } = \"\"; }")]
+    [Arguments("public class Address { [Localized(en: \"City\", nl: \"Plaats\")] public string  => \"\"; }")]
+    [Arguments("public class Address { [Localized(en: \"City\", nl: \"Plaats\")] public int  = 1; }")]
+    [Arguments("public enum Status { Open, [Localized(en: \"Closed\", nl: \"Gesloten\")] , Paid }")]
+    public void MemberWhoseNameIsBeingTyped_ShouldLeaveTheGeneratedFilesWithoutErrors(string declaration)
+    {
+        // Arrange: a name not typed yet, which the member's own file reports (CS1001).
+        var source = $$"""
+            {{Header}}
+
+            {{declaration}}
+
+            public class Place
+            {
+                [Localized(en: "Country", nl: "Land")]
+                public string Country { get; } = "";
+            }
+            """;
+
+        // Act
+        var errors = GeneratorTestHelper.CompileWithGenerators(source);
+
+        // Assert: the user's own errors, and none in a generated file, so the error list shows each once.
+        errors.ShouldNotBeEmpty();
+        errors.Where(static error => error.Location.SourceTree?.FilePath.EndsWith(".g.cs", StringComparison.Ordinal) is true).ShouldBeEmpty();
+        Texts(Run(source))!.ShouldContain("\"Country\" =>");
+    }
+
+    [Test]
     public void WordingWrittenAsConstant_ShouldBeReadAsItsValue()
     {
         // Arrange & Act: a constant, and two put together.

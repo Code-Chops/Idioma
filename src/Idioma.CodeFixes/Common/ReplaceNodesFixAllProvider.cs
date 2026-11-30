@@ -16,6 +16,10 @@ namespace CodeChops.Idioma.CodeFixes;
 /// <param name="merge">
 /// Combines an earlier and a later replacement of the same node. Without it, the first replacement stands.
 /// </param>
+/// <param name="isApplicableAsync">
+/// Whether a diagnostic's fix may be applied, asked once every fix is known. It's for a check that reads other projects
+/// of the solution, which a light bulb leaves until its fix is chosen. Without it, every fix is applied.
+/// </param>
 // Not the batch fixer, because two diagnostics of one text change the same nodes.
 internal sealed class ReplaceNodesFixAllProvider<TNode>(
     string title,
@@ -23,13 +27,24 @@ internal sealed class ReplaceNodesFixAllProvider<TNode>(
     ReplaceNodesFixAllProvider<TNode>.Fix fix,
     Action<SyntaxNode, SemanticModel, Diagnostic>? prepare = null,
     Func<SyntaxNode, Diagnostic, TNode?>? findStart = null,
-    Func<TNode, TNode, TNode>? merge = null) : FixAllProvider
+    Func<TNode, TNode, TNode>? merge = null,
+    ReplaceNodesFixAllProvider<TNode>.IsApplicable? isApplicableAsync = null) : FixAllProvider
     where TNode : SyntaxNode
 {
     /// <summary>
     /// The nodes a diagnostic's fix replaces, with their replacements, or <see langword="null"/> when there's no fix.
     /// </summary>
     public delegate Dictionary<TNode, TNode>? Fix(
+        SyntaxNode root,
+        SemanticModel semanticModel,
+        Diagnostic diagnostic,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Whether the fix of a diagnostic in a project may be applied.
+    /// </summary>
+    public delegate Task<bool> IsApplicable(
+        Project project,
         SyntaxNode root,
         SemanticModel semanticModel,
         Diagnostic diagnostic,
@@ -43,7 +58,7 @@ internal sealed class ReplaceNodesFixAllProvider<TNode>(
     public override async Task<CodeAction?> GetFixAsync(FixAllContext fixAllContext)
     {
         var cancellationToken = fixAllContext.CancellationToken;
-        var found = new List<(SyntaxNode Root, SemanticModel SemanticModel, Diagnostic Diagnostic)>();
+        var found = new List<(Project Project, SyntaxNode Root, SemanticModel SemanticModel, Diagnostic Diagnostic)>();
 
         foreach (var (project, diagnostics) in await CodeFixSupport.GetFixAllDiagnosticsAsync(fixAllContext).ConfigureAwait(false))
         {
@@ -53,27 +68,40 @@ internal sealed class ReplaceNodesFixAllProvider<TNode>(
                     && await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false) is { } root
                     && await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false) is { } semanticModel)
                 {
-                    found.Add((root, semanticModel, diagnostic));
+                    found.Add((project, root, semanticModel, diagnostic));
                 }
             }
         }
 
         if (prepare is not null)
         {
-            foreach (var (root, semanticModel, diagnostic) in found)
+            foreach (var (_, root, semanticModel, diagnostic) in found)
                 prepare(root, semanticModel, diagnostic);
+        }
+
+        // Every fix first, so the check of the first knows what the others change.
+        var fixes = new List<(Project Project, SyntaxNode Root, SemanticModel SemanticModel, Diagnostic Diagnostic, Dictionary<TNode, TNode> Nodes)>();
+        var changed = new HashSet<TNode>();
+
+        foreach (var (project, root, semanticModel, diagnostic) in found)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (findStart?.Invoke(root, diagnostic) is { } start && changed.Contains(start))
+                continue;
+
+            if (fix(root, semanticModel, diagnostic, cancellationToken) is not { } nodes)
+                continue;
+
+            changed.UnionWith(nodes.Keys);
+            fixes.Add((project, root, semanticModel, diagnostic, nodes));
         }
 
         var replaced = new Dictionary<TNode, TNode>();
 
-        foreach (var (root, semanticModel, diagnostic) in found)
+        foreach (var (project, root, semanticModel, diagnostic, nodes) in fixes)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (findStart?.Invoke(root, diagnostic) is { } start && replaced.ContainsKey(start))
-                continue;
-
-            if (fix(root, semanticModel, diagnostic, cancellationToken) is not { } nodes)
+            if (isApplicableAsync is not null && !await isApplicableAsync(project, root, semanticModel, diagnostic, cancellationToken).ConfigureAwait(false))
                 continue;
 
             foreach (var node in nodes)

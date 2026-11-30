@@ -27,6 +27,70 @@ public sealed partial class LocalizationSetsPartTests
     }
 
     [Test]
+    [Arguments("\"en\", \"no\"")]
+    [Arguments("\"no\", \"en\"")]
+    public void SetWhoseNameEndsInItsLanguageTwice_ShouldServeThatLanguage(string languages)
+    {
+        // Arrange & Act: ConfirmYesNoNo reads as no-NO too, but its contract leaves ConfirmYesNo. It used to be no-NO,
+        // so LOC201 asked for the ConfirmYesNoNo it already was, and as the default set it got LOC200.
+        var result = Run($$"""
+            using CodeChops.Idioma;
+
+            [assembly: SupportedLanguages({{languages}})]
+
+            namespace TestApp;
+
+            public sealed class ConfirmYesNoEn : ILocalizationSet, IConfirmYesNo
+            {
+                public string Yes => "Yes";
+            }
+
+            public sealed class ConfirmYesNoNo : ILocalizationSet, IConfirmYesNo
+            {
+                public string Yes => "Ja";
+            }
+            """);
+
+        // Assert
+        DiagnosticIds(result).ShouldBeEmpty();
+        ContractText(result).ShouldContain("public interface IConfirmYesNo");
+    }
+
+    [Test]
+    public void SetWhoseContractLeavesAnUnlistedLanguage_ShouldReportLOC202ForThatLanguage()
+    {
+        // Arrange & Act: ConfirmYesNoDe reads as no-DE too, where no is listed. Its contract leaves ConfirmYesNo, so it's
+        // German, as ShopLocalizationDe is. It used to register as no-DE without a word.
+        var result = Run("""
+            using CodeChops.Idioma;
+
+            [assembly: SupportedLanguages("en", "no")]
+
+            namespace TestApp;
+
+            public sealed class ConfirmYesNoEn : ILocalizationSet, IConfirmYesNo
+            {
+                public string Yes => "Yes";
+            }
+
+            public sealed class ConfirmYesNoNo : ILocalizationSet, IConfirmYesNo
+            {
+                public string Yes => "Ja";
+            }
+
+            public sealed class ConfirmYesNoDe : ILocalizationSet, IConfirmYesNo
+            {
+                public string Yes => "Ja";
+            }
+            """);
+
+        // Assert: no longer code to list, because its name would still give de.
+        var diagnostic = SingleDiagnostic(result, LocalizationSetsPart.UnlistedLanguageDiagnosticId);
+        diagnostic.GetMessage().ShouldBe("'ConfirmYesNoDe' is a set for 'de', which [assembly: SupportedLanguages] doesn't list. Add the language to the attribute, or remove the set.");
+        diagnostic.Properties[LocalizationSetsPart.SuggestedNameProperty].ShouldBe("de");
+    }
+
+    [Test]
     public void InvalidDefaultLanguage_ShouldWriteContractOfTwoSetsStartingItOnce()
     {
         // Arrange: without a default language to tell them apart, the Dutch set starts the contract as the English

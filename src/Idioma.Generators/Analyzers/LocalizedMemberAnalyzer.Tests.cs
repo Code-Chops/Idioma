@@ -682,6 +682,36 @@ public sealed class LocalizedMemberAnalyzerTests
     }
 
     [Test]
+    [Arguments("""LocalizedText.GetTextByMember<Person>(nameof(Person.Email)) ?? "Email" """)]
+    [Arguments("""LocalizedText.GetTextByMember<Person>(nameof(Person.Email)) ?? member""")]
+    [Arguments("""(LocalizedText.GetTextByMember(typeof(Person), "Email")) ?? "Email" """)]
+    [Arguments("""(string?)LocalizedText.GetTextOfType<Customer>() ?? nameof(Customer)""")]
+    [Arguments("""LocalizedText.GetTextOfType<System.DayOfWeek>() ?? LocalizedText.GetTextOfType<Person>()""")]
+    public async Task LookupWithoutTextThatFallsBackWithCoalesce_ShouldReportNothing(string call)
+    {
+        // Arrange & Act: the code gives null a fallback of its own, as a form does with the name of a field.
+        var diagnostics = await AnalyzeAsync(Lookup(call));
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Test]
+    [Arguments("""LocalizedText.GetTextByMember<Person>(nameof(Person.Email)) ?? throw new System.InvalidOperationException()""", "nameof(Person.Email)")]
+    [Arguments("""member ?? LocalizedText.GetTextByMember<Person>(nameof(Person.Email))""", "nameof(Person.Email)")]
+    [Arguments("""member ??= LocalizedText.GetTextOfType<Customer>()""", "GetTextOfType<Customer>")]
+    [Arguments("""LocalizedText.GetTextOfType<Person>() ?? LocalizedText.GetTextOfType<Customer>()""", "GetTextOfType<Customer>")]
+    public async Task LookupWithoutTextThatGivesNullNoFallback_ShouldReportLOC601(string call, string at)
+    {
+        // Arrange & Act: a ?? throw throws for every user, and a call on the right of ?? or ??= is the value itself.
+        var diagnostic = (await AnalyzeAsync(Lookup(call))).ShouldHaveSingleItem();
+
+        // Assert
+        diagnostic.Id.ShouldBe(LocalizedMemberAnalyzer.NoTextToFindDiagnosticId);
+        At(diagnostic).ShouldBe(at);
+    }
+
+    [Test]
     [Arguments("LocalizedText.GetTextOfType<System.DayOfWeek>()", "GetTextOfType<System.DayOfWeek>", "'DayOfWeek' has no text, so GetTextOfType gives null.")]
     [Arguments("LocalizedText.GetTextByMember<System.DayOfWeek>(nameof(System.DayOfWeek.Monday))", "nameof(System.DayOfWeek.Monday)", "'DayOfWeek.Monday' has no text, so GetTextByMember gives null.")]
     public async Task LookupOfTypeOfAssemblyWithoutIdioma_ShouldReportLOC601(string call, string at, string start)

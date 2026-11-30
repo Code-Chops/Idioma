@@ -20,8 +20,8 @@ internal static class TextParameters
     /// <summary>
     /// Whether a member has the shape of a text with parameters: a public instance method that returns a
     /// <see cref="string"/> and takes at least one parameter. A method that takes <c>__arglist</c> counts too, so
-    /// <see cref="FindProblem"/> reports it. A text without parameters is a property
-    /// (<see cref="IsTextWithoutParameters"/>).
+    /// <see cref="FindProblem"/> reports it. One whose name is being typed doesn't (<see cref="IsNamed"/>). A text
+    /// without parameters is a property (<see cref="IsTextWithoutParameters"/>).
     /// </summary>
     public static bool IsTextMethod(ISymbol member, out IMethodSymbol method)
     {
@@ -35,9 +35,23 @@ internal static class TextParameters
             ReturnsByRef: false,
             ReturnsByRefReadonly: false,
             ReturnType.SpecialType: SpecialType.System_String,
-        } && (method.Parameters.Length > 0 || method.IsVararg);
+        } && (method.Parameters.Length > 0 || method.IsVararg) && IsNamed(method);
 
         return isTextMethod;
+    }
+
+    /// <summary>
+    /// Whether a member has a name, and each of its parameters too. One that is being typed may have none yet, as in
+    /// <c>public string  => "";</c> or <c>Greeting(string)</c>. Its own file reports that (<c>CS1001</c>), and a generated
+    /// file that repeated it would report it again, so it's no text.
+    /// </summary>
+    // A name is empty only where its identifier is missing.
+    public static bool IsNamed(ISymbol member)
+    {
+        var isNamed = member.Name.Length > 0
+                      && (member is not IMethodSymbol method || method.Parameters.All(static parameter => parameter.Name.Length > 0));
+
+        return isNamed;
     }
 
     /// <summary>
@@ -70,7 +84,8 @@ internal static class TextParameters
                 IsVararg: false,
                 Parameters.Length: 0,
                 ReturnType.SpecialType: SpecialType.System_String,
-            })
+            }
+            || !IsNamed(member))
         {
             return false;
         }
@@ -242,8 +257,10 @@ internal static class TextParameters
         Compilation compilation,
         CancellationToken cancellationToken)
     {
+        // Not the first code the attribute lists, which isn't the default language where the first argument is invalid
+        // (LOC102).
         if (!SymbolEqualityComparer.Default.Equals(text.ContainingAssembly, compilation.Assembly)
-            || SupportedLanguages.ReadCodes(compilation.Assembly) is not [var defaultLanguage, ..])
+            || SupportedLanguages.ReadDefaultLanguage(compilation.Assembly) is not { } defaultLanguage)
         {
             return null;
         }

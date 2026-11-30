@@ -15,20 +15,20 @@ internal sealed partial record LocalizationSetsAnalysis
         ImmutableArray<LocalizationSetsFinding>.Builder findings)
     {
         var contracts = sets
-            .SelectMany(static set => set.OwnContractNames)
-            .Distinct(StringComparer.Ordinal)
-            .OrderBy(static name => name, StringComparer.Ordinal);
+            .SelectMany(static set => set.OwnContracts)
+            .Distinct()
+            .OrderBy(static contract => contract.FullName, StringComparer.Ordinal);
 
-        foreach (var contract in contracts)
+        foreach (var ownContract in contracts)
         {
-            var members = sets.Where(set => set.OwnContractNames.AsImmutableArray().Contains(contract, StringComparer.Ordinal)).ToArray();
+            var members = sets.Where(set => set.OwnContracts.AsImmutableArray().Contains(ownContract)).ToArray();
 
-            var excludedMembers = excluded.Where(set => set.OwnContractNames.AsImmutableArray().Contains(contract, StringComparer.Ordinal)).ToArray();
+            var excludedMembers = excluded.Where(set => set.OwnContracts.AsImmutableArray().Contains(ownContract)).ToArray();
 
-            var separator = contract.LastIndexOf('.');
-            var contractNamespace = separator < 0 ? "" : contract.Substring(startIndex: 0, separator);
-            var simpleName = contract.Substring(separator + 1);
-            var baseName = GetContractBaseName(contract);
+            // A contract nested in a class, or with type arguments, has dots of its own.
+            var contract = ownContract.FullName;
+            var contractNamespace = ownContract.Namespace;
+            var baseName = GetContractBaseName(ownContract.SimpleName);
 
             // A set reported for its missing contract (LOC205) already says what to do about its language.
             var misdeclared = sets.Where(other => other.Language is not null
@@ -46,8 +46,8 @@ internal sealed partial record LocalizationSetsAnalysis
                 }
 
                 // Public when one of the contract's sets is.
-                var setName = SuggestSetName(contract, code);
-                var (suggestion, newSet) = SuggestSet(setName, SupportedLanguages.SetInterface, simpleName, code, contractNamespace, members.Any(static set => set.IsPublic), members);
+                var setName = $"{baseName}{SupportedLanguages.ToTypeSuffix(code)}";
+                var (suggestion, newSet) = SuggestSet(setName, SupportedLanguages.SetInterface, ownContract.Name, code, contractNamespace, members.Any(static set => set.IsPublic), members);
 
                 findings.Add(new LocalizationSetsFinding(
                     LocalizationSetsRule.MissingLanguage,

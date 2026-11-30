@@ -1,9 +1,10 @@
 namespace CodeChops.Idioma;
 
 /// <summary>
-/// The sets found so far for the texts of one contract, for a user of one culture. One set wins for every text of a
-/// contract, so only a property and a text with values differ, and whether the set needs a scope. A text whose set
-/// isn't kept finds its wording anew on each call (<see cref="LocalizationRegistry.Word"/>).
+/// The set found so far for the texts of one contract, for a user of one culture. One set wins for every text of a
+/// contract, with or without parameters, so it's kept once. Where it words the texts in a language they fall back to
+/// alone, it's kept apart, because they need a scope of that language. A text whose set isn't kept finds its wording
+/// anew on each call (<see cref="LocalizationRegistry.Word"/>).
 /// </summary>
 internal sealed class ResolvedSets<TContract>
     where TContract : class
@@ -22,21 +23,17 @@ internal sealed class ResolvedSets<TContract>
     // Each set below is written as one reference, so a thread sees a set or none, and either is right.
 
     /// <summary>
-    /// The set that words a text without parameters.
+    /// The set that words every text of the contract, which the generated class calls itself, because it needs no
+    /// scope.
     /// </summary>
     public TContract? Set { get; private set; }
 
     /// <summary>
-    /// The set that words a text with parameters.
+    /// For texts that fall back alone to a language that doesn't serve the user's culture, the set that words them
+    /// there. That's for a culture the app shows whose contract lacks its set. A culture the app doesn't show needs no
+    /// scope, so its set is <see cref="Set"/>.
     /// </summary>
-    public TContract? SetForValues { get; private set; }
-
-    /// <summary>
-    /// For a text with parameters that falls back alone to a language that doesn't serve the user's culture, the set
-    /// that words it there. That's for a culture the app shows whose contract lacks its set. A culture the app doesn't
-    /// show needs no scope, so its set is <see cref="SetForValues"/>.
-    /// </summary>
-    // Apart from the others, because the set's member must run in a scope of that language, so GeneratedCode calls it.
+    // Apart from Set, because the set's member must run in a scope of that language, so GeneratedCode calls it.
     public FallbackSet<TContract>? Fallback { get; private set; }
 
     public ResolvedSets(LocalizationRegistry.CultureLookup lookup)
@@ -65,13 +62,9 @@ internal sealed class ResolvedSets<TContract>
         return last;
     }
 
-    public void Keep(TContract set, bool forProperty, bool forValues)
+    public void Keep(TContract set)
     {
-        if (forProperty)
-            this.Set = set;
-
-        if (forValues)
-            this.SetForValues = set;
+        this.Set = set;
     }
 
     public void KeepFallback(TContract set, CultureInfo? culture)

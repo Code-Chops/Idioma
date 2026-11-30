@@ -75,6 +75,14 @@ public sealed class InlineTextValuesAnalyzerTests
     [Arguments("""en: $"Owned by {this.Owner}", nl: "Eigendom", enGb: $"Owned by {Owner}" """, "nl: \"Eigendom\"", "nl", "Owner")]
     [Arguments("""en: $"{count} {Unit}", nl: $"{count} kilometer", enGb: $"{count} {Unit}" """, "nl: $\"{count} kilometer\"", "nl", "Unit")]
     [Arguments("""en: $"Hello, {name}!", nl: $"Hallo, {Format(count)}!", enGb: $"Hello, {name}!" """, "nl: $\"Hallo, {Format(count)}!\"", "nl", "name")]
+    [Arguments("""en: "Hello, " + name, nl: "Hallo", enGb: "Hello, " + name """, "nl: \"Hallo\"", "nl", "name")]
+    [Arguments("""en: "Hello, " + user.Name + "!", nl: "Hallo!", enGb: $"Hello, {user.Name}!" """, "nl: \"Hallo!\"", "nl", "user")]
+    [Arguments("""en: "Total: " + Format(count), nl: "Totaal", enGb: $"Total: {count}" """, "nl: \"Totaal\"", "nl", "count")]
+    [Arguments("""en: name ?? "Hello, you", nl: "Hallo jij", enGb: name ?? "Hello, you" """, "nl: \"Hallo jij\"", "nl", "name")]
+    [Arguments("""en: $"Hello, {name ?? "you"}", nl: "Hallo jij", enGb: $"Hello, {name ?? "you"}" """, "nl: \"Hallo jij\"", "nl", "name")]
+    [Arguments("""en: count == 1 ? "1 item" : count + " items", nl: "Artikelen", enGb: $"{count} items" """, "nl: \"Artikelen\"", "nl", "count")]
+    [Arguments("""en: count switch { 1 => "1 item", var n => $"{n} items" }, nl: "Artikelen", enGb: $"{count} items" """, "nl: \"Artikelen\"", "nl", "count")]
+    [Arguments("""en: user is { } known ? $"Hello, {known.Name}!" : "Hello!", nl: "Hallo!", enGb: $"Hello, {user.Name}!" """, "nl: \"Hallo!\"", "nl", "user")]
     public async Task WordingLeavingOutValueTheDefaultWordingShows_ShouldReportLOC402AtItsArgument(string arguments, string at, string language, string value)
     {
         // Arrange & Act
@@ -82,7 +90,9 @@ public sealed class InlineTextValuesAnalyzerTests
 
         // Assert: at the argument of the language, whatever order the arguments are written in, for a value shown with
         // a format, through a call, or as a member of it, and for a field or property as for a parameter. A method of
-        // the class can't read a parameter, so calling one doesn't excuse leaving the name out.
+        // the class can't read a parameter, so calling one doesn't excuse leaving the name out. A value shown in a
+        // concatenation or next to ?? counts as one in an interpolated string does, and so does a variable that a
+        // pattern declares for the whole value.
         var diagnostic = diagnostics.ShouldHaveSingleItem();
         diagnostic.Id.ShouldBe(TextParametersAnalyzer.ValueLeftOutDiagnosticId);
         diagnostic.Id.ShouldBe("LOC402");
@@ -112,7 +122,9 @@ public sealed class InlineTextValuesAnalyzerTests
     [Arguments("""en: $"{count} items", nl: count == 1 ? "1 artikel" : "meer artikelen", enGb: count switch { 1 => "1 item", _ => "more items" } """)]
     [Arguments("""en: $"Hello, {user.Name}!", nl: $"Hallo, {user.Name}!", enGb: $"Hello from {user.City}!" """)]
     [Arguments("""en: $"Welcome to {shop} of {Owner}", nl: $"Welkom bij {this.shop} van {this.Owner}", enGb: $"{Owner} welcomes you to {shop}" """)]
-    [Arguments("""en: "Hello, " + name, nl: "Hallo", enGb: "Hello" """)]
+    [Arguments("""en: "Hello, " + name, nl: "Hallo, " + name, enGb: $"Hello, {name}" """)]
+    [Arguments("""en: name ?? "Hello, you", nl: $"Hallo, {name ?? "jij"}", enGb: name ?? "Hello, you" """)]
+    [Arguments("""en: count switch { 1 => "1 item", var n => $"{n} items" }, nl: $"{count} artikelen", enGb: count is 1 ? "1 item" : $"{count} items" """)]
     [Arguments("""en: "Hello!", nl: $"Hallo, {name}!", enGb: "Hello!" """)]
     public async Task WordingUsingEveryValueTheDefaultWordingShows_ShouldReportNothing(string arguments)
     {
@@ -130,6 +142,8 @@ public sealed class InlineTextValuesAnalyzerTests
     [Arguments("""en: $"{(count == 1 ? "One item" : "More items")} for you", nl: "Artikelen voor jou", enGb: "Items for you" """)]
     [Arguments("""en: $"{count switch { 1 => "One item", _ => "More items" }}", nl: "Artikelen", enGb: "Items" """)]
     [Arguments("""en: $"{(name is "" ? "Nobody" : "Somebody")} is here", nl: "Er is iemand", enGb: "Somebody is here" """)]
+    [Arguments("""en: (count == 1 ? "One item" : "More items") + " for you", nl: "Artikelen voor jou", enGb: "Items for you" """)]
+    [Arguments("""en: "Items: " + (count switch { 1 => "one", _ => "more" }), nl: "Artikelen", enGb: "Items" """)]
     public async Task ValueTheDefaultWordingOnlyChoosesBy_ShouldReportNothing(string arguments)
     {
         // Arrange & Act
@@ -147,6 +161,9 @@ public sealed class InlineTextValuesAnalyzerTests
     [Arguments("""en: $"Line{Environment.NewLine}break", nl: "Regeleinde", enGb: "Line break" """)]
     [Arguments("""en: $"{items.Count(item => item.Length > 3)} long items", nl: $"{items.Count(x => x.Length > 3)} lange artikelen", enGb: $"{items.Length} items" """)]
     [Arguments("""en: $"{(items is [var first, ..] ? first : "Nothing")} first", nl: $"{items.Length} artikelen", enGb: $"{items.Length} items" """)]
+    [Arguments("""en: Brand + " shop", nl: "Winkel", enGb: "Shop" """)]
+    [Arguments("""en: "Today is " + DateTime.Today.ToString("D"), nl: "Vandaag", enGb: "Today" """)]
+    [Arguments("""en: "Long items: " + items.Count(item => item.Length > 3), nl: $"{items.Length} artikelen", enGb: $"{items.Length} items" """)]
     public async Task WhatIsNoValueOfTheCaller_ShouldReportNothing(string arguments)
     {
         // Arrange & Act
@@ -246,6 +263,8 @@ public sealed class InlineTextValuesAnalyzerTests
     [Arguments("""en: $"Hello, {name}!", nl: DescribeShop(), enGb: $"Hello, {name}!" """, "")]
     [Arguments("""en: english, nl: "Hallo!", enGb: "Hello!" """, """var english = $"Hello, {name}!";""")]
     [Arguments("""en: string.Format("Hello, {0}!", name), nl: "Hallo!", enGb: "Hello!" """, "")]
+    [Arguments("""en: name, nl: "Hallo!", enGb: "Hello!" """, "")]
+    [Arguments("""en: name.ToUpperInvariant(), nl: "Hallo!", enGb: "Hello!" """, "")]
     public async Task WordingNotWrittenInPlace_ShouldReportNothing(string arguments, string statements)
     {
         // Arrange & Act
@@ -397,6 +416,29 @@ public sealed class InlineTextValuesAnalyzerTests
             ignoreOrder: true);
         diagnostics.Select(static diagnostic => diagnostic.GetMessage()).Distinct(StringComparer.Ordinal).ShouldHaveSingleItem()
             .ShouldBe("The 'nl' wording doesn't use 'name', but the 'en' wording shows it. Use 'name' in every language, or users of 'nl' won't see it.");
+    }
+
+    [Test]
+    [Arguments("""LocalizedText.Inline(en: "Hello " + name, nl: "Hallo")""")]
+    [Arguments("""LocalizedText.Inline(en: $"Hello {name ?? "you"}", nl: "Hallo jij")""")]
+    public async Task WordingOfTwoLanguagesLeavingOutNullableValue_ShouldReportLOC402(string text)
+    {
+        // Arrange & Act: a value that may be null, shown in a concatenation or with a fallback.
+        var diagnostics = await AnalyzeAsync($$"""
+            using CodeChops.Idioma;
+
+            [assembly: SupportedLanguages("en", "nl")]
+
+            namespace TestApp;
+
+            public static class Texts
+            {
+                public static string Greeting(string? name) => {{text}};
+            }
+            """);
+
+        // Assert
+        diagnostics.ShouldHaveSingleItem().GetMessage().ShouldBe("The 'nl' wording doesn't use 'name', but the 'en' wording shows it. Use 'name' in every language, or users of 'nl' won't see it.");
     }
 
     [Test]

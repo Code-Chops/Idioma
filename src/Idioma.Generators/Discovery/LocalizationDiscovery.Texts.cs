@@ -373,7 +373,8 @@ internal static partial class LocalizationDiscovery
 
             foreach (var member in @enum.GetMembers())
             {
-                if (member is not IFieldSymbol { HasConstantValue: true, ConstantValue: { } value })
+                // A member whose name is being typed is no text (TextParameters.IsNamed).
+                if (member is not IFieldSymbol { HasConstantValue: true, ConstantValue: { } value } || !TextParameters.IsNamed(member))
                     continue;
 
                 members.Add(new LocalizedEnumMember(member.Name, IsFirstOfItsValue: values.Add(value)));
@@ -449,7 +450,8 @@ internal static partial class LocalizationDiscovery
 
     /// <summary>
     /// Whether a member has the shape of a text without parameters: a public instance <see cref="string"/> property with
-    /// a public getter, that isn't an indexer or an explicit interface implementation.
+    /// a public getter, that isn't an indexer or an explicit interface implementation. One whose name is being typed is
+    /// left out (<see cref="TextParameters.IsNamed"/>).
     /// </summary>
     public static bool IsPublicStringProperty(ISymbol member, out IPropertySymbol property)
     {
@@ -463,7 +465,7 @@ internal static partial class LocalizationDiscovery
             GetMethod.DeclaredAccessibility: Accessibility.Public,
             ExplicitInterfaceImplementations.Length: 0,
             Type.SpecialType: SpecialType.System_String,
-        };
+        } && TextParameters.IsNamed(member);
 
         return isPublicStringProperty;
     }

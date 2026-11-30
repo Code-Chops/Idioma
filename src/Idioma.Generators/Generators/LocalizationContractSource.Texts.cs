@@ -4,9 +4,21 @@ namespace CodeChops.Idioma.Generators;
 internal static partial class LocalizationContractSource
 {
     /// <summary>
+    /// The method of <c>TextsByValue</c> that gives the text of a value, or <c>ToString()</c> for a value without one.
+    /// </summary>
+    private const string TextOfName = "TextOf";
+
+    /// <summary>
     /// The method of <c>TextsByValue</c> that gives <see langword="null"/> for a value without a text.
     /// </summary>
-    private const string FindName = "Find";
+    private const string TextOrNullOfName = "TextOrNullOf";
+
+    /// <summary>
+    /// The names inside <c>TextsByValue</c> that would hide an enum or a class of the same name there: its methods before
+    /// a member (<c>CS0119</c>), and its type parameter anywhere.
+    /// </summary>
+    // Not the parameter value, which is of the enum's type, so value.Pending names the member as the type would.
+    private static readonly string[] NamesInsideLookup = [TextOfName, TextOrNullOfName, "TContract"];
 
     private const string TextKeysName = "TextKeysOf";
 
@@ -92,7 +104,7 @@ internal static partial class LocalizationContractSource
                 values = $"({arguments})";
             }
 
-            sb.AppendLine($"    public static {(HidesObjectMember(member) ? "new " : "")}string {memberName}({ContractTypeNames.RenderParameters(member, contract.Namespace)}) => GetLocalizationSetForValues<{name}>()?.{memberName}({arguments}) ?? ResolveWording<{name}, {file.DefaultSet}, {valuesType}>({nameLiteral}, {selector}, {values});");
+            sb.AppendLine($"    public static {(HidesObjectMember(member) ? "new " : "")}string {memberName}({ContractTypeNames.RenderParameters(member, contract.Namespace)}) => GetLocalizationSet<{name}>()?.{memberName}({arguments}) ?? ResolveWording<{name}, {file.DefaultSet}, {valuesType}>({nameLiteral}, {selector}, {values});");
         }
 
         foreach (var @enum in contract.Enums)
@@ -141,7 +153,7 @@ internal static partial class LocalizationContractSource
                 /// A value that isn't a member of the enum, such as a combination of flags, shows as <c>ToString()</c> writes it.
                 /// </remarks>
                 {GeneratedFile.ImportedCodeAttributes}
-                {(@enum.IsPublic ? "public" : "internal")} static string {LocalizationSetsAnalysis.LookupName}({type} value) => TextsByValue<{name}>.Get(value);
+                {(@enum.IsPublic ? "public" : "internal")} static string {LocalizationSetsAnalysis.LookupName}({type} value) => TextsByValue<{name}>.{TextOfName}(value);
             """);
 
         // No GetText() where the enum's assembly has one already (AppendEnumTextsRegistration), because a second would
@@ -163,23 +175,24 @@ internal static partial class LocalizationContractSource
                         /// A value that isn't a member of the enum, such as a combination of flags, shows as <c>ToString()</c> writes it.
                         /// </remarks>
                         {{GeneratedFile.ImportedCodeAttributes}}
-                        {{extensionAccessibility}} string {{LocalizationSetsAnalysis.ExtensionName}}() => TextsByValue<{{name}}>.Get(value);
+                        {{extensionAccessibility}} string {{LocalizationSetsAnalysis.ExtensionName}}() => TextsByValue<{{name}}>.{{TextOfName}}(value);
                     }
                 """);
         }
 
         var arms = new StringBuilder();
+        var typeInsideLookup = GetTypeInsideLookup(@enum, type, contract.Namespace);
 
         foreach (var member in members)
         {
-            arms.AppendLine($"        {type}.{CodeEscaping.EscapeIdentifier(member.Name)} => {NameText(file, texts.First(text => String.Equals(text.Name, member.Name, StringComparison.Ordinal)))},");
+            arms.AppendLine($"        {typeInsideLookup}.{CodeEscaping.EscapeIdentifier(member.Name)} => {NameText(file, texts.First(text => String.Equals(text.Name, member.Name, StringComparison.Ordinal)))},");
         }
 
         if (lookups.Length > 0)
             lookups.AppendLine();
 
         lookups.AppendLine($$"""
-                internal static string Get({{type}} value) => value switch
+                internal static string {{TextOfName}}({{typeInsideLookup}} value) => value switch
                 {
             """);
         lookups.Append(arms);
@@ -194,7 +207,7 @@ internal static partial class LocalizationContractSource
         {
             lookups.AppendLine($$"""
 
-                    internal static string? {{FindName}}({{type}} value) => value switch
+                    internal static string? {{TextOrNullOfName}}({{typeInsideLookup}} value) => value switch
                     {
                 """);
             lookups.Append(arms);
@@ -203,6 +216,24 @@ internal static partial class LocalizationContractSource
                     };
                 """);
         }
+    }
+
+    /// <summary>
+    /// The enum's type as the methods of <c>TextsByValue</c> write it, for their parameter and before each member. An
+    /// enum of the contract's namespace stands by its name alone, unless a name inside the class would hide it
+    /// (<see cref="NamesInsideLookup"/>). Then it takes its namespace.
+    /// </summary>
+    // Only then, because a type named like the first part of the namespace, as a class Shop in a namespace Shop, would
+    // hide that namespace. An enum of the global namespace has none to take, so an enum named TextOf there doesn't
+    // compile.
+    private static string GetTypeInsideLookup(LocalizedEnum @enum, string type, string contractNamespace)
+    {
+        var firstName = type.Split('.', '<')[0];
+        var isHidden = NamesInsideLookup.Contains(firstName, StringComparer.Ordinal);
+        var standsAlone = @enum.Namespace.Length > 0 && String.Equals(@enum.Namespace, contractNamespace, StringComparison.Ordinal);
+
+        var typeInsideLookup = isHidden && standsAlone ? $"{CodeEscaping.EscapeNamespace(@enum.Namespace)}.{type}" : type;
+        return typeInsideLookup;
     }
 
     /// <summary>
@@ -293,7 +324,7 @@ internal static partial class LocalizationContractSource
             """);
 
         foreach (var @enum in contract.Enums.Where(static @enum => @enum.HasTextsOfItsAssembly))
-            sb.AppendLine($"        RegisterEnumTexts<{ContractTypeNames.RenderType(@enum.Type, contract.Namespace)}, {file.ContractName}>(TextsByValue<{file.ContractName}>.{FindName});");
+            sb.AppendLine($"        RegisterEnumTexts<{ContractTypeNames.RenderType(@enum.Type, contract.Namespace)}, {file.ContractName}>(TextsByValue<{file.ContractName}>.{TextOrNullOfName});");
 
         sb.AppendLine("""
                 }

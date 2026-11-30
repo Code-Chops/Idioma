@@ -151,7 +151,7 @@ public sealed class ParameterNamesCodeFixProvider : CodeFixProvider
             renamed.Add(parameters[i].Identifier, expected[i]);
         }
 
-        if (UsesName(method, parametersToRename.Values))
+        if (CodeFixSupport.UsesName(method, parametersToRename.Values))
             return null;
 
         foreach (var identifier in method.DescendantNodes(descendIntoTrivia: true).OfType<IdentifierNameSyntax>())
@@ -212,20 +212,6 @@ public sealed class ParameterNamesCodeFixProvider : CodeFixProvider
     {
         var isOrder = names.OrderBy(static name => name, StringComparer.Ordinal).SequenceEqual(expected.OrderBy(static name => name, StringComparer.Ordinal), StringComparer.Ordinal);
         return isOrder;
-    }
-
-    /// <summary>
-    /// Whether a name stands in a method already as an identifier, not counting doc comment element and attribute names.
-    /// </summary>
-    private static bool UsesName(MethodDeclarationSyntax method, IEnumerable<string> names)
-    {
-        var set = new HashSet<string>(names, StringComparer.Ordinal);
-
-        var usesName = method
-            .DescendantTokens(descendIntoTrivia: true)
-            .Any(token => token.IsKind(SyntaxKind.IdentifierToken) && token.Parent is not XmlNameSyntax && set.Contains(token.ValueText));
-
-        return usesName;
     }
 
     /// <summary>

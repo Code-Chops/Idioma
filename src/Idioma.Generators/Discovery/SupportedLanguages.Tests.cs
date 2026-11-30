@@ -267,6 +267,27 @@ public sealed class SupportedLanguagesTests
     }
 
     [Test]
+    [Arguments("ConfirmYesNoNo", "en,no", "ConfirmYesNo", null)] // Norwegian, not no-NO
+    [Arguments("ReviewItIt", "en,it", "ReviewIt", null)] // Italian, not it-IT
+    [Arguments("ConfirmYesNoDe", "en,no", "ConfirmYesNo", null)] // German, not no-DE
+    [Arguments("MyConfirmYesNoNo", "en,no", "ConfirmYesNo", null)] // A rewording of the Norwegian set
+    [Arguments("ConfirmYesNoNo", "en,no,no-NO", "ConfirmYesNo", null)]
+    [Arguments("ConfirmYesNoNoNo", "en,no,no-NO", "ConfirmYesNo", "no-NO")]
+    [Arguments("ShopLocalizationDeDe", "de", "ShopLocalization", "de-DE")]
+    [Arguments("ShopLocalizationNoNo", "en,no", "ShopLocalization", "no-NO")]
+    [Arguments("ShopLocalizationFrCa", "fr,ca", "ShopLocalization", "fr-CA")] // Canadian French, not Catalan
+    [Arguments("YesNoDe", "en,no,de", "YesNo", null)]
+    [Arguments("ConfirmYesNoNo", "en,no", "Shop", "no-NO")] // A contract of no reading leaves the rules as they are
+    public void FindNamedLanguage_ShouldTakeTheReadingThatLeavesTheNameOfItsContract(string typeName, string codes, string baseName, string? expected)
+    {
+        // Arrange & Act: null leaves the name to its last two letters.
+        var language = SupportedLanguages.FindNamedLanguage(typeName, codes.Split(','), [baseName]);
+
+        // Assert
+        language.ShouldBe(expected);
+    }
+
+    [Test]
     public void Normalize_ShouldAgreeWithCultureNamesOfRuntime()
     {
         // Arrange

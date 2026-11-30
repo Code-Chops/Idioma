@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
+using CodeChops.Idioma.Generators;
 using Microsoft.CodeAnalysis.Text;
 
 namespace CodeChops.Idioma.CodeFixes;
@@ -20,7 +21,8 @@ public sealed partial class PlaceholderCodeFixProvider
         private static readonly ConditionalWeakTable<SyntaxTree, ConcurrentDictionary<string, ImmutableArray<TextSpan>>> UsesPerTree = new();
 
         private object Gate { get; } = new();
-        private Dictionary<PropertyDeclarationSyntax, Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax>?> Fixes { get; } = [];
+        private Dictionary<PropertyDeclarationSyntax, TextFix?> Fixes { get; } = [];
+        private HashSet<string> NamesOfFixes { get; } = new(StringComparer.Ordinal);
         private HashSet<string> ExpectedNames { get; } = new(StringComparer.Ordinal);
         private Dictionary<string, ImmutableArray<IdentifierNameSyntax>> UsesByName { get; } = new(StringComparer.Ordinal);
         private Dictionary<INamedTypeSymbol, List<INamedTypeSymbol>>? ClassesByBase { get; set; }
@@ -37,9 +39,9 @@ public sealed partial class PlaceholderCodeFixProvider
         /// <summary>
         /// The fix of a property, found with <paramref name="find"/> the first time.
         /// </summary>
-        public Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax>? GetOrAddFix(
+        public TextFix? GetOrAddFix(
             PropertyDeclarationSyntax property,
-            Func<Dictionary<MemberDeclarationSyntax, MemberDeclarationSyntax>?> find)
+            Func<TextFix?> find)
         {
             lock (this.Gate)
             {
@@ -50,13 +52,27 @@ public sealed partial class PlaceholderCodeFixProvider
             var found = find();
 
             lock (this.Gate)
+            {
                 this.Fixes[property] = found;
+
+                foreach (var text in found?.Properties ?? [])
+                    this.NamesOfFixes.Add(AnalyzerSupport.GetTextName(text));
+            }
 
             return found;
         }
 
         /// <summary>
-        /// The top-level classes of this assembly that derive from a class, directly or not.
+        /// The names of the texts with a fix so far, which "Fix all" finds all of before it applies them.
+        /// </summary>
+        public string[] GetNamesOfFixes()
+        {
+            lock (this.Gate)
+                return [.. this.NamesOfFixes];
+        }
+
+        /// <summary>
+        /// The classes of this assembly that derive from a class, directly or not, nested ones included.
         /// </summary>
         public IReadOnlyList<INamedTypeSymbol> FindClassesDerivingFrom(INamedTypeSymbol @base)
         {
@@ -68,7 +84,8 @@ public sealed partial class PlaceholderCodeFixProvider
         }
 
         /// <summary>
-        /// The top-level classes of this assembly that implement an interface, directly or not.
+        /// The classes and structs of this assembly that implement an interface, directly or not, nested ones included,
+        /// such as a test double.
         /// </summary>
         public IReadOnlyList<INamedTypeSymbol> FindClassesImplementing(INamedTypeSymbol @interface)
         {
@@ -87,7 +104,7 @@ public sealed partial class PlaceholderCodeFixProvider
             var byBase = new Dictionary<INamedTypeSymbol, List<INamedTypeSymbol>>(SymbolEqualityComparer.Default);
             var byInterface = new Dictionary<INamedTypeSymbol, List<INamedTypeSymbol>>(SymbolEqualityComparer.Default);
 
-            foreach (var type in CodeFixSupport.GetClasses(this.Compilation.Assembly.GlobalNamespace))
+            foreach (var type in CodeFixSupport.GetClassesAndStructs(this.Compilation.Assembly.GlobalNamespace))
             {
                 for (var @base = type.BaseType; @base is { SpecialType: not SpecialType.System_Object }; @base = @base.BaseType)
                     Add(byBase, @base, type);

@@ -56,7 +56,7 @@ public static partial class OrderStatusLocalization
     /// A value that isn't a member of the enum, such as a combination of flags, shows as <c>ToString()</c> writes it.
     /// </remarks>
     [GeneratedCode("CodeChops.Idioma", "{PackageVersion}"), ExcludeFromCodeCoverage]
-    public static string GetTextByValue(OrderStatus value) => TextsByValue<IOrderStatusLocalization>.Get(value);
+    public static string GetTextByValue(OrderStatus value) => TextsByValue<IOrderStatusLocalization>.TextOf(value);
 
     /// <param name="value">The value to give the text of.</param>
     extension(OrderStatus value)
@@ -68,7 +68,7 @@ public static partial class OrderStatusLocalization
         /// A value that isn't a member of the enum, such as a combination of flags, shows as <c>ToString()</c> writes it.
         /// </remarks>
         [GeneratedCode("CodeChops.Idioma", "{PackageVersion}"), ExcludeFromCodeCoverage]
-        public string GetText() => TextsByValue<IOrderStatusLocalization>.Get(value);
+        public string GetText() => TextsByValue<IOrderStatusLocalization>.TextOf(value);
     }
 
     /// <summary>
@@ -116,7 +116,7 @@ public interface IOrderStatusLocalization
 [GeneratedCode("CodeChops.Idioma", "{PackageVersion}"), ExcludeFromCodeCoverage]
 file static class TextsByValue<TContract>
 {
-    internal static string Get(OrderStatus value) => value switch
+    internal static string TextOf(OrderStatus value) => value switch
     {
         OrderStatus.Pending => OrderStatusLocalization.Pending,
         OrderStatus.Shipped => OrderStatusLocalization.Shipped,

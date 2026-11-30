@@ -597,6 +597,38 @@ public sealed partial class LocalizationSetsPartTests
     }
 
     [Test]
+    [Arguments("public string  => \"Typing\";", "public string  => \"Typen\";")]
+    [Arguments("public string Greeting(string) => \"Hello\";", "public string Greeting(string) => \"Hallo\";")]
+    [Arguments("public string Greeting(string name, ) => \"Hello\";", "public string Greeting(string name, ) => \"Hallo\";")]
+    public void TextWhoseNameIsBeingTyped_ShouldLeaveTheGeneratedFilesWithoutErrors(string english, string dutch)
+    {
+        // Arrange: a name not typed yet, which the set's own file reports (CS1001).
+        var source = $$"""
+            {{Header}}
+
+            public sealed class ShopLocalizationEn : ILocalizationSet, IShopLocalization
+            {
+                public string Checkout => "Checkout";
+                {{english}}
+            }
+
+            public sealed class ShopLocalizationNl : ILocalizationSet, IShopLocalization
+            {
+                public string Checkout => "Afrekenen";
+                {{dutch}}
+            }
+            """;
+
+        // Act
+        var errors = GeneratorTestHelper.CompileWithGenerators(source);
+
+        // Assert: the user's own errors, and none in a generated file, so the error list shows each once.
+        errors.ShouldNotBeEmpty();
+        errors.Where(static error => error.Location.SourceTree?.FilePath.EndsWith(".g.cs", StringComparison.Ordinal) is true).ShouldBeEmpty();
+        ContractText(Run(source)).ShouldContain("string Checkout { get; }");
+    }
+
+    [Test]
     public void File_ShouldImportTheFrameworkAndNoAlias()
     {
         // Arrange & Act

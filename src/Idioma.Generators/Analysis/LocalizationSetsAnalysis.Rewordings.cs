@@ -14,24 +14,40 @@ internal sealed partial record LocalizationSetsAnalysis
     /// </list>
     /// </summary>
     /// <remarks>
-    /// A set marked <c>[ExcludeFromLocalizationDiscovery]</c> is registered by hand and wins over every other set, so
-    /// neither rule applies to it. It does serve its language, so it settles <c>LOC208</c> for its region. A rewording
-    /// that can't be registered (<c>LOC207</c>) never shows, so neither rule applies to it either.
+    /// <para>
+    /// A set marked <c>[ExcludeFromLocalizationDiscovery]</c> is registered by hand. It wins over every other set of its
+    /// own language, so <c>LOC209</c> doesn't apply to it. It doesn't reach a region of its language that has a set, so
+    /// <c>LOC208</c> does. It serves its language, so it settles <c>LOC208</c> for its region too.
+    /// </para>
+    /// <para>
+    /// A rewording that can't be registered (<c>LOC207</c>) never shows, so neither rule applies to it.
+    /// </para>
     /// </remarks>
+    /// <param name="attribute">
+    /// Where <c>[assembly: SupportedLanguages]</c> is, at which two rewordings of referenced assemblies are reported.
+    /// </param>
+    /// <param name="isApplication">
+    /// Whether this assembly is the app, whose registrar decides the order every library registers in.
+    /// </param>
     public static EquatableArray<LocalizationSetsFinding> FindRewordingGaps(
         EquatableArray<DiscoveredLocalization> discovered,
-        EquatableArray<ReferencedLocalization> references)
+        EquatableArray<ReferencedLocalization> references,
+        DiagnosticLocation attribute = default,
+        bool isApplication = false)
     {
         var ownSets = LocalizationDiscovery.Merge(discovered);
 
-        var ownRewordings = ownSets
-            .Where(static set => set is { IsExcluded: false, Reworded: not null, RegistrationProblem: null })
+        // One registered by hand needs no registration, so its constructor doesn't count.
+        var shownRewordings = ownSets
+            .Where(static set => set.Reworded is not null && (set.IsExcluded || set.RegistrationProblem is null))
             .OrderBy(static set => set.MetadataName, StringComparer.Ordinal)
             .ToImmutableArray();
 
+        var ownRewordings = shownRewordings.Where(static set => !set.IsExcluded).ToImmutableArray();
+
         var findings = ImmutableArray.CreateBuilder<LocalizationSetsFinding>();
 
-        ReportUnreachedRegionalSets(ownSets, ownRewordings, references, findings);
+        ReportUnreachedRegionalSets(ownSets, shownRewordings, references, findings);
 
         var referencedRewordings = references
             .SelectMany(static reference => reference.Sets
@@ -41,7 +57,9 @@ internal sealed partial record LocalizationSetsAnalysis
                 .Select(group => Rewording.Of(group.First(), reference.AssemblyName)))
             .ToImmutableArray();
 
-        ReportRewordingsOfReferencedSets([.. ownRewordings.Select(Rewording.Of)], referencedRewordings, references, findings);
+        var registrationOrder = new RegistrationOrder(references, isApplication);
+
+        ReportRewordingsOfReferencedSets([.. ownRewordings.Select(Rewording.Of)], referencedRewordings, registrationOrder, attribute, findings);
 
         return new EquatableArray<LocalizationSetsFinding>(findings.ToImmutable());
     }
@@ -49,6 +67,7 @@ internal sealed partial record LocalizationSetsAnalysis
     /// <summary>
     /// Reports a regional set of the reworded set's assembly that no set of this assembly serves (<c>LOC208</c>).
     /// </summary>
+    /// <param name="ownRewordings">The rewordings of this assembly that show, those registered by hand included.</param>
     private static void ReportUnreachedRegionalSets(
         ImmutableArray<DiscoveredLocalization> ownSets,
         ImmutableArray<DiscoveredLocalization> ownRewordings,
@@ -103,12 +122,14 @@ internal sealed partial record LocalizationSetsAnalysis
 
     /// <summary>
     /// Reports two rewordings for one language that share a set, neither deriving from the other (<c>LOC209</c>): one
-    /// of this assembly next to one of a referenced assembly, or two of referenced assemblies, which have no location.
+    /// of this assembly next to one of a referenced assembly, or two of referenced assemblies, which are reported at
+    /// <paramref name="attribute"/>.
     /// </summary>
     private static void ReportRewordingsOfReferencedSets(
         ImmutableArray<Rewording> own,
         ImmutableArray<Rewording> referenced,
-        EquatableArray<ReferencedLocalization> references,
+        RegistrationOrder registrationOrder,
+        DiagnosticLocation attribute,
         ImmutableArray<LocalizationSetsFinding>.Builder findings)
     {
         var all = own.Concat(referenced).ToImmutableArray();
@@ -136,12 +157,19 @@ internal sealed partial record LocalizationSetsAnalysis
                 else if (!String.Equals(first.AssemblyName, second.AssemblyName, StringComparison.Ordinal)
                          && !own.Any(rewording => rewording.DerivesFrom(first) || rewording.DerivesFrom(second)))
                 {
-                    var shown = FindShownReferenced(first, second, references);
+                    // The one that registers last shows.
+                    var shown = registrationOrder.RegistersAfter(first.AssemblyName!, second.AssemblyName!) switch
+                    {
+                        true => first,
+                        false => second,
+                        null => null,
+                    };
+
                     var (named, other) = shown is null || ReferenceEquals(shown, first) ? (first, second) : (second, first);
 
                     findings.Add(new LocalizationSetsFinding(
                         LocalizationSetsRule.RewordingsDontAddUp,
-                        default,
+                        attribute,
                         new EquatableArray<string>([named.Name, other.Name, shared, shown is null ? "one of them" : $"'{shown.Name}'", "Derive one from the other, so both show"])));
                 }
             }
@@ -183,26 +211,126 @@ internal sealed partial record LocalizationSetsAnalysis
     }
 
     /// <summary>
-    /// Which of two rewordings of different referenced assemblies shows: that of the assembly that references the
-    /// other's, because it registers last. <see langword="null"/> where the build can't tell.
+    /// The order in which the referenced assemblies register their sets, as far as this build can tell. A registrar
+    /// first calls the registrars of the assemblies its assembly references, so an assembly registers after each one it
+    /// references, directly or through another. The app's registrar decides the rest. It calls the registrar of each
+    /// assembly it references, in the order of their names (<see cref="LocalizationRegistrationPart.GetRegistrarName"/>).
     /// </summary>
-    private static Rewording? FindShownReferenced(
-        Rewording first,
-        Rewording second,
-        EquatableArray<ReferencedLocalization> references)
+    /// <remarks>
+    /// The registrar of an assembly with sets is public, so another one calls it. One of an assembly with standalone
+    /// texts alone may be public, for the texts on its members, so the build can't tell the order around it.
+    /// </remarks>
+    private sealed class RegistrationOrder
     {
-        if (References(first, second))
-            return first;
+        private Dictionary<string, ReferencedLocalization> ByName { get; } = new(StringComparer.Ordinal);
 
-        if (References(second, first))
-            return second;
+        /// <summary>
+        /// Where each assembly with sets registers among the others, in an app. <see langword="null"/> in any other
+        /// assembly.
+        /// </summary>
+        private Dictionary<string, int>? Positions { get; }
 
-        return null;
-
-        bool References(Rewording rewording, Rewording other)
+        public RegistrationOrder(EquatableArray<ReferencedLocalization> references, bool isApplication)
         {
-            return references.Any(reference => String.Equals(reference.AssemblyName, rewording.AssemblyName, StringComparison.Ordinal)
-                                               && reference.References.Contains(other.AssemblyName!, StringComparer.Ordinal));
+            foreach (var reference in references)
+                this.ByName[reference.AssemblyName] = reference;
+
+            if (isApplication)
+                this.Positions = this.FindPositions();
+        }
+
+        /// <summary>
+        /// Whether one assembly registers its sets after another, or <see langword="null"/> where the build can't tell.
+        /// </summary>
+        public bool? RegistersAfter(string assembly, string other)
+        {
+            if (this.Reaches(assembly, other))
+                return true;
+
+            if (this.Reaches(other, assembly))
+                return false;
+
+            // An assembly whose registrar may be public could call either first.
+            if (this.Positions is null
+                || this.ByName.Values.Any(reference => IsUncertain(reference) && (this.Reaches(reference.AssemblyName, assembly)
+                    || this.Reaches(reference.AssemblyName, other)))
+                || !this.Positions.TryGetValue(assembly, out var position)
+                || !this.Positions.TryGetValue(other, out var otherPosition))
+            {
+                return null;
+            }
+
+            return position > otherPosition;
+        }
+
+        /// <summary>
+        /// Whether an assembly references another, directly or through referenced assemblies with sets, whose
+        /// registrars each call the next.
+        /// </summary>
+        private bool Reaches(string assembly, string other)
+        {
+            var visited = new HashSet<string>(StringComparer.Ordinal);
+            var pending = new Stack<string>([assembly]);
+
+            while (pending.Count > 0)
+            {
+                if (!this.ByName.TryGetValue(pending.Pop(), out var reference))
+                    continue;
+
+                foreach (var name in reference.References)
+                {
+                    if (String.Equals(name, other, StringComparison.Ordinal))
+                        return true;
+
+                    if (this.ByName.TryGetValue(name, out var next) && next.Sets.Length > 0 && visited.Add(name))
+                        pending.Push(name);
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// The position of each assembly with sets as the app's registrar registers it, each after those it references.
+        /// </summary>
+        private Dictionary<string, int> FindPositions()
+        {
+            var positions = new Dictionary<string, int>(StringComparer.Ordinal);
+            var visiting = new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (var name in this.OrderByRegistrar(this.ByName.Keys))
+                Visit(name);
+
+            return positions;
+
+            void Visit(string name)
+            {
+                if (positions.ContainsKey(name) || !visiting.Add(name))
+                    return;
+
+                foreach (var referenced in this.OrderByRegistrar(this.ByName[name].References))
+                    Visit(referenced);
+
+                positions.Add(name, positions.Count);
+            }
+        }
+
+        /// <summary>
+        /// The assemblies with sets among the names, in the order their registrars are called.
+        /// </summary>
+        private IEnumerable<string> OrderByRegistrar(IEnumerable<string> names)
+        {
+            var ordered = names
+                .Where(name => this.ByName.TryGetValue(name, out var reference) && reference.Sets.Length > 0)
+                .OrderBy(static name => LocalizationRegistrationPart.GetRegistrarName(name), StringComparer.Ordinal);
+
+            return ordered;
+        }
+
+        private static bool IsUncertain(ReferencedLocalization reference)
+        {
+            var isUncertain = reference is { Sets.Length: 0, HasStandaloneTexts: true };
+            return isUncertain;
         }
     }
 

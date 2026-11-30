@@ -32,7 +32,11 @@ internal static class ReferencedLocalizationReader
                 if (String.Equals(name, PackageNames.LocalizationSetAttribute, StringComparison.Ordinal)
                     && attribute.ConstructorArguments is [{ Value: string contract }, { Value: string language }, { Value: string set }, var reworded, { Kind: TypedConstantKind.Array } bases])
                 {
-                    var baseNames = bases.Values.Select(static name => name.Value).OfType<string>().ToImmutableArray();
+                    // An attribute written by hand can pass null for the bases, whose Values would throw.
+                    var baseNames = bases.IsNull
+                        ? ImmutableArray<string>.Empty
+                        : bases.Values.Select(static name => name.Value).OfType<string>().ToImmutableArray();
+
                     sets.Add(new ProvidedLocalizationSet(contract, language, set, reworded.Value as string, new EquatableArray<string>(baseNames)));
 
                     if (read.Add(contract) && ReadSetOfEnum(assembly, contract, compilation) is { } setOfEnum)

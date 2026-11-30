@@ -373,7 +373,7 @@ internal static partial class LocalizationDiscovery
     /// </summary>
     public static bool ImplementsContract(DiscoveredLocalization set)
     {
-        var implementsContract = set.ContractNames.Length > 0 || set.OwnContractNames.Length > 0 || set.ImplementsInternalContract;
+        var implementsContract = set.ContractNames.Length > 0 || set.OwnContracts.Length > 0 || set.ImplementsInternalContract;
         return implementsContract;
     }
 

@@ -74,10 +74,13 @@ if $aot; then
 fi
 
 # The tables alone go to a folder the repository keeps, next to the logs it doesn't. Commit them with the numbers of
-# docs/performance.md, so that each number there can be traced to the run it comes from.
+# docs/performance.md, so that each number there can be traced to the run it comes from. Only the tables this run wrote
+# replace those there, so a run without the wasm-tools workload keeps the AOT table that docs/performance.md quotes.
 kept="$here/results"
 mkdir -p "$kept"
-rm -f "$kept"/*.md
 cp "$results"/[1-5]-*.md "$kept"
 
 echo "The tables are in $kept, and the logs in $results."
+if ! $aot; then
+  echo "This run skipped AOT, so 3-wasm-aot.md is that of an earlier run, and 4-download-sizes.md has no sizes with AOT."
+fi

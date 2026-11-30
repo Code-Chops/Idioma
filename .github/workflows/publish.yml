@@ -11,6 +11,12 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
+# A second run of the same tag waits for the first instead of cancelling it, because a push cut off halfway leaves a
+# version on nuget.org without its symbols, or missing from GitHub Packages.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
@@ -52,6 +58,10 @@ jobs:
 
       - name: Publish a consumer of the package with NativeAOT, and run it
         run: ./tests/Idioma.AotSmoke/run.sh
+
+      # As in CI: a generator that fails on the second build of a project in the compiler server fails every later one.
+      - name: Build a consumer twice in one compiler server
+        run: ./tests/Idioma.AotSmoke/rebuild.sh
 
       # A demo fetches the published package, so a demo written for a newer API fails for every visitor until that
       # version is out. This shows that the demos run with the package the publish job pushes.
@@ -183,8 +193,11 @@ jobs:
 
       # The symbols package (.snupkg) next to the package is pushed along. A package that is there already is skipped,
       # so a run again after a push that failed halfway, such as at the symbols, pushes what's left.
+      # The key goes through the environment, so the shell reads it as a value and never as part of the script.
       - name: Push
-        run: dotnet nuget push artifacts/*.nupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push artifacts/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
 
   # Pushes the same package to GitHub Packages, so the repository's page lists it. nuget.org stays the feed to install
   # from, because GitHub's feed needs a sign-in even for a public package. It runs after the push to nuget.org, so
@@ -209,4 +222,6 @@ jobs:
 
       # GitHub Packages takes no symbols package, so the .snupkg stays behind. A run again skips what's there already.
       - name: Push
-        run: dotnet nuget push artifacts/*.nupkg --api-key ${{ secrets.GITHUB_TOKEN }} --source https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json --no-symbols --skip-duplicate
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: dotnet nuget push artifacts/*.nupkg --api-key "$GITHUB_TOKEN" --source "https://nuget.pkg.github.com/${GITHUB_REPOSITORY_OWNER}/index.json" --no-symbols --skip-duplicate

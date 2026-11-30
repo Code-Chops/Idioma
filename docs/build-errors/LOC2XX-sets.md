@@ -7,7 +7,6 @@ Each code has an example and the fix. The [list of every code](../build-errors.m
 The generator can't use the default-language set, so it writes no texts for it. A default-language set it can use:
 
 - is named after its language, such as `ShopLocalizationEn`, and a regional default language in full, such as `ShopLocalizationEnUs` for `en-US`
-- has a name that gives no other language, as `ShopLocalizationEnNl` gives `en-NL` where `nl` is the default language and `en-NL` is listed too
 - is top-level, so not nested
 - isn't file-local, generic, or abstract
 - has a public parameterless constructor
@@ -200,7 +199,7 @@ public sealed class MyShopLocalizationEnGb : ShopLocalizationEnGb
 }
 ```
 
-A set of your own for the region settles it too, and so does one you register yourself. A set marked `[ExcludeFromLocalizationDiscovery]` isn't reported, because you register it yourself and it wins over every other set. See [changing a text of a library](../libraries-and-apps.md#regional-sets).
+A set of your own for the region settles it too, and so does one you register yourself. A rewording you register yourself is reported as well, because it wins only for its own language. See [changing a text of a library](../libraries-and-apps.md#regional-sets).
 
 ## LOC209
 
@@ -233,6 +232,6 @@ It's reported where the build sees both rewordings:
 
 - At the rewording of your project, when the other is in a library it references.
 - At the one that doesn't show, when both are in your project. Merge them into one set, or derive one from the other.
-- Without a location, when both are in libraries your project references. Unless one library references the other, the build can't tell which one shows.
+- At `[assembly: SupportedLanguages]`, when both are in libraries your project references. A library registers after each library it references, so the message names its rewording. Otherwise your app's build names the one that shows, because the app decides the order. A library's build can't tell.
 
-A set marked `[ExcludeFromLocalizationDiscovery]` isn't reported, because you register it yourself and it wins over every other set. See [changing a text of a library](../libraries-and-apps.md#several-rewordings-of-one-set).
+A set marked `[ExcludeFromLocalizationDiscovery]` isn't reported, because you register it yourself and it wins over every other set of its language. See [changing a text of a library](../libraries-and-apps.md#several-rewordings-of-one-set).

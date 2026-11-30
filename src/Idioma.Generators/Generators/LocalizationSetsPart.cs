@@ -61,9 +61,16 @@ public static partial class LocalizationSetsPart
 
         context.RegisterSourceOutput(gaps, Report);
 
+        // Only an app's build knows the order every library registers in.
         var rewordingGaps = inputs.ContractDiscovery
             .Combine(references)
-            .Select(static (data, _) => LocalizationSetsAnalysis.FindRewordingGaps(data.Left.Sets, data.Right));
+            .Combine(languages)
+            .Combine(LocalizationRegistrationPart.ReadIsApplication(context))
+            .Select(static (data, _) =>
+            {
+                var (((discovery, references), languages), isApplication) = data;
+                return LocalizationSetsAnalysis.FindRewordingGaps(discovery.Sets, references, languages?.Location ?? default, isApplication);
+            });
 
         context.RegisterSourceOutput(rewordingGaps, Report);
     }

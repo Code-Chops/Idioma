@@ -18,8 +18,7 @@ public sealed partial class LocalizationRegistry
     /// language as the app's own texts do.
     /// </summary>
     /// <param name="select">Gives the text as a set of the contract words it, with its values where it takes any.</param>
-    /// <param name="takesValues">Whether the text takes values, so a method of the set words it.</param>
-    /// <param name="resolved">Where a set that words the text on every call is kept, or <see langword="null"/>.</param>
+    /// <param name="resolved">Where the set that words the texts on every call is kept, or <see langword="null"/>.</param>
     /// <exception cref="InvalidOperationException">
     /// When the set gives <see langword="null"/> as the wording, or the declared set's type gives no language.
     /// </exception>
@@ -29,7 +28,6 @@ public sealed partial class LocalizationRegistry
         Func<TContract, string?> select,
         Type defaultSetType,
         Func<ILocalizationSet> getDefaultSet,
-        bool takesValues,
         ResolvedSets<TContract>? resolved = null)
         where TContract : class
     {
@@ -40,7 +38,7 @@ public sealed partial class LocalizationRegistry
         if (showsCulture && GetWordingSet<TContract>(lookup) is { } set)
         {
             var wording = Read(set, name, select);
-            this.KeepSet(resolved, set, language: null, showsCulture, takesValues, isServed: true);
+            this.KeepSet(resolved, set, language: null, showsCulture, isServed: true);
 
             return wording;
         }
@@ -51,7 +49,7 @@ public sealed partial class LocalizationRegistry
         var entersScope = showsCulture;
 
         if (appDefaultLanguage is not null
-            && this.WordInLanguage(appDefaultLanguage, lookup, entersScope, showsCulture, takesValues, name, select, resolved) is { } appDefaultWording)
+            && this.WordInLanguage(appDefaultLanguage, lookup, entersScope, showsCulture, name, select, resolved) is { } appDefaultWording)
             return appDefaultWording;
 
         // From the set's type, so a registered set of that language words the text without the declared set being created.
@@ -59,7 +57,7 @@ public sealed partial class LocalizationRegistry
         var defaultLanguage = GetLanguageCode(defaultSetType);
 
         if (!String.Equals(defaultLanguage, appDefaultLanguage, StringComparison.Ordinal)
-            && this.WordInLanguage(defaultLanguage, lookup, entersScope, showsCulture, takesValues, name, select, resolved) is { } rewording)
+            && this.WordInLanguage(defaultLanguage, lookup, entersScope, showsCulture, name, select, resolved) is { } rewording)
             return rewording;
 
         // No registered set words it, as in a test's registry without a set of that language.
@@ -69,7 +67,7 @@ public sealed partial class LocalizationRegistry
 
         var declaredSet = (TContract)getDefaultSet();
         var defaultWording = Read(declaredSet, name, select);
-        this.KeepSet(resolved, declaredSet, defaultLanguage, showsCulture, takesValues, isServed);
+        this.KeepSet(resolved, declaredSet, defaultLanguage, showsCulture, isServed);
 
         return defaultWording;
     }
@@ -93,30 +91,29 @@ public sealed partial class LocalizationRegistry
     }
 
     /// <summary>
-    /// Keeps the set that words a text on every call. Where the text needs no scope, the generated class calls the set
-    /// itself: where the set's language serves the user's culture, or the app doesn't show that culture. Else a text with
-    /// parameters keeps it as a fallback with its language's culture, so no lookup is needed.
+    /// Keeps the set that words the texts of a contract on every call. Where they need no scope, the generated class
+    /// calls the set itself: where the set's language serves the user's culture, or the app doesn't show that culture.
+    /// Else the set is kept as a fallback with its language's culture, so a text enters that scope without a lookup.
     /// </summary>
     /// <param name="language">The set's language, which only a fallback needs, so <see langword="null"/> where it's served.</param>
     /// <param name="isServed">Whether <paramref name="language"/> serves the user's culture.</param>
-    // A property isn't kept as a fallback, because it needs a scope only where the contract lacks a set of one of the
-    // app's languages, which is LOC700.
+    // One set for a property and a method alike, also as a fallback. Texts fall back alone more often than LOC700
+    // suggests: for a plugin's contract, which no build checks, and for every culture without a set in a process that
+    // declares no languages.
     private void KeepSet<TContract>(
         ResolvedSets<TContract>? resolved,
         TContract set,
         string? language,
         bool showsCulture,
-        bool takesValues,
         bool isServed)
         where TContract : class
     {
         if (resolved is null)
             return;
 
-        var needsNoScope = !showsCulture || isServed;
-        resolved.Keep(set, forProperty: needsNoScope, forValues: needsNoScope);
-
-        if (takesValues && !needsNoScope && language is not null)
+        if (!showsCulture || isServed)
+            resolved.Keep(set);
+        else if (language is not null)
             resolved.KeepFallback(set, this.ResolveLanguage(language).Culture);
     }
 
@@ -135,7 +132,6 @@ public sealed partial class LocalizationRegistry
         CultureLookup userLookup,
         bool entersScope,
         bool showsCulture,
-        bool takesValues,
         string name,
         Func<TContract, string?> select,
         ResolvedSets<TContract>? resolved)
@@ -150,7 +146,7 @@ public sealed partial class LocalizationRegistry
             return null;
 
         var wording = Read(set, name, select);
-        this.KeepSet(resolved, set, language, showsCulture, takesValues, isServed);
+        this.KeepSet(resolved, set, language, showsCulture, isServed);
 
         return wording;
     }

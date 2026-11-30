@@ -281,6 +281,32 @@ public sealed class DerivedFromOtherLanguageCodeFixProviderTests
     }
 
     [Test]
+    public async Task SetOfAnotherLanguageThroughAbstractClass_ShouldGetNoFix()
+    {
+        // Arrange: the abstract class derives from English, and may hold what the Dutch set reads.
+        const string source = $$"""
+            {{Header}}
+
+            public abstract class ShopLocalizationShared : ShopLocalizationEn
+            {
+                protected string Brand => "Contoso";
+            }
+
+            public sealed class ShopLocalizationNl : ShopLocalizationShared
+            {
+                public override string Checkout => $"Afrekenen bij {Brand}";
+            }
+            """;
+
+        // Act
+        var fixes = await FixAsync(source);
+
+        // Assert: reported, but replacing the abstract class would lose what it holds.
+        GeneratorTestHelper.GetGeneratorDiagnostics(source).Select(static diagnostic => diagnostic.Id).ShouldBe(["LOC204"]);
+        fixes.ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task FixAll_InProject_ShouldImplementTheContractOfEverySet()
     {
         // Arrange: a Dutch set of the shop, and in another file a Dutch set of the cart, each deriving from English.

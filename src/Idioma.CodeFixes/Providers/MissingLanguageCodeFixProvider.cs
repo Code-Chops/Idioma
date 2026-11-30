@@ -57,7 +57,7 @@ public sealed partial class MissingLanguageCodeFixProvider : CodeFixProvider
     }
 
     /// <summary>
-    /// The solution with each set in a file of its own, skipping a set whose file is taken.
+    /// The solution with each set in a file of its own. A set asked for twice is added once.
     /// </summary>
     private static async Task<Solution> AddAsync(
         Solution solution,
@@ -66,17 +66,12 @@ public sealed partial class MissingLanguageCodeFixProvider : CodeFixProvider
     {
         var importsPackage = new Dictionary<ProjectId, bool>();
         var compilations = new Dictionary<ProjectId, Compilation?>();
+        var added = new HashSet<(ProjectId Project, string Namespace, string Name)>();
 
         foreach (var set in sets)
         {
-            if (solution.GetProject(set.Document.Project.Id) is not { } project || IsTaken(project, set))
+            if (solution.GetProject(set.Document.Project.Id) is not { } project || !added.Add((project.Id, set.Namespace, set.Name)))
                 continue;
-
-            if (!importsPackage.TryGetValue(project.Id, out var imports))
-            {
-                imports = !await HasGlobalUsingOfPackageAsync(set.Document.Project, cancellationToken).ConfigureAwait(false);
-                importsPackage.Add(project.Id, imports);
-            }
 
             // The compilation the diagnostic was read from, without the sets added here.
             if (!compilations.TryGetValue(project.Id, out var compilation))
@@ -85,16 +80,40 @@ public sealed partial class MissingLanguageCodeFixProvider : CodeFixProvider
                 compilations.Add(project.Id, compilation);
             }
 
+            if (!importsPackage.TryGetValue(project.Id, out var imports))
+            {
+                imports = compilation is null || !HasGlobalUsingOfPackage(compilation, cancellationToken);
+                importsPackage.Add(project.Id, imports);
+            }
+
             var (declaration, named) = compilation is null ? (set.Declaration, ImmutableSortedSet.Create<string>(StringComparer.Ordinal)) : set.NameTypes(compilation, cancellationToken);
 
             var newLine = (await set.Document.GetTextAsync(cancellationToken).ConfigureAwait(false)).ToString().Contains("\r\n") ? "\r\n" : "\n";
             var usings = imports && declaration.Contains(SupportedLanguages.SetInterface) ? named.Add(PackageNames.Namespace) : named;
             var text = Write(set.Namespace, declaration, usings, newLine);
 
-            solution = solution.AddDocument(DocumentId.CreateNewId(project.Id), set.FileName, text, set.Document.Folders, set.FilePath);
+            // A set of the same name in another namespace, which "Fix all" adds too, may have taken the file's name.
+            var placed = FindFileNames(set).Select(set.WithFileName).First(candidate => !IsTaken(project, candidate));
+
+            solution = solution.AddDocument(DocumentId.CreateNewId(project.Id), placed.FileName, text, set.Document.Folders, placed.FilePath);
         }
 
         return solution;
+    }
+
+    /// <summary>
+    /// The names a set's file may take, the first that's free: its own, then with its namespace in front, then with a
+    /// number after it.
+    /// </summary>
+    private static IEnumerable<string> FindFileNames(NewSet set)
+    {
+        yield return set.FileName;
+
+        if (set.Namespace.Length > 0)
+            yield return $"{set.Namespace}.{set.Name}.cs";
+
+        for (var number = 2; ; number++)
+            yield return $"{set.Name}.{number}.cs";
     }
 
     private static bool IsTaken(Project project, NewSet set)
@@ -146,19 +165,31 @@ public sealed partial class MissingLanguageCodeFixProvider : CodeFixProvider
     }
 
     /// <summary>
-    /// Whether a global using of the project imports the package's namespace.
+    /// Whether a global using of the project imports the package's namespace, however it's written. The SDK writes
+    /// <c>global using global::CodeChops.Idioma;</c> for <c>&lt;Using Include="CodeChops.Idioma" /&gt;</c>.
     /// </summary>
-    private static async Task<bool> HasGlobalUsingOfPackageAsync(Project project, CancellationToken cancellationToken)
+    // Bound, because the name may start with global:: or hold spaces. Only a global using is bound.
+    private static bool HasGlobalUsingOfPackage(Compilation compilation, CancellationToken cancellationToken)
     {
-        foreach (var document in project.Documents)
+        foreach (var tree in compilation.SyntaxTrees)
         {
-            if (await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false) is not CompilationUnitSyntax root)
+            if (tree.GetRoot(cancellationToken) is not CompilationUnitSyntax root)
                 continue;
+
+            SemanticModel? model = null;
 
             foreach (var directive in root.Usings)
             {
-                if (directive.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword) && directive.StaticKeyword.IsKind(SyntaxKind.None) && directive.Alias is null
-                    && String.Equals(directive.Name?.ToString(), PackageNames.Namespace, StringComparison.Ordinal))
+                if (!directive.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword) || !directive.StaticKeyword.IsKind(SyntaxKind.None) || directive.Alias is not null
+                    || directive.Name is not { } name)
+                {
+                    continue;
+                }
+
+                model ??= compilation.GetSemanticModel(tree);
+
+                if (model.GetSymbolInfo(name, cancellationToken).Symbol is INamespaceSymbol imported
+                    && String.Equals(imported.ToDisplayString(), PackageNames.Namespace, StringComparison.Ordinal))
                 {
                     return true;
                 }

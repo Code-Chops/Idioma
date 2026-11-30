@@ -145,10 +145,7 @@ public static class LocalizationRegistrationPart
                     .ToImmutableArray());
             });
 
-        // A library project can be the app, which an MSBuild property says (build/CodeChops.Idioma.props). The Android
-        // SDK sets AndroidApplication, and a hosted project, such as an AWS Lambda function, sets IdiomaApplication.
-        var isMarkedApplication = context.AnalyzerConfigOptionsProvider.Select(static (options, _) =>
-            IsTrue(options.GlobalOptions, AndroidApplicationProperty) || IsTrue(options.GlobalOptions, IdiomaApplicationProperty));
+        var isMarkedApplication = ReadIsMarkedApplication(context);
 
         // Runs on every compilation change, so it does one type lookup per reference into a plain, cacheable value.
         var assembly = context.CompilationProvider
@@ -256,6 +253,38 @@ public static class LocalizationRegistrationPart
     }
 
     /// <summary>
+    /// Whether the compilation is an app: an executable, or a library that an MSBuild property marks as the app.
+    /// </summary>
+    internal static IncrementalValueProvider<bool> ReadIsApplication(IncrementalGeneratorInitializationContext context)
+    {
+        var isApplication = context.CompilationProvider
+            .Select(static (compilation, _) => IsExecutable(compilation))
+            .Combine(ReadIsMarkedApplication(context))
+            .Select(static (data, _) => data.Left || data.Right);
+
+        return isApplication;
+    }
+
+    /// <summary>
+    /// Whether an MSBuild property marks a library project as the app (build/CodeChops.Idioma.props). The Android SDK
+    /// sets <c>AndroidApplication</c>, and a hosted project, such as an AWS Lambda function, sets
+    /// <c>IdiomaApplication</c>.
+    /// </summary>
+    private static IncrementalValueProvider<bool> ReadIsMarkedApplication(IncrementalGeneratorInitializationContext context)
+    {
+        var isMarkedApplication = context.AnalyzerConfigOptionsProvider.Select(static (options, _) =>
+            IsTrue(options.GlobalOptions, AndroidApplicationProperty) || IsTrue(options.GlobalOptions, IdiomaApplicationProperty));
+
+        return isMarkedApplication;
+    }
+
+    private static bool IsExecutable(Compilation compilation)
+    {
+        var isExecutable = compilation.Options.OutputKind is OutputKind.ConsoleApplication or OutputKind.WindowsApplication or OutputKind.WindowsRuntimeApplication;
+        return isExecutable;
+    }
+
+    /// <summary>
     /// <c>LocalizationRegistrar_My_App</c> for <c>My-App</c>, so an app can name each library's registrar unambiguously.
     /// </summary>
     internal static string GetRegistrarName(string? assemblyName)
@@ -295,7 +324,7 @@ public static class LocalizationRegistrationPart
         var assembly = new RegistrarAssembly(
             compilation.AssemblyName ?? "",
             ownName,
-            compilation.Options.OutputKind is OutputKind.ConsoleApplication or OutputKind.WindowsApplication or OutputKind.WindowsRuntimeApplication,
+            IsExecutable(compilation),
             new EquatableArray<ReferencedRegistrar>(referenced));
 
         return assembly;

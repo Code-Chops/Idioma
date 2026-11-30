@@ -221,6 +221,7 @@ public sealed class PlaceholderAnalyzerTests
     [Arguments("""en: "Total", nl: "Totaal", enGb: "Total: {0:N2}" """, "\"Total: {0:N2}\"", "The 'en-GB' wording holds the placeholder {0:N2}. Nothing fills it in")]
     [Arguments("""nl: "{1,8} van {0}", en: "Some", enGb: "Some" """, "\"{1,8} van {0}\"", "The 'nl' wording holds the placeholder {1,8}. Nothing fills it in")]
     [Arguments("""en: $"{name}", nl: $"{name}: {{0}}", enGb: $"{name}" """, ": {{0}}\"", "The 'nl' wording holds the placeholder {0}. Nothing fills it in")]
+    [Arguments("""en: "Hello!", nl: "Kies {{{0}}}", enGb: "Hello!" """, "\"Kies {{{0}}}\"", "The 'nl' wording holds the placeholder {0}. Nothing fills it in")]
     [Arguments("""en: "Hello!", nl: Wording, enGb: "Hello!" """, "nl: Wording", "The 'nl' wording holds the placeholder {0}. Nothing fills it in")]
     public async Task InlineWordingWithPlaceholder_ShouldReportLOC403(string arguments, string at, string message)
     {
@@ -228,7 +229,7 @@ public sealed class PlaceholderAnalyzerTests
         var diagnostics = await AnalyzeAsync(Inline(arguments));
 
         // Assert: at the string that holds it, with or without an alignment or a format, also in the text of an
-        // interpolated string, and at the argument for a constant it names.
+        // interpolated string, between braces the wording shows twice, and at the argument for a constant it names.
         var diagnostic = diagnostics.ShouldHaveSingleItem();
         diagnostic.Id.ShouldBe(PlaceholderAnalyzer.PlaceholderDiagnosticId);
         diagnostic.Id.ShouldBe("LOC403");
@@ -292,6 +293,7 @@ public sealed class PlaceholderAnalyzerTests
     [Arguments("""en: $"{0} items", nl: $"{1 + 1} stuks", enGb: "Items" """)]
     [Arguments("""en: "Use {name}", nl: "Gebruik {}", enGb: "Use { 0 } or {x0}" """)]
     [Arguments("""en: "Braces { and }", nl: "Accolades }{", enGb: "{" """)]
+    [Arguments("""en: "Type {{0}} to confirm", nl: $"Typ {{{{0}}}}", enGb: "Type {{1,8}} and {{0:N2}}" """)]
     [Arguments("""en: string.Format("Hello, {0}!", name), nl: string.Format("Hallo, {0}!", name), enGb: $"Total: {string.Format("{0:N2}", count)}" """)]
     public async Task InlineWordingWithoutPlaceholder_ShouldReportNothing(string arguments)
     {
@@ -299,7 +301,8 @@ public sealed class PlaceholderAnalyzerTests
         var diagnostics = await AnalyzeAsync(Inline(arguments));
 
         // Assert: a value of an interpolated string is no placeholder, also a number, and braces around anything but
-        // a number are text. A string passed to a method is no wording, because the method may fill the placeholder in.
+        // a number are text. So are braces the wording shows twice, as string.Format reads them, though users see them
+        // twice. A string passed to a method is no wording, because the method may fill the placeholder in.
         diagnostics.ShouldBeEmpty();
     }
 

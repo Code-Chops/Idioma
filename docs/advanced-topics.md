@@ -3,10 +3,10 @@
 The [getting started guide](../README.md#getting-started) covers what most apps need. This page explains what happens behind the texts you write, and covers the tasks the guide leaves out:
 
 - [Fallback order](#fallback-order): which wording a user sees, and [where the user's culture comes from](#the-current-culture)
-- [Texts with parameters](#texts-with-parameters): what a call does, and keeping a public method of a set from becoming a text
+- [Texts with parameters](#texts-with-parameters): what a call does, a wording chosen by a plural or a salutation, and keeping a public method of a set from becoming a text
 - [Getting a text by its key](#getting-a-text-by-its-key): for a key your code only has at run time, such as one from a database
 - [Registration](#registration): how sets register, and registering a set by hand
-- [Reading sets yourself](#reading-sets-yourself): the wording of one set, whatever the user's culture
+- [Reading sets yourself](#reading-sets-yourself): the wording of one set, whatever the user's culture, and every set and language the app registered
 - [Native AOT](#native-aot): the languages of an app published without globalization data
 - [Testing](#testing): reading a text in a test, and the languages a test project declares
 
@@ -35,6 +35,7 @@ A text takes the user's culture from `CultureInfo.CurrentUICulture`, at the mome
 
 - **An ASP.NET Core app** gives the language of the profile to request localization, which sets the culture for each request ([details](aspnet-core.md#a-language-from-the-users-profile)).
 - **A MAUI app** sets the culture when the user picks a language ([details](maui.md#switching-languages-in-the-app)).
+- **A desktop app**, such as one with WPF, does the same ([details](desktop-and-console.md#switching-languages-while-the-app-runs)).
 - **One block of code**, such as the code that writes an email, takes `UseCulture`, as below.
 
 A [text with parameters](#texts-with-parameters) formats its values for `CultureInfo.CurrentCulture`, as any interpolated string does.
@@ -80,7 +81,11 @@ public interface IShopLocalization
 
 Each call of `ShopLocalization.ItemsInCart` hands the values to the method of the set for the user's language, and returns its wording. Nothing is kept. A call allocates only the string the set's method makes. That holds for a user whose language falls back to your default language too, such as a German user of an app in English and Dutch.
 
-A text whose contract lacks a set of one of your languages falls back alone, such as a text of a plugin without Dutch for a Dutch user. Your build doesn't check a plugin's contract (`LOC700`), because it doesn't reference it. Its method then runs in the UI culture of the language it falls back to, so a text its wording shows is in that language too. Switching the culture copies the execution context the first time in each context, such as once per request.
+A text whose contract lacks a set of one of your languages falls back alone, such as a text of a plugin without Dutch for a Dutch user. Your build doesn't check a plugin's contract (`LOC700`), because it doesn't reference it. In a process that declares no languages, every text falls back alone for a culture without a set of its own ([details](libraries-and-apps.md#the-apps-languages)). Such a text runs the member of its set in the UI culture of the language it falls back to, so a text its wording shows is in that language too. What to know about that switch of the culture:
+
+- It happens on every read of such a text, and costs more than the rest of the text ([details](performance.md#what-the-numbers-mean)).
+- The first switch in an execution context copies the context, and the next switches in that context reuse the copy.
+- Code that sets an `AsyncLocal`, such as a logging scope or an `Activity`, makes a new execution context. So in an ASP.NET Core request, the copy can come back every few texts.
 
 Write a text without values as a property, because a method without parameters isn't a text. The build rejects such a method in the default-language set (`LOC400`), unless it's an override such as `ToString()` or implements an interface member.
 
@@ -114,6 +119,34 @@ What else to know:
   };
   ```
 
+- **Choosing by a value, such as a gender.** A text can take an enum and choose its wording by it, as a plural chooses by a number. Each language writes its own `switch`:
+
+  ```csharp
+  public enum Salutation { None, Mr, Ms }
+
+  public class ShopLocalizationEn : ILocalizationSet, IShopLocalization
+  {
+      public string Welcome(Salutation salutation, string name) => salutation switch
+      {
+          Salutation.Mr => $"Welcome, Mr {name}",
+          Salutation.Ms => $"Welcome, Ms {name}",
+          _ => $"Welcome, {name}",
+      };
+  }
+
+  public class ShopLocalizationNl : ILocalizationSet, IShopLocalization
+  {
+      public string Welcome(Salutation salutation, string name) => salutation switch
+      {
+          Salutation.Mr => $"Welkom, meneer {name}",
+          Salutation.Ms => $"Welkom, mevrouw {name}",
+          _ => $"Welkom, {name}",
+      };
+  }
+  ```
+
+  The English wording only chooses by `salutation`, so a language that doesn't make the distinction may leave it unused (`LOC402`). Every language still shows `name`.
+
 - **Formatting values.** A value in an interpolated string is formatted for `CultureInfo.CurrentCulture`, as anywhere in C#. Inside `UseCulture`, every value follows the scope.
 - **A text as a value.** A text is a `string`, so pass it like any other value: `ShopLocalization.Removed(ShopLocalization.Cart)`. Both are worded at the call, for the same user, so they read in one language.
 - **A text inside a wording.** A set can read another text in its wording, as in `$"Press {ShopLocalization.Checkout} to pay"`. That text follows the language of the set. So when a text falls back to English for a Dutch user, the text inside it is English too.
@@ -137,6 +170,15 @@ string? cart = ShopLocalization.GetTextByKey("Cart"); // What ShopLocalization.C
 ## Registration
 
 Every set is registered automatically. When an app starts, it registers the sets of every assembly it references, whether it uses that assembly or not. An assembly the app loads later, such as one a Blazor WebAssembly app loads lazily, registers its sets when its code first runs. Loading it alone doesn't. Asking for the text of one of its members with `LocalizedText.GetTextByMember` runs that code too, so a plugin's labels are found before any of its code ran.
+
+A set whose assembly's code never runs isn't registered, such as the Dutch set in an assembly that a Blazor WebAssembly app loads lazily for Dutch users. Register it yourself once the assembly is loaded, with `LocalizationRegistry.Register<TSet>()`, which creates the set with its parameterless constructor:
+
+```csharp
+// After Blazor's LazyAssemblyLoader loaded the assembly with the Dutch set
+LocalizationRegistry.Register<ShopLocalizationNl>();
+```
+
+It wins over the sets that registered themselves, as every set you register by hand does ([which set wins](libraries-and-apps.md#which-set-wins)).
 
 The source generator discovers every set as the project builds, and writes the code that registers them. That code is a class named after your assembly, `LocalizationRegistrar_MyApp` for `MyApp`, in the namespace `CodeChops.Idioma.Generated`. The class is public in an assembly that has sets or texts written as attributes, so an app that references the assembly can register them at startup. In any other assembly it's internal. It's hidden from autocomplete, but it's still public API. So a library that tracks its public API, such as with Microsoft's public API analyzers, lists the registrar next to the contract and the generated class of every public set.
 
@@ -188,6 +230,7 @@ What to know:
 - **Take only singletons.** The registry keeps one instance of the set for the whole process. So a scoped service, such as a `DbContext`, would be shared by every request.
 - **Read a value per request in the text.** Take a singleton such as `IHttpContextAccessor`, and read from it in the text's getter. The set reads it each time a text is shown, so each request gets its own value.
 - **Keep the set thread-safe.** Requests read its texts in parallel.
+- **Keep a set that registers itself free of what needs disposing.** The registry creates such a set when a text of its contract is first shown. Threads that show its first texts at once may each run its constructor, and the registry keeps the set that's done first. It doesn't dispose the others, nor the one it keeps.
 
 ## Reading sets yourself
 
@@ -205,6 +248,18 @@ string? checkout = LocalizationRegistry.GetLocalizationSet<IShopLocalization>(du
 For each contract and language, one set wins and words every text, and `GetLocalizationSet` gives that set ([which set wins](libraries-and-apps.md#which-set-wins)). So it's the set a user of the culture sees, where one of the app's languages serves the culture.
 
 A culture that none of the app's languages serves is the exception, because it gets the app's default language. In an app declaring `("en", "fr")`, `GetLocalizationSet` still gives a library's Dutch set, where a Dutch user's texts are English. For the wording a user of any culture sees, read the text inside [`UseCulture`](#another-language).
+
+Two more members list what's registered, such as for a check at startup or in a test:
+
+- **`LocalizationRegistry.Sets`** gives every set of the app, in the order they apply. For one contract and language, the last one wins. Reading it creates every set that isn't created yet.
+- **`LocalizationRegistry.RegisteredLanguages`** gives each language the app has a set for, those of its libraries included. So it can list more languages than `SupportedLanguages`, which are the ones users see.
+
+This lists the languages a set exists for that no user sees, because none of the app's languages serves them:
+
+```csharp
+var unseen = LocalizationRegistry.RegisteredLanguages
+    .Where(language => !LocalizationRegistry.IsServed(CultureInfo.GetCultureInfo(language)));
+```
 
 ## Native AOT
 

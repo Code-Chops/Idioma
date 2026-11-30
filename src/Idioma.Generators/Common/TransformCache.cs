@@ -16,7 +16,8 @@ namespace CodeChops.Idioma.Generators;
 /// </para>
 /// <list type="bullet">
 /// <item>The node is the same object, so its file didn't change.</item>
-/// <item>Every other file the transform read is in the compilation as the same tree (<see cref="RecordRead"/>).</item>
+/// <item>Every other file the transform read, or holds a location in, is in the compilation as the same tree
+/// (<see cref="RecordRead"/>).</item>
 /// <item>The compilation declares the same (<see cref="Shape"/>): no file changed outside the bodies and initializers of
 /// its members, and it has the same references and options.</item>
 /// </list>
@@ -50,20 +51,31 @@ internal static class TransformCache
     private static HashSet<SyntaxTree>? ReadTrees;
 
     /// <summary>
-    /// How many results this thread read anew, for a test to tell a result given again from one read anew.
+    /// The compilation the transform that runs on this thread reads.
     /// </summary>
     [ThreadStatic]
-    private static int ReadsOnThread;
+    private static Compilation? ReadCompilation;
 
-    internal static int ReadsOnCurrentThread => ReadsOnThread;
+    /// <summary>
+    /// How many results this thread read anew, for a test to tell a result given again from one read anew.
+    /// </summary>
+    [field: ThreadStatic]
+    internal static int ReadsOnCurrentThread { get; private set; }
 
     /// <summary>
     /// Records that the transform that runs on this thread read a file, such as the file of a base class whose wording
-    /// a set inherits. An edit of that file then makes the transform read its node anew.
+    /// a set inherits, or holds a location in it (<see cref="DiagnosticLocation.From"/>). An edit of that file then
+    /// makes the transform read its node anew.
     /// </summary>
+    /// <remarks>
+    /// Only a file of the compilation counts. A file of another one, such as a file of a project that an IDE references
+    /// by its compilation, is never in this compilation, so its result would be read anew on every edit. An edit there
+    /// changes the reference instead (<see cref="Shape"/>).
+    /// </remarks>
     public static void RecordRead(SyntaxTree tree)
     {
-        ReadTrees?.Add(tree);
+        if (ReadTrees is { } readTrees && !readTrees.Contains(tree) && ReadCompilation is { } compilation && compilation.ContainsSyntaxTree(tree))
+            readTrees.Add(tree);
     }
 
     /// <summary>
@@ -83,8 +95,10 @@ internal static class TransformCache
             return entry.Result;
 
         var outer = ReadTrees;
+        var outerCompilation = ReadCompilation;
         var readTrees = new HashSet<SyntaxTree> { node.SyntaxTree };
         ReadTrees = readTrees;
+        ReadCompilation = compilation;
 
         TResult result;
 
@@ -95,10 +109,11 @@ internal static class TransformCache
         finally
         {
             ReadTrees = outer;
+            ReadCompilation = outerCompilation;
         }
 
         outer?.UnionWith(readTrees);
-        ReadsOnThread++;
+        ReadsOnCurrentThread++;
         slot.Entry = new Entry<TResult>(result, shape, [.. readTrees]);
 
         return result;

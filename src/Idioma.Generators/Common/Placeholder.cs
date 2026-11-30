@@ -7,18 +7,24 @@ namespace CodeChops.Idioma.Generators;
 /// (<c>LOC403</c>).
 /// </summary>
 /// <remarks>
-/// It's read as <see cref="string.Format(string, object?)"/> reads it, so <c>{1, 2, 3}</c> is text.
+/// It's read as <see cref="string.Format(string, object?)"/> reads it, so <c>{1, 2, 3}</c> is text. So is
+/// <c>{{0}}</c>, because <c>{{</c> and <c>}}</c> are a brace each there.
 /// </remarks>
 internal static class Placeholder
 {
     /// <summary>
-    /// The first placeholder as written, or <see langword="null"/>. <c>{name}</c>, <c>{}</c> and <c>{ 0 }</c> are text.
+    /// The first placeholder as written, or <see langword="null"/>. <c>{name}</c>, <c>{}</c>, <c>{ 0 }</c> and
+    /// <c>{{0}}</c> are text.
     /// </summary>
     public static string? Find(string wording)
     {
-        for (var start = wording.IndexOf('{'); start >= 0; start = wording.IndexOf('{', start + 1))
-            if (FindEnd(wording, start, braceWidth: 1) is var (_, end))
+        for (var start = 0; start < wording.Length; start++)
+        {
+            if (IsEscapedBrace(wording, start, braceWidth: 1))
+                start++;
+            else if (FindEnd(wording, start, braceWidth: 1) is var (_, end))
                 return wording.Substring(start, end - start);
+        }
 
         return null;
     }
@@ -27,6 +33,10 @@ internal static class Placeholder
     /// The placeholder at <paramref name="start"/>: its number, its alignment and format as written, and the index
     /// after it. <see langword="null"/> when none starts there, or its number overflows.
     /// </summary>
+    /// <remarks>
+    /// It doesn't read the braces before <paramref name="start"/>. So skip each brace the wording shows twice
+    /// (<see cref="IsEscapedBrace"/>) before asking.
+    /// </remarks>
     /// <param name="braceWidth">2 for the source text of an interpolated string, which doubles braces, else 1.</param>
     public static (int Number, string AlignmentAndFormat, int End)? Read(string written, int start, int braceWidth)
     {
@@ -40,6 +50,19 @@ internal static class Placeholder
         var close = end - braceWidth;
         var result = (number, written.Substring(digitsEnd, close - digitsEnd), end);
         return result;
+    }
+
+    /// <summary>
+    /// Whether a brace that the wording shows twice starts at <paramref name="start"/>, as in <c>{{0}}</c>.
+    /// <see cref="string.Format(string, object?)"/> reads it as one brace of text.
+    /// </summary>
+    /// <param name="braceWidth">2 for the source text of an interpolated string, which doubles braces, else 1.</param>
+    public static bool IsEscapedBrace(string written, int start, int braceWidth)
+    {
+        var isEscaped = start < written.Length && written[start] is ('{' or '}')
+                                               && IsRun(written, start, written[start], 2 * braceWidth);
+
+        return isEscaped;
     }
 
     /// <summary>

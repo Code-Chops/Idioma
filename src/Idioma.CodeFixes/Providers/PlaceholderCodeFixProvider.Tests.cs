@@ -140,13 +140,17 @@ public sealed class PlaceholderCodeFixProviderTests
     [Arguments("""public string Greeting { get => "Hallo, {0}!"; }""", Method)]
     [Arguments("""public string Greeting { get { return "Hallo, {0}!"; } }""", """public string Greeting(object? arg0) { return $"Hallo, {arg0}!"; }""")]
     [Arguments("""string IShopLocalization.Greeting => "Hallo, {0}!";""", """string IShopLocalization.Greeting(object? arg0) => $"Hallo, {arg0}!";""")]
+    [Arguments("""public string Greeting { get; /* Set once */ } = "Hallo, {0}!"; // Dutch""", """public string Greeting(object? arg0) => $"Hallo, {arg0}!"; /* Set once */ // Dutch""")]
+    [Arguments("""public string Greeting { get => /* Informal */ "Hallo, {0}!"; }""", """public string Greeting(object? arg0) => $"Hallo, {arg0}!"; /* Informal */""")]
+    [Arguments("""public string Greeting { get { return "Hallo, {0}!"; } /* Informal */ }""", """public string Greeting(object? arg0) { return $"Hallo, {arg0}!"; } /* Informal */""")]
     public async Task PropertyWithPlaceholder_ShouldBecomeMethodTakingTheValue(string dutch, string expected)
     {
         // Arrange & Act
         var fixes = await FixAsync(Sets(EnglishGreeting, dutch));
 
         // Assert: a parameter in place of the placeholder, with the body of the property or of its getter. The default
-        // language takes the value too, also when the Dutch set implements the text explicitly, so the build passes.
+        // language takes the value too, also when the Dutch set implements the text explicitly, so the build passes. A
+        // comment where the method has no place for it moves to the end.
         var fix = fixes.ShouldHaveSingleItem();
         fix.Title.ShouldBe("Make 'Greeting' a method");
         var fixedSource = fix.Sources.ShouldHaveSingleItem();
@@ -165,14 +169,18 @@ public sealed class PlaceholderCodeFixProviderTests
     [Arguments("@\"Say \"\"{0}\"\"\"", "(object? arg0)", "$@\"Say \"\"{arg0}\"\"\"")]
     [Arguments("$\"{1 + 1} items: {{0}}\"", "(object? arg0)", "$\"{1 + 1} items: {arg0}\"")]
     [Arguments("1 > 0 ? \"Morning, {0}\" : \"Evening, {0}\"", "(object? arg0)", "1 > 0 ? $\"Morning, {arg0}\" : $\"Evening, {arg0}\"")]
+    [Arguments("\"Type {{0}} for {0}\"", "(object? arg0)", "$\"Type {{{{0}}}} for {arg0}\"")]
+    [Arguments("\"Pick {{{0}}}\"", "(object? arg0)", "$\"Pick {{{{{arg0}}}}}\"")]
+    [Arguments("$\"Type {{{{0}}}} for {{0}}\"", "(object? arg0)", "$\"Type {{{{0}}}} for {arg0}\"")]
     public async Task Placeholders_ShouldBecomeOneParameterPerNumber(string wording, string parameters, string expected)
     {
         // Arrange & Act
         var fixes = await FixAsync(Sets($"public virtual string Greeting => {wording};", DutchGreeting));
 
         // Assert: arg0 for {0}, in any order and up to the highest number, with its alignment and format. A brace
-        // that's text is written twice, and a string without a placeholder stays as it is. Each string with one has a
-        // diagnostic, and the fix of each changes the whole text. Dutch takes the same values.
+        // that's text is written twice, so the wording shows what it showed, braces the wording shows twice included.
+        // A string without a placeholder stays as it is. Each string with one has a diagnostic, and the fix of each
+        // changes the whole text. Dutch takes the same values.
         var fixedSource = fixes.Select(static fix => fix.Sources.ShouldHaveSingleItem()).Distinct(StringComparer.Ordinal).ShouldHaveSingleItem();
         fixedSource.ShouldBe(Sets($"public virtual string Greeting{parameters} => {expected};", $"public string Greeting{parameters} => \"Hallo!\";"));
         await ShouldCompileWithoutPlaceholders(fixedSource);
@@ -269,6 +277,209 @@ public sealed class PlaceholderCodeFixProviderTests
     }
 
     [Test]
+    [Arguments("""public string Greeting { get { var name = "Anna"; return "Hallo, {0}!"; } }""")]
+    [Arguments("""public string Greeting => System.DateTime.Now is { Hour: < 12 and var name } ? "Goedemorgen, {0}!" : "Hallo, {0}!";""")]
+    [Arguments("""public string Greeting => new System.Func<int, int>(name => 1)(0) > 0 ? "Hallo, {0}!" : "Hoi!";""")]
+    public async Task PropertyThatDeclaresTheNameOfTheContractsParameter_ShouldGetNoFix(string greeting)
+    {
+        // Arrange: the library's text takes a name, and the German property declares a name of its own.
+        var source = GermanSet($"""
+            {greeting}
+            public string Total => "Summe";
+            """);
+
+        // Act
+        var fixes = await FixAsync(source, ShopLibrary);
+
+        // Assert: the parameter would clash with it (CS0136).
+        (await GeneratorTestHelper.AnalyzeAsync(new PlaceholderAnalyzer(), source, [ShopLibrary])).ShouldContain(diagnostic => diagnostic.Id == "LOC403");
+        fixes.ShouldBeEmpty();
+    }
+
+    [Test]
+    [Arguments(
+        """
+        [System.Diagnostics.CodeAnalysis.StringSyntax(System.Diagnostics.CodeAnalysis.StringSyntaxAttribute.CompositeFormat)] public string Greeting => "Hallo, {0}!";
+        """,
+        """public string Greeting(object? arg0) => $"Hallo, {arg0}!";""")]
+    [Arguments(
+        """
+        /// <summary>The greeting.</summary>
+        [System.Text.Json.Serialization.JsonPropertyName("greeting"), System.ComponentModel.Description("Greets")]
+        [System.Runtime.Serialization.DataMember]
+        public string Greeting => "Hallo, {0}!";
+        """,
+        """
+        /// <summary>The greeting.</summary>
+        [System.ComponentModel.Description("Greets")]
+        public string Greeting(object? arg0) => $"Hallo, {arg0}!";
+        """)]
+    [Arguments(
+        """
+        [field: System.NonSerialized]
+        [property: System.ComponentModel.Description("Greets")]
+        public string Greeting { get; } = "Hallo, {0}!";
+        """,
+        """
+        [System.ComponentModel.Description("Greets")]
+        public string Greeting(object? arg0) => $"Hallo, {arg0}!";
+        """)]
+    public async Task AttributeAMethodCantTake_ShouldBeLeftOut(string dutch, string expected)
+    {
+        // Arrange: English holds the placeholder, and the Dutch property has attributes of a property.
+        var source = Sets(EnglishGreetingWithPlaceholder, dutch);
+
+        // Act
+        var fixes = await FixAsync(source);
+
+        // Assert: an attribute whose usage leaves out methods goes, and so does one of the property's field. A list
+        // that keeps no attribute goes with it, and the doc comment stays. An attribute that suits a method stays, as
+        // the method's own (CS0592, CS0657).
+        var fixedSource = fixes.Select(static fix => fix.Sources.ShouldHaveSingleItem()).Distinct(StringComparer.Ordinal).ShouldHaveSingleItem();
+        fixedSource.ShouldBe(Sets("""public virtual string Greeting(object? arg0) => $"Hello, {arg0}!";""", expected));
+        GeneratorTestHelper.CompileWithGenerators(fixedSource).ShouldBeEmpty();
+        GeneratorTestHelper.GetWarningsWithGenerators(fixedSource).ShouldNotContain(static diagnostic => diagnostic.Id == "CS0657");
+    }
+
+    [Test]
+    public async Task PartialPropertyInALanguage_ShouldGetNoFixInAnyLanguage()
+    {
+        // Arrange: Dutch declares the text in two parts.
+        const string source = """
+            #nullable enable
+            using CodeChops.Idioma;
+
+            [assembly: SupportedLanguages("en", "nl")]
+
+            namespace TestApp;
+
+            public class ShopLocalizationEn : ILocalizationSet, IShopLocalization
+            {
+                public virtual string Greeting => "Hello, {0}!";
+            }
+
+            public partial class ShopLocalizationNl : ILocalizationSet, IShopLocalization
+            {
+                public partial string Greeting { get; }
+            }
+
+            public partial class ShopLocalizationNl
+            {
+                public partial string Greeting => "Hallo, {0}!";
+            }
+            """;
+
+        // Act
+        var fixes = await FixAsync(source);
+
+        // Assert: a method of one part would leave the other part without its own (CS9248, CS0759), and English would
+        // stay a property.
+        (await GeneratorTestHelper.AnalyzeAsync(new PlaceholderAnalyzer(), source, [])).Count(static diagnostic => diagnostic.Id is "LOC403").ShouldBe(2);
+        fixes.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task NestedClassAndStructThatImplementTheContract_ShouldBecomeMethodsToo()
+    {
+        // Arrange: a test double inside a class, and a struct. Neither lists ILocalizationSet, so neither is a set.
+        var source = Sets(EnglishGreetingWithPlaceholder, DutchGreeting) + """
+
+            public static class Fakes
+            {
+                public sealed class FakeShopLocalization : IShopLocalization
+                {
+                    public string Greeting => "Fake";
+                }
+            }
+
+            public struct ShopLocalizationStub : IShopLocalization
+            {
+                public string Greeting => "Stub";
+            }
+            """;
+
+        // Act
+        var fixes = await FixAsync(source);
+
+        // Assert: each still implements the contract.
+        var fixedSource = fixes.ShouldHaveSingleItem().Sources.ShouldHaveSingleItem();
+        fixedSource.ShouldBe(source
+            .Replace("""Greeting => "Hello, {0}!";""", """Greeting(object? arg0) => $"Hello, {arg0}!";""", StringComparison.Ordinal)
+            .Replace("""Greeting => "Hallo!";""", """Greeting(object? arg0) => "Hallo!";""", StringComparison.Ordinal)
+            .Replace("""Greeting => "Fake";""", """Greeting(object? arg0) => "Fake";""", StringComparison.Ordinal)
+            .Replace("""Greeting => "Stub";""", """Greeting(object? arg0) => "Stub";""", StringComparison.Ordinal));
+        GeneratorTestHelper.CompileWithGenerators(fixedSource).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task GetterBlockInFileIndentedWithTabs_ShouldChangeTheMethodAlone()
+    {
+        // Arrange: a file with tabs and CRLF, whatever the machine writes, and a region around the text.
+        var source = String.Join("\r\n",
+            "#nullable enable",
+            "using CodeChops.Idioma;",
+            "",
+            "[assembly: SupportedLanguages(\"en\", \"nl\")]",
+            "",
+            "namespace TestApp",
+            "{",
+            "\tpublic class ShopLocalizationEn : ILocalizationSet, IShopLocalization",
+            "\t{",
+            "\t\t#region Texts",
+            "\t\t/// <summary>The greeting.</summary>",
+            "\t\tpublic virtual string Greeting",
+            "\t\t{",
+            "\t\t\tget",
+            "\t\t\t{",
+            "\t\t\t\t// Informal",
+            "\t\t\t\treturn \"Hello, {0}!\";",
+            "\t\t\t}",
+            "\t\t}",
+            "\t\t#endregion",
+            "\t}",
+            "",
+            "\tpublic class ShopLocalizationNl : ILocalizationSet, IShopLocalization",
+            "\t{",
+            "\t\tpublic string Greeting => \"Hallo!\";",
+            "\t}",
+            "}",
+            "");
+
+        // Act
+        var fixes = await FixAsync(source);
+
+        // Assert: the block moves out a level with tabs, and the lines around it stay as they are.
+        var fixedSource = fixes.ShouldHaveSingleItem().Sources.ShouldHaveSingleItem();
+        fixedSource.ShouldBe(String.Join("\r\n",
+            "#nullable enable",
+            "using CodeChops.Idioma;",
+            "",
+            "[assembly: SupportedLanguages(\"en\", \"nl\")]",
+            "",
+            "namespace TestApp",
+            "{",
+            "\tpublic class ShopLocalizationEn : ILocalizationSet, IShopLocalization",
+            "\t{",
+            "\t\t#region Texts",
+            "\t\t/// <summary>The greeting.</summary>",
+            "\t\tpublic virtual string Greeting(object? arg0)",
+            "\t\t{",
+            "\t\t\t// Informal",
+            "\t\t\treturn $\"Hello, {arg0}!\";",
+            "\t\t}",
+            "\t\t#endregion",
+            "\t}",
+            "",
+            "\tpublic class ShopLocalizationNl : ILocalizationSet, IShopLocalization",
+            "\t{",
+            "\t\tpublic string Greeting(object? arg0) => \"Hallo!\";",
+            "\t}",
+            "}",
+            ""));
+        await ShouldCompileWithoutPlaceholders(fixedSource);
+    }
+
+    [Test]
     [Arguments("""public virtual string Greeting(string name) => $"Hello, {name}!";""", """public string Greeting(string name) => "Hallo, {1}!";""")]
     [Arguments("public virtual string Greeting => \"\"\"Hello, {0}!\"\"\";", DutchGreeting)]
     [Arguments(EnglishGreeting, """public string Greeting { get; set; } = "Hallo, {0}!";""")]
@@ -276,6 +487,11 @@ public sealed class PlaceholderCodeFixProviderTests
         private readonly string arg0 = "Hallo";
         public string Greeting => arg0 + ", {0}!";
         """)]
+    [Arguments(EnglishGreeting, """public string Greeting { get { var arg0 = "Hallo"; return "Hallo, {0}!"; } }""")]
+    [Arguments(EnglishGreeting, """public string Greeting => System.DateTime.Now is { Hour: < 12 and var arg0 } ? "Goedemorgen, {0}!" : "Hallo, {0}!";""")]
+    [Arguments(EnglishGreeting, """public string Greeting => new System.Func<int, int>(arg0 => 1)(0) > 0 ? "Hallo, {0}!" : "Hoi!";""")]
+    [Arguments("public virtual string Greeting => \"Hello, {0}!\n", """public string Greeting => "Hallo, {0}!";""")]
+    [Arguments("public virtual string Greeting => $\"Hello, {{0}}!\n", """public string Greeting => "Hallo, {0}!";""")]
     public async Task PlaceholderTheFixCantFillIn_ShouldGetNoFix(string english, string dutch)
     {
         // Arrange
@@ -284,8 +500,9 @@ public sealed class PlaceholderCodeFixProviderTests
         // Act
         var fixes = await FixAsync(source);
 
-        // Assert: a number without a parameter, a raw string, a property with a setter, and a name the text already
-        // uses.
+        // Assert: a number without a parameter, a raw string, a property with a setter, a name the text already uses
+        // or declares, as a local, a pattern variable or a lambda parameter, and a string without its closing quote,
+        // whose last character is text.
         (await GeneratorTestHelper.AnalyzeAsync(new PlaceholderAnalyzer(), source, [])).ShouldContain(diagnostic => diagnostic.Id == "LOC403");
         fixes.ShouldBeEmpty();
     }
@@ -830,9 +1047,11 @@ public sealed class PlaceholderCodeFixProviderTests
     [Arguments("Choose from {1, 2, 3}")]
     [Arguments("Sizes {40,42,44}")]
     [Arguments("Between {1,} and {2, x}")]
+    [Arguments("Type {{0}} to confirm")]
     public async Task BracesThatHoldNoPlaceholder_ShouldGetNoWarningAndNoFix(string wording)
     {
         // Arrange: a comma after the number, but no whole number after it, so string.Format wouldn't read it either.
+        // Nor does it read braces written twice as a placeholder, which users see as written: {{0}}.
         var source = Sets($"public virtual string Hint => \"{wording}\";", """public string Hint => "Kies";""");
 
         // Act
@@ -1003,5 +1222,108 @@ public sealed class PlaceholderCodeFixProviderTests
         projects[0].ShouldHaveSingleItem().ShouldBe(Sets("""public string Greeting(object? arg0) => $"Hello, {arg0}!";""", """public string Greeting(object? arg0) => $"Hallo, {arg0}!";""")
             .Replace("TestApp", "ShopLibrary", StringComparison.Ordinal));
         projects[1].ShouldHaveSingleItem().ShouldBe(app);
+    }
+
+    /// <summary>
+    /// A library project whose message takes the field's label as <c>{0}</c>, which an attribute of another project
+    /// fills in, and whose greeting has a placeholder nothing fills in.
+    /// </summary>
+    private static string ShopLibraryWithMessage { get; } = Sets(
+            """
+            public virtual string NameRequired => "Enter {0}";
+            public virtual string Greeting => "Hello, {0}!";
+            """,
+            """
+            public string NameRequired => "Vul {0} in";
+            public string Greeting => "Hallo, {0}!";
+            """)
+        .Replace("TestApp", "ShopLibrary", StringComparison.Ordinal);
+
+    /// <summary>
+    /// An app project of the same solution, which references the library and uses its texts in
+    /// <paramref name="members"/>.
+    /// </summary>
+    private static string AppUsingShopLibrary(string members) => $$"""
+        #nullable enable
+        using CodeChops.Idioma;
+
+        [assembly: SupportedLanguages("en", "nl")]
+
+        namespace TestApp;
+
+        public class Customer
+        {
+            {{Indent(members)}}
+        }
+        """;
+
+    [Test]
+    [Arguments("""
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessageResourceName = nameof(ShopLibrary.ShopLocalization.NameRequired), ErrorMessageResourceType = typeof(ShopLibrary.ShopLocalization))]
+        public string? Name { get; set; }
+        """)]
+    [Arguments("""
+        [System.ComponentModel.DataAnnotations.Display(Name = "NameRequired", ResourceType = typeof(ShopLibrary.ShopLocalization))]
+        public string? Name { get; set; }
+        """)]
+    [Arguments("public static string Key => nameof(ShopLibrary.ShopLocalization.NameRequired);")]
+    [Arguments("""public static string? Message => ShopLibrary.ShopLocalization.GetTextByKey("NameRequired");""")]
+    [Arguments("public static string Read() => new ShopLibrary.ShopLocalizationNl().NameRequired;")]
+    public async Task TextThatAProjectReferencingThisOneUsesAsProperty_ShouldStayAProperty(string members)
+    {
+        // Arrange: the app names the library's text as a property. It's the resource of an attribute, in nameof, a key
+        // without values, or a property of a set. The build of the library doesn't see that.
+        var library = new TestProject("ShopLibrary", [ShopLibraryWithMessage]);
+        var app = new TestProject("TestApp", [AppUsingShopLibrary(members)], "ShopLibrary");
+
+        // Act: the fix of the message, which reads the app once it's chosen.
+        var fixes = (await CodeFixTestHelper.FixWithGeneratedCodeAsync(new PlaceholderCodeFixProvider(), new PlaceholderAnalyzer(), library, app))
+            .Where(static fix => fix.Title is "Make 'NameRequired' a method")
+            .ToArray();
+
+        // Assert: every project stays as it is. The attribute would throw at run time, and so would the call by the
+        // key.
+        fixes.ShouldNotBeEmpty();
+        fixes.ShouldAllBe(fix => fix.Projects[0][0] == ShopLibraryWithMessage && fix.Projects[1][0] == app.Sources[0]);
+    }
+
+    [Test]
+    public async Task TextThatAProjectReferencingThisOneReads_ShouldBecomeAMethod()
+    {
+        // Arrange: the app reads the text through the generated class, which the compiler then points at.
+        var library = new TestProject("ShopLibrary", [ShopLibraryWithMessage]);
+        var app = new TestProject("TestApp", [AppUsingShopLibrary("public static string Read() => ShopLibrary.ShopLocalization.NameRequired;")], "ShopLibrary");
+
+        // Act
+        var fixes = (await CodeFixTestHelper.FixWithGeneratedCodeAsync(new PlaceholderCodeFixProvider(), new PlaceholderAnalyzer(), library, app))
+            .Where(static fix => fix.Title is "Make 'NameRequired' a method")
+            .ToArray();
+
+        // Assert
+        fixes.ShouldNotBeEmpty();
+        fixes.ShouldAllBe(fix => fix.Projects[0][0].Contains("""public virtual string NameRequired(object? arg0) => $"Enter {arg0}";""", StringComparison.Ordinal)
+                                 && fix.Projects[0][0].Contains("""public string NameRequired(object? arg0) => $"Vul {arg0} in";""", StringComparison.Ordinal));
+    }
+
+    [Test]
+    public async Task FixAll_InSolution_TextThatAProjectReferencingThisOneNamesAsResource_ShouldStayAProperty()
+    {
+        // Arrange: the app's model names the message as its error message, and nothing names the greeting.
+        const string members = """
+            [System.ComponentModel.DataAnnotations.Required(ErrorMessageResourceName = nameof(ShopLibrary.ShopLocalization.NameRequired), ErrorMessageResourceType = typeof(ShopLibrary.ShopLocalization))]
+            public string? Name { get; set; }
+            """;
+
+        // Act
+        var projects = await CodeFixTestHelper.FixAllAfterGeneratorsAsync(new PlaceholderCodeFixProvider(), new PlaceholderAnalyzer(), FixAllScope.Solution, from: (Project: 0, File: 0),
+            new TestProject("ShopLibrary", [ShopLibraryWithMessage]),
+            new TestProject("TestApp", [AppUsingShopLibrary(members)], "ShopLibrary"));
+
+        // Assert: the greeting becomes a method in every language, and the message stays a property, so the attribute
+        // still finds it.
+        projects[0].ShouldHaveSingleItem().ShouldBe(ShopLibraryWithMessage
+            .Replace("""Greeting => "Hello, {0}!";""", """Greeting(object? arg0) => $"Hello, {arg0}!";""", StringComparison.Ordinal)
+            .Replace("""Greeting => "Hallo, {0}!";""", """Greeting(object? arg0) => $"Hallo, {arg0}!";""", StringComparison.Ordinal));
+        projects[1].ShouldHaveSingleItem().ShouldBe(AppUsingShopLibrary(members));
     }
 }

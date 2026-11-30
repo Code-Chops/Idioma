@@ -109,12 +109,31 @@ internal static partial class LocalizationDiscovery
     /// <summary>
     /// The code a set's name gives it among the codes its assembly declares (<see cref="SupportedLanguages.FindNamedLanguage"/>),
     /// or <see langword="null"/>. <c>ShopLocalizationEnGb</c> gives <c>en-GB</c> where the assembly declares <c>en-GB</c>,
-    /// or only <c>en</c>.
+    /// or only <c>en</c>. Where the name reads more than one way, the contracts it lists decide.
     /// </summary>
     private static string? FindNamedLanguageCode(INamedTypeSymbol type)
     {
-        var languageCode = SupportedLanguages.FindNamedLanguage(type.Name, SupportedLanguages.ReadCodes(type.ContainingAssembly));
+        var languageCode = SupportedLanguages.FindNamedLanguage(type.Name, SupportedLanguages.ReadCodes(type.ContainingAssembly), GetContractBaseNames(type));
         return languageCode;
+    }
+
+    /// <summary>
+    /// The names the contracts a set lists give their sets before the language, such as <c>ConfirmYesNo</c> for
+    /// <c>IConfirmYesNo</c>. They're of the contracts that it or a class it derives from lists, so they come from its
+    /// declaration as its name does.
+    /// </summary>
+    // A contract generated in the same build doesn't bind yet, so an interface that binds to nothing counts. It has the
+    // same name in a build that sees the generated code, so an analyzer reads the same language as the generator.
+    private static string[] GetContractBaseNames(INamedTypeSymbol type)
+    {
+        var baseNames = new List<string>();
+
+        for (var current = type; current is { TypeKind: TypeKind.Class }; current = current.BaseType)
+            foreach (var @interface in current.Interfaces)
+                if (@interface.TypeKind is TypeKind.Error || PackageNames.IsContract(@interface))
+                    baseNames.Add(LocalizationSetsAnalysis.GetContractBaseName(@interface.Name));
+
+        return [.. baseNames];
     }
 
     // The capital marks where the code starts, so LocalizationSet isn't a set for Estonian (et).

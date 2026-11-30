@@ -8,7 +8,7 @@
          lib/. So a debugger finds the sources of the generator and the code fixes through Source Link too. -->
     <DebugType>embedded</DebugType>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
-    <NoWarn>MA0051, RS2008</NoWarn>
+    <NoWarn>$(NoWarn);MA0051;RS2008</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

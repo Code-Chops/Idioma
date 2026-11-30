@@ -36,7 +36,7 @@ internal readonly record struct DiscoveredLocalization(
     string? Language,
     bool ListsLocalizationSet,
     EquatableArray<string> ContractNames,
-    EquatableArray<string> OwnContractNames,
+    EquatableArray<OwnContract> OwnContracts,
     bool ImplementsInternalContract,
     EquatableArray<string> AncestorNames,
     BaseSet? BaseSet,
@@ -53,6 +53,24 @@ internal readonly record struct DiscoveredLocalization(
     /// share.
     /// </summary>
     public DiagnosticLocation Location => this.Locations.Set;
+
+    /// <summary>
+    /// The full names of <see cref="OwnContracts"/>.
+    /// </summary>
+    public IEnumerable<string> OwnContractNames => this.OwnContracts.Select(static contract => contract.FullName);
+}
+
+/// <summary>
+/// A contract written by hand in a set's own assembly, whatever its accessibility. <see cref="Name"/> is as a class in
+/// its namespace names it, such as <c>Outer.IGridLocalization</c> for a contract nested in a class, and
+/// <see cref="SimpleName"/> is without containing types or type arguments, such as <c>IGridLocalization</c>.
+/// </summary>
+internal readonly record struct OwnContract(string Namespace, string Name, string SimpleName)
+{
+    /// <summary>
+    /// The full name, as a message names it.
+    /// </summary>
+    public string FullName => this.Namespace.Length > 0 ? $"{this.Namespace}.{this.Name}" : this.Name;
 }
 
 /// <summary>
@@ -83,9 +101,9 @@ internal readonly record struct BaseTypeLocation(BaseTypeSite Site, DiagnosticLo
 internal readonly record struct RewordedSet(string MetadataName, string AssemblyName, string? Language);
 
 /// <summary>
-/// The set a set derives from directly. Its language is <see langword="null"/> when the build can't read one.
-/// <see cref="Contracts"/> are the unresolved base types through which it would implement a contract generated here,
-/// and is empty when it implements <c>ILocalizationSet</c> already.
+/// The nearest concrete set a set derives from, past abstract classes. Its language is <see langword="null"/> when the
+/// build can't read one. <see cref="Contracts"/> are the unresolved base types through which it would implement a
+/// contract generated here, and is empty when it implements <c>ILocalizationSet</c> already.
 /// </summary>
 internal readonly record struct BaseSet(string Name, string? Language, EquatableArray<UnresolvedBaseType> Contracts);
 
