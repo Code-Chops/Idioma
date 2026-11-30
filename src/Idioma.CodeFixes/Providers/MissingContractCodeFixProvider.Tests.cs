@@ -72,7 +72,7 @@ public sealed class MissingContractCodeFixProviderTests
         const string DefaultSetOfEnum = """
             public enum OrderStatus { Pending }
 
-            public sealed class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "Pending";
             }
@@ -82,7 +82,7 @@ public sealed class MissingContractCodeFixProviderTests
                 public string Pending => "In behandeling";
             }
             """;
-        var source = $"{Header}\n\n{DefaultSetOfEnum}\n\npublic sealed class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>\n{Body}";
+        var source = $"{Header}\n\n{DefaultSetOfEnum}\n\npublic sealed class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>\n{Body}";
 
         // Act
         var fixes = await FixAsync(source);
@@ -90,7 +90,7 @@ public sealed class MissingContractCodeFixProviderTests
         // Assert: next to the interface that makes it a set, as for any other set.
         var fix = fixes.ShouldHaveSingleItem();
         fix.Title.ShouldBe("Implement 'IOrderStatusLocalization'");
-        fix.Sources.ShouldHaveSingleItem().ShouldBe($"{Header}\n\n{DefaultSetOfEnum}\n\npublic sealed class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization\n{Body}");
+        fix.Sources.ShouldHaveSingleItem().ShouldBe($"{Header}\n\n{DefaultSetOfEnum}\n\npublic sealed class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization\n{Body}");
         ShouldReportNothing([.. fix.Sources]);
     }
 

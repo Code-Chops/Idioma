@@ -164,7 +164,7 @@ error LOC201: 'ShopLocalization' has no set for 'de', which [assembly: Supported
 Add 'class ShopLocalizationDe : ILocalizationSet, IShopLocalization'. A class without ILocalizationSet doesn't count as a set, and neither does a struct, or a nested, generic, or file-local class.
 ```
 
-An enum gets a set of its own, which lists `ILocalizationSet<TEnum>` ([Enums](#enums)).
+An enum gets a set of its own, which lists `IEnumLocalizationSet<TEnum>` ([Enums](#enums)).
 
 #### Write an inline text
 
@@ -304,12 +304,12 @@ Idioma has no plural rules. Each language writes its own conditions in C#: Engli
 
 ### Enums
 
-A set of an enum gives every member a text. It lists `ILocalizationSet<TEnum>` in place of `ILocalizationSet`:
+A set of an enum gives every member a text. It lists `IEnumLocalizationSet<TEnum>` in place of `ILocalizationSet`:
 
 ```csharp
 public enum OrderStatus { Pending, Shipped }
 
-public class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+public class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
 {
     public string Pending => "Pending";
     public string Shipped => "Shipped";

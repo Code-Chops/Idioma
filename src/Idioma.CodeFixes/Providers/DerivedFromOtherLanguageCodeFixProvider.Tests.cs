@@ -212,7 +212,7 @@ public sealed class DerivedFromOtherLanguageCodeFixProviderTests
 
             public enum OrderStatus { Pending, Shipped }
 
-            public class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public virtual string Pending => "Pending";
 
@@ -232,7 +232,7 @@ public sealed class DerivedFromOtherLanguageCodeFixProviderTests
 
         // Assert: no LOC206 follows.
         var fixedSource = fixes.ShouldHaveSingleItem().Sources.ShouldHaveSingleItem();
-        fixedSource.ShouldContain("public sealed class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization");
+        fixedSource.ShouldContain("public sealed class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization");
         GeneratorTestHelper.GetGeneratorDiagnostics(fixedSource).ShouldBeEmpty();
         GeneratorTestHelper.CompileWithGenerators(fixedSource).ShouldBeEmpty();
     }

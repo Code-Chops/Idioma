@@ -116,7 +116,7 @@ public enum ParcelStatus
 
 public enum OrderState { Pending, Shipped }
 
-public class OrderStateLocalizationEn : ILocalizationSet<OrderState>, IOrderStateLocalization
+public class OrderStateLocalizationEn : IEnumLocalizationSet<OrderState>, IOrderStateLocalization
 {
     public string Pending => "Pending";
     public string Shipped => "Shipped";
@@ -124,7 +124,7 @@ public class OrderStateLocalizationEn : ILocalizationSet<OrderState>, IOrderStat
 
 public class OrderStateLocalizationEnGb : OrderStateLocalizationEn;
 
-public class OrderStateLocalizationNl : ILocalizationSet<OrderState>, IOrderStateLocalization
+public class OrderStateLocalizationNl : IEnumLocalizationSet<OrderState>, IOrderStateLocalization
 {
     public string Pending => "In behandeling";
     public string Shipped => "Verzonden";

@@ -7,7 +7,7 @@ namespace CodeChops.Idioma.Tests;
 
 /// <summary>
 /// Tests for <see cref="SetOfEnumCodeFixProvider"/>: a set of the contract of an enum that doesn't list
-/// <c>ILocalizationSet&lt;TEnum&gt;</c> (<c>LOC206</c>) lists it in place of <c>ILocalizationSet</c>.
+/// <c>IEnumLocalizationSet&lt;TEnum&gt;</c> (<c>LOC206</c>) lists it in place of <c>ILocalizationSet</c>.
 /// </summary>
 public sealed class SetOfEnumCodeFixProviderTests
 {
@@ -31,7 +31,7 @@ public sealed class SetOfEnumCodeFixProviderTests
             public enum PaymentStatus { Paid }
             public enum ShippingStatus { Sent }
 
-            public class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, ILocalizationSet<PaymentStatus>, IOrderStatusLocalization
+            public class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IEnumLocalizationSet<PaymentStatus>, IOrderStatusLocalization
             {
                 public string Pending => "Pending";
                 public string Paid => "Paid";
@@ -57,32 +57,32 @@ public sealed class SetOfEnumCodeFixProviderTests
     [Test]
     [Arguments(
         "public class OrderStatusLocalizationNl : ILocalizationSet, Orders.IOrderStatusLocalization",
-        "public class OrderStatusLocalizationNl : ILocalizationSet<Orders.OrderStatus>, ILocalizationSet<Orders.PaymentStatus>, Orders.IOrderStatusLocalization",
-        "Replace 'ILocalizationSet' with 'ILocalizationSet<Orders.OrderStatus>', 'ILocalizationSet<Orders.PaymentStatus>'")]
+        "public class OrderStatusLocalizationNl : IEnumLocalizationSet<Orders.OrderStatus>, IEnumLocalizationSet<Orders.PaymentStatus>, Orders.IOrderStatusLocalization",
+        "Replace 'ILocalizationSet' with 'IEnumLocalizationSet<Orders.OrderStatus>', 'IEnumLocalizationSet<Orders.PaymentStatus>'")]
     [Arguments(
         "public class OrderStatusLocalizationNl : Orders.IOrderStatusLocalization, CodeChops.Idioma.ILocalizationSet // Dutch",
-        "public class OrderStatusLocalizationNl : Orders.IOrderStatusLocalization, CodeChops.Idioma.ILocalizationSet<Orders.OrderStatus>, CodeChops.Idioma.ILocalizationSet<Orders.PaymentStatus> // Dutch",
-        "Replace 'CodeChops.Idioma.ILocalizationSet' with 'CodeChops.Idioma.ILocalizationSet<Orders.OrderStatus>', 'CodeChops.Idioma.ILocalizationSet<Orders.PaymentStatus>'")]
+        "public class OrderStatusLocalizationNl : Orders.IOrderStatusLocalization, CodeChops.Idioma.IEnumLocalizationSet<Orders.OrderStatus>, CodeChops.Idioma.IEnumLocalizationSet<Orders.PaymentStatus> // Dutch",
+        "Replace 'CodeChops.Idioma.ILocalizationSet' with 'CodeChops.Idioma.IEnumLocalizationSet<Orders.OrderStatus>', 'CodeChops.Idioma.IEnumLocalizationSet<Orders.PaymentStatus>'")]
     [Arguments(
-        "public class OrderStatusLocalizationNl : ILocalizationSet<Orders.OrderStatus>, Orders.IOrderStatusLocalization",
-        "public class OrderStatusLocalizationNl : ILocalizationSet<Orders.OrderStatus>, ILocalizationSet<Orders.PaymentStatus>, Orders.IOrderStatusLocalization",
-        "List 'ILocalizationSet<Orders.PaymentStatus>'")]
+        "public class OrderStatusLocalizationNl : IEnumLocalizationSet<Orders.OrderStatus>, Orders.IOrderStatusLocalization",
+        "public class OrderStatusLocalizationNl : IEnumLocalizationSet<Orders.OrderStatus>, IEnumLocalizationSet<Orders.PaymentStatus>, Orders.IOrderStatusLocalization",
+        "List 'IEnumLocalizationSet<Orders.PaymentStatus>'")]
     [Arguments(
-        "public class OrderStatusLocalizationNl : ILocalizationSet<Orders.ShippingStatus>, Orders.IOrderStatusLocalization",
-        "public class OrderStatusLocalizationNl : ILocalizationSet<Orders.OrderStatus>, ILocalizationSet<Orders.PaymentStatus>, Orders.IOrderStatusLocalization",
-        "Replace 'ILocalizationSet<Orders.ShippingStatus>' with 'ILocalizationSet<Orders.OrderStatus>', 'ILocalizationSet<Orders.PaymentStatus>'")]
+        "public class OrderStatusLocalizationNl : IEnumLocalizationSet<Orders.ShippingStatus>, Orders.IOrderStatusLocalization",
+        "public class OrderStatusLocalizationNl : IEnumLocalizationSet<Orders.OrderStatus>, IEnumLocalizationSet<Orders.PaymentStatus>, Orders.IOrderStatusLocalization",
+        "Replace 'IEnumLocalizationSet<Orders.ShippingStatus>' with 'IEnumLocalizationSet<Orders.OrderStatus>', 'IEnumLocalizationSet<Orders.PaymentStatus>'")]
     [Arguments(
-        "public class OrderStatusLocalizationNl : ILocalizationSet<Orders.OrderStatus>, ILocalizationSet<Orders.ShippingStatus>, ILocalizationSet<Orders.PaymentStatus>, Orders.IOrderStatusLocalization",
-        "public class OrderStatusLocalizationNl : ILocalizationSet<Orders.OrderStatus>, ILocalizationSet<Orders.PaymentStatus>, Orders.IOrderStatusLocalization",
-        "Remove 'ILocalizationSet<Orders.ShippingStatus>'")]
+        "public class OrderStatusLocalizationNl : IEnumLocalizationSet<Orders.OrderStatus>, IEnumLocalizationSet<Orders.ShippingStatus>, IEnumLocalizationSet<Orders.PaymentStatus>, Orders.IOrderStatusLocalization",
+        "public class OrderStatusLocalizationNl : IEnumLocalizationSet<Orders.OrderStatus>, IEnumLocalizationSet<Orders.PaymentStatus>, Orders.IOrderStatusLocalization",
+        "Remove 'IEnumLocalizationSet<Orders.ShippingStatus>'")]
     [Arguments(
-        "public class OrderStatusLocalizationNl : ILocalizationSet<Orders.OrderStatus>, ILocalizationSet<Orders.PaymentStatus>, Orders.IOrderStatusLocalization, ILocalizationSet<Orders.ShippingStatus> // Dutch",
-        "public class OrderStatusLocalizationNl : ILocalizationSet<Orders.OrderStatus>, ILocalizationSet<Orders.PaymentStatus>, Orders.IOrderStatusLocalization // Dutch",
-        "Remove 'ILocalizationSet<Orders.ShippingStatus>'")]
+        "public class OrderStatusLocalizationNl : IEnumLocalizationSet<Orders.OrderStatus>, IEnumLocalizationSet<Orders.PaymentStatus>, Orders.IOrderStatusLocalization, IEnumLocalizationSet<Orders.ShippingStatus> // Dutch",
+        "public class OrderStatusLocalizationNl : IEnumLocalizationSet<Orders.OrderStatus>, IEnumLocalizationSet<Orders.PaymentStatus>, Orders.IOrderStatusLocalization // Dutch",
+        "Remove 'IEnumLocalizationSet<Orders.ShippingStatus>'")]
     [Arguments(
-        "public class OrderStatusLocalizationNl : ILocalizationSet<Orders.ShippingStatus>, ILocalizationSet, Orders.IOrderStatusLocalization",
-        "public class OrderStatusLocalizationNl : ILocalizationSet<Orders.OrderStatus>, ILocalizationSet<Orders.PaymentStatus>, Orders.IOrderStatusLocalization",
-        "Replace 'ILocalizationSet<Orders.ShippingStatus>', 'ILocalizationSet' with 'ILocalizationSet<Orders.OrderStatus>', 'ILocalizationSet<Orders.PaymentStatus>'")]
+        "public class OrderStatusLocalizationNl : IEnumLocalizationSet<Orders.ShippingStatus>, ILocalizationSet, Orders.IOrderStatusLocalization",
+        "public class OrderStatusLocalizationNl : IEnumLocalizationSet<Orders.OrderStatus>, IEnumLocalizationSet<Orders.PaymentStatus>, Orders.IOrderStatusLocalization",
+        "Replace 'IEnumLocalizationSet<Orders.ShippingStatus>', 'ILocalizationSet' with 'IEnumLocalizationSet<Orders.OrderStatus>', 'IEnumLocalizationSet<Orders.PaymentStatus>'")]
     public async Task SetWhoseEnumsDontMatch_ShouldMatchItsContract(string declaration, string expected, string title)
     {
         // Arrange & Act
@@ -106,7 +106,7 @@ public sealed class SetOfEnumCodeFixProviderTests
 
         // Assert
         fixes.ShouldHaveSingleItem().Sources.ShouldHaveSingleItem()
-            .ShouldBe(Sets("public class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, ILocalizationSet<PaymentStatus>, IOrderStatusLocalization", "using Orders;\n"));
+            .ShouldBe(Sets("public class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IEnumLocalizationSet<PaymentStatus>, IOrderStatusLocalization", "using Orders;\n"));
     }
 
     [Test]
@@ -127,7 +127,7 @@ public sealed class SetOfEnumCodeFixProviderTests
                 public string Cart => "Cart";
             }
 
-            public class ShopLocalizationNl : ILocalizationSet<PaymentStatus>, IShopLocalization
+            public class ShopLocalizationNl : IEnumLocalizationSet<PaymentStatus>, IShopLocalization
             {
                 public string Cart => "Winkelwagen";
             }
@@ -138,8 +138,8 @@ public sealed class SetOfEnumCodeFixProviderTests
 
         // Assert
         var fix = fixes.ShouldHaveSingleItem();
-        fix.Title.ShouldBe("Replace 'ILocalizationSet<PaymentStatus>' with 'ILocalizationSet'");
-        fix.Sources.ShouldHaveSingleItem().ShouldBe(Source.Replace("ShopLocalizationNl : ILocalizationSet<PaymentStatus>,", "ShopLocalizationNl : ILocalizationSet,", StringComparison.Ordinal));
+        fix.Title.ShouldBe("Replace 'IEnumLocalizationSet<PaymentStatus>' with 'ILocalizationSet'");
+        fix.Sources.ShouldHaveSingleItem().ShouldBe(Source.Replace("ShopLocalizationNl : IEnumLocalizationSet<PaymentStatus>,", "ShopLocalizationNl : ILocalizationSet,", StringComparison.Ordinal));
     }
 
     [Test]
@@ -156,17 +156,17 @@ public sealed class SetOfEnumCodeFixProviderTests
             public enum OrderStatus { Pending }
             public enum PaymentStatus { Paid }
 
-            public class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "Pending";
             }
 
-            public partial class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public partial class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "In behandeling";
             }
 
-            public partial class OrderStatusLocalizationNl : ILocalizationSet<PaymentStatus> // Payments
+            public partial class OrderStatusLocalizationNl : IEnumLocalizationSet<PaymentStatus> // Payments
             {
             }
             """;
@@ -176,10 +176,10 @@ public sealed class SetOfEnumCodeFixProviderTests
 
         // Assert: the part keeps what stood after its base list, and the build has nothing left to report.
         var fix = fixes.ShouldHaveSingleItem();
-        fix.Title.ShouldBe("Remove 'ILocalizationSet<PaymentStatus>'");
+        fix.Title.ShouldBe("Remove 'IEnumLocalizationSet<PaymentStatus>'");
 
         var source = fix.Sources.ShouldHaveSingleItem();
-        source.ShouldBe(Source.Replace("OrderStatusLocalizationNl : ILocalizationSet<PaymentStatus> // Payments", "OrderStatusLocalizationNl // Payments", StringComparison.Ordinal));
+        source.ShouldBe(Source.Replace("OrderStatusLocalizationNl : IEnumLocalizationSet<PaymentStatus> // Payments", "OrderStatusLocalizationNl // Payments", StringComparison.Ordinal));
         (await GeneratorTestHelper.AnalyzeAsync(Analyzer, source, [])).ShouldBeEmpty();
         GeneratorTestHelper.CompileWithGenerators(source).ShouldBeEmpty();
     }
@@ -197,7 +197,7 @@ public sealed class SetOfEnumCodeFixProviderTests
 
             public enum OrderStatus { Pending }
 
-            public class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "Pending";
             }
@@ -217,6 +217,6 @@ public sealed class SetOfEnumCodeFixProviderTests
         var sources = await CodeFixTestHelper.FixAllAfterGeneratorsAsync(Provider, Analyzer, Source);
 
         // Assert
-        sources.ShouldHaveSingleItem().ShouldBe(Source.Replace(": ILocalizationSet, IOrderStatusLocalization", ": ILocalizationSet<OrderStatus>, IOrderStatusLocalization", StringComparison.Ordinal));
+        sources.ShouldHaveSingleItem().ShouldBe(Source.Replace(": ILocalizationSet, IOrderStatusLocalization", ": IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization", StringComparison.Ordinal));
     }
 }

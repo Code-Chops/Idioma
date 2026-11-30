@@ -170,10 +170,10 @@ internal static partial class LocalizationContractSource
         if (contract.HasTexts)
             inheritingDocs.UnionWith(texts.Select(static text => text.Name));
 
-        // An enum's sets list ILocalizationSet<TEnum> (LOC206).
+        // An enum's sets list IEnumLocalizationSet<TEnum> (LOC206).
         var setInterface = contract.Enums.Length is 0
             ? $"<see cref=\"{PackageNames.LocalizationSet}\"/>"
-            : $"<c>{CodeEscaping.EscapeXml(String.Join(", ", contract.Enums.Select(@enum => $"{SupportedLanguages.SetInterface}<{ContractTypeNames.RenderType(@enum.Type, contract.Namespace)}>")))}</c>";
+            : $"<c>{CodeEscaping.EscapeXml(String.Join(", ", contract.Enums.Select(@enum => $"{SupportedLanguages.EnumSetInterface}<{ContractTypeNames.RenderType(@enum.Type, contract.Namespace)}>")))}</c>";
         var marker = contract.Enums.Length is 0
             ? $"{PackageNames.InternalsNamespace}.LocalizationContract"
             : $"{PackageNames.InternalsNamespace}.LocalizationContract({String.Join(", ", contract.Enums.Select(@enum => $"typeof({ContractTypeNames.RenderType(@enum.Type, contract.Namespace)})"))})";

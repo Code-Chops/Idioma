@@ -25,14 +25,14 @@ public sealed class SharedEnumValueAnalyzerTests
     private const string Types = """
         public enum OrderStatus { Pending, Waiting = Pending, Shipped }
 
-        public sealed class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+        public sealed class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
         {
             public string Pending => "Pending";
             public string Waiting => "Waiting";
             public string Shipped => "Shipped";
         }
 
-        public sealed class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+        public sealed class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
         {
             public string Pending => "In behandeling";
             public string Waiting => "Wachtend";

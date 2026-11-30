@@ -216,13 +216,13 @@ public sealed partial class GeneratedCodeTests
 
         namespace SetOfStatus;
 
-        public class StatusLocalizationEn : ILocalizationSet<Status>, IStatusLocalization
+        public class StatusLocalizationEn : IEnumLocalizationSet<Status>, IStatusLocalization
         {
             public string Open => "Open";
             public string Closed => "Shut";
         }
 
-        public class StatusLocalizationNl : ILocalizationSet<Status>, IStatusLocalization
+        public class StatusLocalizationNl : IEnumLocalizationSet<Status>, IStatusLocalization
         {
             public string Open => "Open";
             public string Closed => "Dicht";

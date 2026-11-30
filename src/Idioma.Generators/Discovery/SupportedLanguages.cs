@@ -247,7 +247,7 @@ internal static class SupportedLanguages
     /// because a suggested language is always declared (<see cref="FindNamedLanguage"/>).
     /// </summary>
     /// <param name="setInterface">
-    /// What the set lists before its contract, such as <c>ILocalizationSet&lt;OrderStatus&gt;</c> for a set of an enum.
+    /// What the set lists before its contract, such as <c>IEnumLocalizationSet&lt;OrderStatus&gt;</c> for a set of an enum.
     /// </param>
     public static string SuggestSet(string setName, string contract, string setInterface = SetInterface)
     {
@@ -255,9 +255,15 @@ internal static class SupportedLanguages
     }
 
     /// <summary>
-    /// The interface every set lists, as a diagnostic and a code fix write it.
+    /// The interface a set lists, as a diagnostic and a code fix write it. A set of an enum lists
+    /// <see cref="EnumSetInterface"/> instead.
     /// </summary>
     public const string SetInterface = PackageNames.LocalizationSetName;
+
+    /// <summary>
+    /// The interface a set of an enum lists, as a diagnostic and a code fix write it, without its type argument.
+    /// </summary>
+    public const string EnumSetInterface = PackageNames.EnumLocalizationSetName;
 
     /// <summary>
     /// Whether a type's name ends in the suffix of a language (<see cref="ToTypeSuffix"/>), with something before it. Any

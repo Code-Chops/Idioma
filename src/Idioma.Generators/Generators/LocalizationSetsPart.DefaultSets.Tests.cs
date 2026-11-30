@@ -340,9 +340,9 @@ public sealed partial class LocalizationSetsPartTests
     }
 
     [Test]
-    [Arguments("public enum OrderStatus { Pending }", "ILocalizationSet<OrderStatus>", "the enum 'OrderStatus'")]
-    [Arguments("public enum Other { Pending } public class OrderStatus;", "ILocalizationSet<Other>", "the class 'OrderStatus'")]
-    [Arguments("public enum Other { Pending } public static class OrderStatus;", "ILocalizationSet<Other>", "the class 'OrderStatus'")]
+    [Arguments("public enum OrderStatus { Pending }", "IEnumLocalizationSet<OrderStatus>", "the enum 'OrderStatus'")]
+    [Arguments("public enum Other { Pending } public class OrderStatus;", "IEnumLocalizationSet<Other>", "the class 'OrderStatus'")]
+    [Arguments("public enum Other { Pending } public static class OrderStatus;", "IEnumLocalizationSet<Other>", "the class 'OrderStatus'")]
     [Arguments("public enum Other { Pending } public record struct OrderStatus;", "ILocalizationSet", "the record 'OrderStatus'")]
     [Arguments("public enum Other { Pending } public interface OrderStatus;", "ILocalizationSet", "the interface 'OrderStatus'")]
     public void DefaultSetWhoseGeneratedClassIsNamedLikeAnotherType_ShouldReportLOC200AsItsOnlyError(string types, string setInterface, string expectedType)
@@ -372,14 +372,14 @@ public sealed partial class LocalizationSetsPartTests
     }
 
     [Test]
-    [Arguments("using Domain;", "ILocalizationSet<OrderStatus>", true)]
-    [Arguments("using Domain;", "CodeChops.Idioma.ILocalizationSet<OrderStatus>", true)]
-    [Arguments("", "ILocalizationSet<Domain.OrderStatus>", false)]
+    [Arguments("using Domain;", "IEnumLocalizationSet<OrderStatus>", true)]
+    [Arguments("using Domain;", "CodeChops.Idioma.IEnumLocalizationSet<OrderStatus>", true)]
+    [Arguments("", "IEnumLocalizationSet<Domain.OrderStatus>", false)]
     public void DefaultSetWhoseGeneratedClassIsNamedLikeItsEnumOfAnotherNamespace_ShouldReportLOC200OnlyWhereItNamesTheEnumAlone(
         string usings, string setInterface, bool isReported)
     {
         // Arrange & Act: the enum lies in another namespace than the set that is named after it. Inside the set's
-        // namespace the generated class would stand before the enum. So the set's own ILocalizationSet<OrderStatus>
+        // namespace the generated class would stand before the enum. So the set's own IEnumLocalizationSet<OrderStatus>
         // would name that class, which is static (CS0718). A set that writes the enum with its namespace still names it.
         var errors = GeneratorTestHelper.CompileWithGenerators($$"""
             using CodeChops.Idioma;

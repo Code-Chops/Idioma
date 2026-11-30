@@ -59,7 +59,7 @@ public sealed class MissingLanguageCodeFixProviderTests
 
         public enum OrderStatus { Pending }
 
-        public class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+        public class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
         {
             public virtual string Pending => "Pending";
         }
@@ -163,12 +163,12 @@ public sealed class MissingLanguageCodeFixProviderTests
 
             namespace TestApp.Texts;
 
-            public class OrderStatusLocalizationEn : ILocalizationSet<TestApp.Domain.OrderStatus>, IOrderStatusLocalization
+            public class OrderStatusLocalizationEn : IEnumLocalizationSet<TestApp.Domain.OrderStatus>, IOrderStatusLocalization
             {
                 public virtual string Pending => "Pending";
             }
 
-            public class OrderStatusLocalizationNl : ILocalizationSet<TestApp.Domain.OrderStatus>, IOrderStatusLocalization
+            public class OrderStatusLocalizationNl : IEnumLocalizationSet<TestApp.Domain.OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "In behandeling";
             }
@@ -180,7 +180,7 @@ public sealed class MissingLanguageCodeFixProviderTests
         // Assert: named alone, with a using of its namespace, as a library's enum is.
         var (_, text) = fixes.ShouldHaveSingleItem().Added.ShouldHaveSingleItem();
         text.ShouldContain("using TestApp.Domain;");
-        text.ShouldContain("public class OrderStatusLocalizationDe : ILocalizationSet<OrderStatus>, IOrderStatusLocalization");
+        text.ShouldContain("public class OrderStatusLocalizationDe : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization");
 
         ShouldReportNothing(domain, sets, text);
     }
@@ -390,7 +390,7 @@ public sealed class MissingLanguageCodeFixProviderTests
 
             namespace Contoso.MissingLanguageFixStatus;
 
-            public class OrderStatusLocalizationDe : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public class OrderStatusLocalizationDe : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
             }
 

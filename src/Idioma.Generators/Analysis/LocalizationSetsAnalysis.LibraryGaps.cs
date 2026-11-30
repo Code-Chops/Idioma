@@ -21,7 +21,7 @@ internal sealed partial record LocalizationSetsAnalysis
 
         foreach (var contract in contracts)
         {
-            // ILocalizationSet<TEnum> for an enum's contract (LOC206).
+            // IEnumLocalizationSet<TEnum> for an enum's contract (LOC206).
             var setInterface = references
                 .SelectMany(static reference => reference.SetsOfEnums)
                 .FirstOrDefault(setOfEnum => String.Equals(setOfEnum.Contract, contract, StringComparison.Ordinal))

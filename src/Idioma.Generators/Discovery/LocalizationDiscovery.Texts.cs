@@ -348,7 +348,7 @@ internal static partial class LocalizationDiscovery
     }
 
     /// <summary>
-    /// The enum of each <c>ILocalizationSet&lt;TEnum&gt;</c> a set implements, ordered by full name. An argument that
+    /// The enum of each <c>IEnumLocalizationSet&lt;TEnum&gt;</c> a set implements, ordered by full name. An argument that
     /// binds to no enum is left out.
     /// </summary>
     private static ImmutableArray<LocalizedEnum> GetLocalizedEnums(INamedTypeSymbol type)

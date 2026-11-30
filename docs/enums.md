@@ -13,18 +13,18 @@ Other subjects have a page of their own, listed in the [README](../README.md#doc
 
 ## A set of the enum
 
-A set of the enum lists `ILocalizationSet<TEnum>` in place of `ILocalizationSet`. Each member of the enum is a text, named after the member:
+A set of the enum lists `IEnumLocalizationSet<TEnum>` in place of `ILocalizationSet`. Each member of the enum is a text, named after the member:
 
 ```csharp
 public enum OrderStatus { Pending, Shipped }
 
-public class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+public class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
 {
     public string Pending => "Pending";
     public string Shipped => "Shipped";
 }
 
-public class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+public class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
 {
     public string Pending => "In behandeling";
     public string Shipped => "Verzonden";
@@ -107,7 +107,7 @@ Either way:
 
 With a set of the enum:
 
-- **Every language.** Each set lists `ILocalizationSet<TEnum>`, not only the default language's (`LOC206`).
+- **Every language.** Each set lists `IEnumLocalizationSet<TEnum>`, not only the default language's (`LOC206`).
 - **Only members, as properties.** A set of an enum holds a property per member and nothing else (`LOC305`, `LOC400`). Write a caption for the enum, or a text that takes values, in a set of its own.
 - **By name.** `GetTextByKey` takes the member's name: `OrderStatusLocalization.GetTextByKey("Shipped")`.
 - **More than one enum.** A set that lists two enums holds the texts of both, and gets a `GetText` for each. Two members with the same name share a text.

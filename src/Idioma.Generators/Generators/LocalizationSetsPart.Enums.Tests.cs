@@ -17,7 +17,7 @@ public sealed partial class LocalizationSetsPartTests
             Shipped,
         }
 
-        public sealed class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+        public sealed class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
         {
             public string Pending => "Pending";
 
@@ -27,7 +27,7 @@ public sealed partial class LocalizationSetsPartTests
             public string Shipped => "Shipped";
         }
 
-        public sealed class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+        public sealed class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
         {
             public string Pending => "In behandeling";
             public string Shipped => "Verzonden";
@@ -62,7 +62,7 @@ public sealed partial class LocalizationSetsPartTests
     }
 
     [Test]
-    [Arguments("public sealed class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization")]
+    [Arguments("public sealed class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization")]
     [Arguments("public sealed class OrderStatusLocalizationNl : ILocalizationSet, IOrderStatusLocalization")]
     public void EnumMemberWithoutText_ShouldNotCompileInAnyLanguage(string dutchSet)
     {
@@ -73,7 +73,7 @@ public sealed partial class LocalizationSetsPartTests
 
             public enum OrderStatus { Pending, Shipped }
 
-            public sealed class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "Pending";
             }
@@ -107,7 +107,7 @@ public sealed partial class LocalizationSetsPartTests
 
             public enum OrderStatus { Pending, Shipped, Delivered }
 
-            public sealed class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Caption => "Order status";
                 public string Delivered => "Delivered";
@@ -130,14 +130,14 @@ public sealed partial class LocalizationSetsPartTests
 
             public enum OrderStatus { Pending, Waiting = Pending, Shipped }
 
-            public sealed class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "Pending";
                 public string Waiting => "Waiting";
                 public string Shipped => "Shipped";
             }
 
-            public sealed class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "In behandeling";
                 public string Waiting => "Wachtend";
@@ -170,13 +170,13 @@ public sealed partial class LocalizationSetsPartTests
 
             public enum OrderStatus { Pending }
 
-            public sealed class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "Pending";
                 public string Delivered => "Delivered";
             }
 
-            public sealed class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "In behandeling";
             }
@@ -217,7 +217,7 @@ public sealed partial class LocalizationSetsPartTests
                     internal enum Speed { @default, Express }
                 }
 
-                public sealed class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+                public sealed class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
                 {
                     public string Pending => "Pending";
                     public string Shipped => "Shipped";
@@ -230,7 +230,7 @@ public sealed partial class LocalizationSetsPartTests
             #pragma warning restore LOC305
                 }
 
-                public sealed class SpeedLocalizationEn : ILocalizationSet<Shipping.Speed>, ISpeedLocalization
+                public sealed class SpeedLocalizationEn : IEnumLocalizationSet<Shipping.Speed>, ISpeedLocalization
                 {
                     public string @default => "Standard";
                     public string Express => "Express";
@@ -275,7 +275,7 @@ public sealed partial class LocalizationSetsPartTests
 
             namespace TestApp
             {
-                public sealed class DayLocalizationEn : ILocalizationSet<DayOfWeek>, IDayLocalization
+                public sealed class DayLocalizationEn : IEnumLocalizationSet<DayOfWeek>, IDayLocalization
                 {
                     public string Sunday => "Sunday";
                     public string Monday => "Monday";
@@ -316,7 +316,7 @@ public sealed partial class LocalizationSetsPartTests
 
             public enum OrderStatus { Pending, Shipped }
 
-            public sealed class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "Pending";
                 public string Shipped(int parcels) => $"Shipped in {parcels} parcels";
@@ -343,13 +343,13 @@ public sealed partial class LocalizationSetsPartTests
 
             public enum OrderStatus { Pending }
 
-            public sealed class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "Pending";
                 public string GetTextByValue => "of";
             }
 
-            public sealed class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "In behandeling";
                 public string GetTextByValue => "van";
@@ -396,13 +396,13 @@ public sealed partial class LocalizationSetsPartTests
 
             public enum OrderStatus { Pending }
 
-            public sealed class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "Pending";
                 public string GetText => "Get";
             }
 
-            public sealed class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "In behandeling";
                 public string GetText => "Haal op";
@@ -425,13 +425,13 @@ public sealed partial class LocalizationSetsPartTests
 
             public enum OrderStatus { Pending, , Shipped }
 
-            public sealed class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "Pending";
                 public string Shipped => "Shipped";
             }
 
-            public sealed class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "In behandeling";
                 public string Shipped => "Verzonden";
@@ -462,12 +462,12 @@ public sealed partial class LocalizationSetsPartTests
         var diagnostics = GeneratorTestHelper.GetGeneratorDiagnostics($$"""
             {{Header}}
 
-            public sealed class OrderStatusLocalizationEn : ILocalizationSet<StatusLibrary.OrderStatus>, IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationEn : IEnumLocalizationSet<StatusLibrary.OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "Pending";
             }
 
-            public sealed class OrderStatusLocalizationNl : ILocalizationSet<StatusLibrary.OrderStatus>, IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationNl : IEnumLocalizationSet<StatusLibrary.OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "In behandeling";
             }
@@ -503,8 +503,8 @@ public sealed partial class LocalizationSetsPartTests
     }
 
     [Test]
-    [Arguments("TestApp", "ILocalizationSet<OrderStatus>")]
-    [Arguments("Domain.Orders", "ILocalizationSet<Domain.Orders.OrderStatus>")]
+    [Arguments("TestApp", "IEnumLocalizationSet<OrderStatus>")]
+    [Arguments("Domain.Orders", "IEnumLocalizationSet<Domain.Orders.OrderStatus>")]
     public void LanguageWithoutSetOfEnum_ShouldBeToldToAddSetThatListsTheEnum(string enumNamespace, string expectedInterface)
     {
         // Arrange & Act
@@ -521,7 +521,7 @@ public sealed partial class LocalizationSetsPartTests
 
             namespace TestApp
             {
-                public sealed class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+                public sealed class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
                 {
                     public string Pending => "Pending";
                 }
@@ -543,12 +543,12 @@ public sealed partial class LocalizationSetsPartTests
 
             public enum OrderStatus { Pending }
 
-            public sealed class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "Pending";
             }
 
-            public sealed class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>
+            public sealed class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>
             {
                 public string Pending => "In behandeling";
             }
@@ -573,7 +573,7 @@ public sealed partial class LocalizationSetsPartTests
 
             public enum Colour { Grey }
 
-            public class ColourLocalizationEn : ILocalizationSet<Colour>, IColourLocalization
+            public class ColourLocalizationEn : IEnumLocalizationSet<Colour>, IColourLocalization
             {
                 public virtual string Grey => "Gray";
             }
@@ -603,7 +603,7 @@ public sealed partial class LocalizationSetsPartTests
 
             public enum Colour { Red, Unknown }
 
-            public sealed class OptionLocalizationEn : ILocalizationSet<Size>, ILocalizationSet<Colour>, IOptionLocalization
+            public sealed class OptionLocalizationEn : IEnumLocalizationSet<Size>, IEnumLocalizationSet<Colour>, IOptionLocalization
             {
                 public string Small => "Small";
                 public string Red => "Red";
@@ -656,13 +656,13 @@ public sealed partial class LocalizationSetsPartTests
 
             public enum {{enumName}} { Pending, Shipped }
 
-            public sealed class {{enumName}}LocalizationEn : ILocalizationSet<{{enumName}}>, I{{enumName}}Localization
+            public sealed class {{enumName}}LocalizationEn : IEnumLocalizationSet<{{enumName}}>, I{{enumName}}Localization
             {
                 public string Pending => "Pending";
                 public string Shipped => "Shipped";
             }
 
-            public sealed class {{enumName}}LocalizationNl : ILocalizationSet<{{enumName}}>, I{{enumName}}Localization
+            public sealed class {{enumName}}LocalizationNl : IEnumLocalizationSet<{{enumName}}>, I{{enumName}}Localization
             {
                 public string Pending => "In behandeling";
                 public string Shipped => "Verzonden";
@@ -713,13 +713,13 @@ public sealed partial class LocalizationSetsPartTests
 
             namespace Shop;
 
-            public sealed class {{enumName}}LocalizationEn : ILocalizationSet<{{enumName}}>, I{{enumName}}Localization
+            public sealed class {{enumName}}LocalizationEn : IEnumLocalizationSet<{{enumName}}>, I{{enumName}}Localization
             {
                 public string Pending => "Pending";
                 public string Shipped => "On its way";
             }
 
-            public sealed class {{enumName}}LocalizationNl : ILocalizationSet<{{enumName}}>, I{{enumName}}Localization
+            public sealed class {{enumName}}LocalizationNl : IEnumLocalizationSet<{{enumName}}>, I{{enumName}}Localization
             {
                 public string Pending => "In behandeling";
                 public string Shipped => "Onderweg";
@@ -746,7 +746,7 @@ public sealed partial class LocalizationSetsPartTests
 
             namespace TestApp;
 
-            public sealed class MidpointRoundingLocalizationEn : ILocalizationSet<System.MidpointRounding>, IMidpointRoundingLocalization
+            public sealed class MidpointRoundingLocalizationEn : IEnumLocalizationSet<System.MidpointRounding>, IMidpointRoundingLocalization
             {
                 public string ToEven => "To even";
                 public string AwayFromZero => "Away from zero";

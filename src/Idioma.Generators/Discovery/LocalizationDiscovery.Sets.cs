@@ -314,7 +314,7 @@ internal static partial class LocalizationDiscovery
         }
 
         // The set's enum in another namespace, named by its simple name. The generated class would shadow it, so the
-        // set's ILocalizationSet<OrderStatus> would name that class (CS0718).
+        // set's IEnumLocalizationSet<OrderStatus> would name that class (CS0718).
         foreach (var @interface in type.AllInterfaces)
         {
             if (PackageNames.IsLocalizationSetOfEnum(@interface)
@@ -330,7 +330,7 @@ internal static partial class LocalizationDiscovery
     }
 
     /// <summary>
-    /// Whether a set lists <c>ILocalizationSet&lt;TEnum&gt;</c> with the enum written by its simple name, as far as the
+    /// Whether a set lists <c>IEnumLocalizationSet&lt;TEnum&gt;</c> with the enum written by its simple name, as far as the
     /// syntax tells.
     /// </summary>
     private static bool ListsSetOfEnumBySimpleName(
@@ -354,7 +354,7 @@ internal static partial class LocalizationDiscovery
                 };
 
                 if (listed is { TypeArgumentList.Arguments: [IdentifierNameSyntax argument] }
-                    && String.Equals(listed.Identifier.ValueText, PackageNames.LocalizationSetName, StringComparison.Ordinal)
+                    && String.Equals(listed.Identifier.ValueText, PackageNames.EnumLocalizationSetName, StringComparison.Ordinal)
                     && String.Equals(argument.Identifier.ValueText, enumName, StringComparison.Ordinal))
                 {
                     return true;

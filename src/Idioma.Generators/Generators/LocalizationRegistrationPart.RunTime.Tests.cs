@@ -423,19 +423,19 @@ public sealed partial class LocalizationRegistrationPartTests
 
             namespace EnumTextsApp.Texts
             {
-                public class ParcelStatusLocalizationEn : ILocalizationSet<ParcelStatus>, IParcelStatusLocalization
+                public class ParcelStatusLocalizationEn : IEnumLocalizationSet<ParcelStatus>, IParcelStatusLocalization
                 {
                     public string Picked => "Being picked";
                     public string Delivered => "Delivered";
                 }
 
-                public class ParcelStatusLocalizationNl : ILocalizationSet<ParcelStatus>, IParcelStatusLocalization
+                public class ParcelStatusLocalizationNl : IEnumLocalizationSet<ParcelStatus>, IParcelStatusLocalization
                 {
                     public string Picked => "Wordt gepickt";
                     public string Delivered => "Bezorgd";
                 }
 
-                public class ParcelStatusLocalizationDe : ILocalizationSet<ParcelStatus>, IParcelStatusLocalization
+                public class ParcelStatusLocalizationDe : IEnumLocalizationSet<ParcelStatus>, IParcelStatusLocalization
                 {
                     public string Picked => "Wird kommissioniert";
                     public string Delivered => "Zugestellt";

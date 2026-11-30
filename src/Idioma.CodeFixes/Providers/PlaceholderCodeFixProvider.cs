@@ -733,7 +733,7 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
     }
 
     /// <summary>
-    /// Whether a property is an enum member's text in a set that lists <c>ILocalizationSet&lt;TEnum&gt;</c>. It stays
+    /// Whether a property is an enum member's text in a set that lists <c>IEnumLocalizationSet&lt;TEnum&gt;</c>. It stays
     /// a property, because the contract takes it from the enum.
     /// </summary>
     private static bool IsTextOfEnumMember(IPropertySymbol property)

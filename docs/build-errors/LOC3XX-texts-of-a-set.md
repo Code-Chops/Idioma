@@ -104,7 +104,7 @@ A set of an enum has a text that isn't a member of the enum, so `GetText()` neve
 ```csharp
 public enum OrderStatus { Pending, Shipped }
 
-public class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+public class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
 {
     public string Pending => "In behandeling";
     public string Shipped => "Verzonden";
@@ -125,4 +125,4 @@ A text in the default-language set is in the contract, so another language witho
 - Mark a member that isn't a text `[ExcludeFromLocalizationDiscovery]`.
 - To keep the text in the set of the enum, turn the warning off around it: `#pragma warning disable LOC305`.
 
-Each set that lists `ILocalizationSet<TEnum>` is reported, the default-language set too. In another language, LOC305 takes the place of [LOC304](#loc304), because adding the text to the default-language set wouldn't help. A text of a library's contract isn't reported, because the set has to implement it.
+Each set that lists `IEnumLocalizationSet<TEnum>` is reported, the default-language set too. In another language, LOC305 takes the place of [LOC304](#loc304), because adding the text to the default-language set wouldn't help. A text of a library's contract isn't reported, because the set has to implement it.

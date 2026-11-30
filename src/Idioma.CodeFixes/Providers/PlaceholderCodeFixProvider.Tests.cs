@@ -689,7 +689,7 @@ public sealed class PlaceholderCodeFixProviderTests
     public async Task TextOfEnumMember_ShouldGetNoFix()
     {
         // Arrange: a set of an enum, with a text of a member and a text of its own. Only the default-language set lists
-        // ILocalizationSet<OrderStatus>, and both languages hold a placeholder in the text of the member.
+        // IEnumLocalizationSet<OrderStatus>, and both languages hold a placeholder in the text of the member.
         const string source = """
             #nullable enable
             using CodeChops.Idioma;
@@ -700,7 +700,7 @@ public sealed class PlaceholderCodeFixProviderTests
 
             public enum OrderStatus { Pending, Shipped }
 
-            public class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "Pending";
                 public string Shipped => "Shipped on {0}";

@@ -152,13 +152,13 @@ public sealed class BusinessAddress : Address
 
 public enum OrderStatus { Pending, Shipped }
 
-public class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+public class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
 {
     public virtual string Pending => "Pending";
     public virtual string Shipped => "Shipped";
 }
 
-public class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+public class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
 {
     public virtual string Pending => "In behandeling";
     public virtual string Shipped => "Verzonden";

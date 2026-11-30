@@ -460,13 +460,13 @@ public sealed class LocalizedMemberAnalyzerTests
                 Lost,
             }
 
-            public class ParcelStatusLocalizationEn : ILocalizationSet<ParcelStatus>, IParcelStatusLocalization
+            public class ParcelStatusLocalizationEn : IEnumLocalizationSet<ParcelStatus>, IParcelStatusLocalization
             {
                 public string Assigned => "Assigned";
                 public string Lost => "Lost";
             }
 
-            public class ParcelStatusLocalizationNl : ILocalizationSet<ParcelStatus>, IParcelStatusLocalization
+            public class ParcelStatusLocalizationNl : IEnumLocalizationSet<ParcelStatus>, IParcelStatusLocalization
             {
                 public string Assigned => "Toegewezen";
                 public string Lost => "Kwijt";

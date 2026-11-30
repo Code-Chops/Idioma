@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CodeFixes;
 namespace CodeChops.Idioma.CodeFixes;
 
 /// <summary>
-/// Fixes a set whose <c>ILocalizationSet&lt;TEnum&gt;</c> doesn't match the enums of its contract (<c>LOC206</c>). It
+/// Fixes a set whose <c>IEnumLocalizationSet&lt;TEnum&gt;</c> doesn't match the enums of its contract (<c>LOC206</c>). It
 /// lists each missing enum's interface and removes the interface of an enum the contract has no texts of.
 /// </summary>
 /// <remarks>
@@ -97,10 +97,10 @@ public sealed class SetOfEnumCodeFixProvider : CodeFixProvider
                 if (model.GetTypeInfo(types[i].Type, cancellationToken).Type is not INamedTypeSymbol listed)
                     continue;
 
-                // An alias names ILocalizationSet itself, so LS<OrderStatus> wouldn't compile after using LS = ...;.
+                // An alias names ILocalizationSet itself, so its qualifier says nothing about where IEnumLocalizationSet is.
                 var setInterface = types[i].Type is IdentifierNameSyntax identifier && model.GetAliasInfo(identifier, cancellationToken) is not null
                     ? NameSetInterface(model, types[i].SpanStart)
-                    : WithoutTypeArguments(types[i].Type);
+                    : SetInterfaceAsWritten(types[i].Type);
                 SimpleBaseTypeSyntax[]? replacement = null;
 
                 if (!placed && SymbolEqualityComparer.Default.Equals(listed, plan.Replaced))
@@ -240,9 +240,10 @@ public sealed class SetOfEnumCodeFixProvider : CodeFixProvider
     }
 
     /// <summary>
-    /// The set interface as an entry writes it, without its type argument.
+    /// <c>ILocalizationSet</c>, with the qualifier that an entry for <c>ILocalizationSet</c> or
+    /// <c>IEnumLocalizationSet&lt;TEnum&gt;</c> writes.
     /// </summary>
-    private static string WithoutTypeArguments(TypeSyntax type)
+    private static string SetInterfaceAsWritten(TypeSyntax type)
     {
         var written = type switch
         {
@@ -252,11 +253,16 @@ public sealed class SetOfEnumCodeFixProvider : CodeFixProvider
             _ => type.WithoutTrivia().ToString(),
         };
 
-        return written;
+        var setInterface = written.EndsWith(PackageNames.EnumLocalizationSetName, StringComparison.Ordinal)
+            ? written.Substring(0, written.Length - PackageNames.EnumLocalizationSetName.Length) + PackageNames.LocalizationSetName
+            : written;
+
+        return setInterface;
     }
 
     /// <summary>
-    /// <c>ILocalizationSet&lt;TEnum&gt;</c>, naming the enum by its name alone where that binds, else by its full name.
+    /// <c>IEnumLocalizationSet&lt;TEnum&gt;</c> with the qualifier of <paramref name="setInterface"/>, naming the enum by
+    /// its name alone where that binds, else by its full name.
     /// </summary>
     private static SimpleBaseTypeSyntax SetOfEnum(
         string setInterface,
@@ -264,10 +270,11 @@ public sealed class SetOfEnumCodeFixProvider : CodeFixProvider
         SemanticModel semanticModel,
         int position)
     {
+        var qualifier = setInterface.Substring(0, setInterface.Length - PackageNames.LocalizationSetName.Length);
         var enumName = CodeFixSupport.NameAt(semanticModel, position, @enum);
 
         // Parsed, so that the new entry carries no elastic trivia for the IDE to reformat.
-        return SyntaxFactory.SimpleBaseType(SyntaxFactory.ParseTypeName($"{setInterface}<{enumName}>"));
+        return SyntaxFactory.SimpleBaseType(SyntaxFactory.ParseTypeName($"{qualifier}{PackageNames.EnumLocalizationSetName}<{enumName}>"));
     }
 
     /// <summary>

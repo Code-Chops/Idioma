@@ -78,7 +78,7 @@ internal static class LocalizedMembers
 
     /// <summary>
     /// The model without the extension method of an enum that a set of the assembly lists
-    /// (<c>ILocalizationSet&lt;TEnum&gt;</c>), because that set's generated class gives it a <c>GetText</c> already
+    /// (<c>IEnumLocalizationSet&lt;TEnum&gt;</c>), because that set's generated class gives it a <c>GetText</c> already
     /// (<c>CS0121</c>). The texts of its members are still registered.
     /// </summary>
     public static LocalizedMembersModel WithoutExtensionsOf(

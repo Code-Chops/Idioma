@@ -48,7 +48,7 @@ public sealed class TextOutsideContractAnalyzer : DiagnosticAnalyzer
         category: "Design",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "A set of an enum (ILocalizationSet<TEnum>) has a text for each member of the enum, and no other. GetText() never gives a text of another name. Such a text is usually left over from a member that was removed, or names a member that was never added. Add the member to the enum, or move the text to a set of its own. Mark a member that isn't a text [ExcludeFromLocalizationDiscovery].",
+        description: "A set of an enum (IEnumLocalizationSet<TEnum>) has a text for each member of the enum, and no other. GetText() never gives a text of another name. Such a text is usually left over from a member that was removed, or names a member that was never added. Add the member to the enum, or move the text to a set of its own. Mark a member that isn't a text [ExcludeFromLocalizationDiscovery].",
         helpLinkUri: PackageNames.HelpLink(TextOutsideEnumDiagnosticId));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [TextOutsideContractRule, TextOutsideEnumRule];
@@ -173,7 +173,7 @@ public sealed class TextOutsideContractAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// The enums of each <c>ILocalizationSet&lt;TEnum&gt;</c> a set implements, by name.
+    /// The enums of each <c>IEnumLocalizationSet&lt;TEnum&gt;</c> a set implements, by name.
     /// </summary>
     internal static ImmutableArray<INamedTypeSymbol> GetEnums(INamedTypeSymbol set)
     {

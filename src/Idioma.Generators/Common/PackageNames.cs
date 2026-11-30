@@ -18,6 +18,8 @@ internal static class PackageNames
 
     public const string LocalizationSetName = "ILocalizationSet";
     public const string LocalizationSet = Namespace + "." + LocalizationSetName;
+    public const string EnumLocalizationSetName = "IEnumLocalizationSet";
+    public const string EnumLocalizationSet = Namespace + "." + EnumLocalizationSetName;
     public const string LocalizedTextName = "LocalizedText";
     public const string LocalizedText = Namespace + "." + LocalizedTextName;
     public const string LocalizationRegistry = Namespace + ".LocalizationRegistry";
@@ -94,36 +96,35 @@ internal static class PackageNames
     /// </summary>
     public static bool IsLocalizationSet(INamedTypeSymbol type)
     {
-        return IsLocalizationSet(type, arity: 0);
+        return IsPackageInterface(type, LocalizationSetName, arity: 0);
     }
 
     /// <summary>
-    /// Whether a type is <c>ILocalizationSet&lt;TEnum&gt;</c>, which a set of an enum's texts lists.
+    /// Whether a type is <c>IEnumLocalizationSet&lt;TEnum&gt;</c>, which a set of an enum's texts lists.
     /// </summary>
     public static bool IsLocalizationSetOfEnum(INamedTypeSymbol type)
     {
-        return IsLocalizationSet(type, arity: 1);
+        return IsPackageInterface(type, EnumLocalizationSetName, arity: 1);
     }
 
-    private static bool IsLocalizationSet(INamedTypeSymbol type, int arity)
+    private static bool IsPackageInterface(INamedTypeSymbol type, string name, int arity)
     {
-        var isLocalizationSet = type is
+        var isPackageInterface = String.Equals(type.Name, name, StringComparison.Ordinal) && type.Arity == arity && type is
         {
-            Name: LocalizationSetName,
             ContainingType: null,
             ContainingNamespace:
             {
                 Name: NamespaceName,
                 ContainingNamespace: { Name: RootNamespaceName, ContainingNamespace.IsGlobalNamespace: true },
             },
-        } && type.Arity == arity;
+        };
 
-        return isLocalizationSet;
+        return isPackageInterface;
     }
 
     /// <summary>
     /// Whether a type is a contract: generated with <c>[LocalizationContract]</c>, or written by hand deriving from
-    /// <c>ILocalizationSet</c>. <c>ILocalizationSet&lt;TEnum&gt;</c> is no contract.
+    /// <c>ILocalizationSet</c>. <c>IEnumLocalizationSet&lt;TEnum&gt;</c> is no contract.
     /// </summary>
     public static bool IsContract(INamedTypeSymbol type)
     {

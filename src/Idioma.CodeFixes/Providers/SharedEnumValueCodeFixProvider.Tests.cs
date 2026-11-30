@@ -21,14 +21,14 @@ public sealed class SharedEnumValueCodeFixProviderTests
 
         public enum OrderStatus { Default, None = Default, Shipped }
 
-        public sealed class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+        public sealed class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
         {
             public string Default => "Default";
             public string None => "None";
             public string Shipped => "Shipped";
         }
 
-        public sealed class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+        public sealed class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
         {
             public string Default => "Standaard";
             public string None => "Geen";

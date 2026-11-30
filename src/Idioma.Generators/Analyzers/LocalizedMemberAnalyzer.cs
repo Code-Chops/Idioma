@@ -40,7 +40,7 @@ public sealed class LocalizedMemberAnalyzer : DiagnosticAnalyzer
         category: "Design",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "An enum whose members are marked [Localized] shows the name of a member that isn't, in every language. That's usually a member added later. Mark it too. Where every member of an enum needs a text, a set of the enum (ILocalizationSet<TEnum>) makes a missing one a build error. Its GetText then comes from the set. An enum with a text of its own and no marked member isn't reported, because its values may never be shown.",
+        description: "An enum whose members are marked [Localized] shows the name of a member that isn't, in every language. That's usually a member added later. Mark it too. Where every member of an enum needs a text, a set of the enum (IEnumLocalizationSet<TEnum>) makes a missing one a build error. Its GetText then comes from the set. An enum with a text of its own and no marked member isn't reported, because its values may never be shown.",
         helpLinkUri: PackageNames.HelpLink(UnmarkedEnumMemberDiagnosticId));
 
     private static readonly DiagnosticDescriptor NoTextToFindRule = new(
@@ -354,7 +354,7 @@ public sealed class LocalizedMemberAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// The enums a set of this compilation implements <c>ILocalizationSet&lt;TEnum&gt;</c> for.
+    /// The enums a set of this compilation implements <c>IEnumLocalizationSet&lt;TEnum&gt;</c> for.
     /// </summary>
     private static ImmutableHashSet<INamedTypeSymbol> FindEnumsWithSets(Compilation compilation)
     {

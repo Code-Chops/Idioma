@@ -28,7 +28,7 @@ public sealed partial class LocalizationSetsPartTests
     }
 
     [Test]
-    [Arguments("public", "'class OrderStatusLocalizationDe : ILocalizationSet<StatusLibrary.OrderStatus>, StatusLibrary.IOrderStatusLocalization'")]
+    [Arguments("public", "'class OrderStatusLocalizationDe : IEnumLocalizationSet<StatusLibrary.OrderStatus>, StatusLibrary.IOrderStatusLocalization'")]
     [Arguments("internal", "'class OrderStatusLocalizationDe : ILocalizationSet, StatusLibrary.IOrderStatusLocalization'")] // The app can't name the enum
     public void LibraryEnumMissingLanguage_ShouldSuggestSetOfEnum(string accessibility, string suggestion)
     {
@@ -42,18 +42,18 @@ public sealed partial class LocalizationSetsPartTests
 
             {{accessibility}} enum OrderStatus { Pending }
 
-            public class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "Pending";
             }
 
-            public class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "In behandeling";
             }
             """);
 
-        // Act: every set of the contract of an enum lists ILocalizationSet<TEnum> (LOC206).
+        // Act: every set of the contract of an enum lists IEnumLocalizationSet<TEnum> (LOC206).
         var result = Run("""
             using CodeChops.Idioma;
 

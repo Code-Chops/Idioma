@@ -364,7 +364,7 @@ public sealed class TransformCacheTests
 
             namespace TestApp;
 
-            public sealed class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "Pending";
             }
@@ -375,7 +375,7 @@ public sealed class TransformCacheTests
 
             namespace TestApp;
 
-            public sealed class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "In behandeling";
             }

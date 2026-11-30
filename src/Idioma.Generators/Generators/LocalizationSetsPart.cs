@@ -4,7 +4,7 @@ namespace CodeChops.Idioma.Generators;
 /// Checks an assembly's sets against <c>[assembly: SupportedLanguages(...)]</c>, and writes the contract and generated
 /// class of each default-language set. For <c>ShopLocalizationEn : ILocalizationSet, IShopLocalization</c>, it writes
 /// <c>IShopLocalization</c> and the static partial class <c>ShopLocalization</c>, both with the set's accessibility.
-/// A set that lists <c>ILocalizationSet&lt;TEnum&gt;</c> holds an enum's texts, and its class gets
+/// A set that lists <c>IEnumLocalizationSet&lt;TEnum&gt;</c> holds an enum's texts, and its class gets
 /// <c>GetTextByValue</c> and the extension <c>GetText</c>.
 /// </summary>
 /// <remarks>

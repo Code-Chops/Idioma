@@ -99,7 +99,7 @@ public sealed partial class MissingLanguageCodeFixProvider
 
             for (var i = 0; i < names.Length; i++)
             {
-                // A contract, or the enum of ILocalizationSet<Shop.OrderStatus>.
+                // A contract, or the enum of IEnumLocalizationSet<Shop.OrderStatus>.
                 QualifiedNameSyntax written;
                 Func<string, string> around;
 
@@ -158,7 +158,7 @@ public sealed partial class MissingLanguageCodeFixProvider
 
         /// <summary>
         /// Whether a base type of the new file, or its type argument, binds to <paramref name="type"/>. Only the argument
-        /// is checked, because the package's using is added later, so <c>ILocalizationSet&lt;TEnum&gt;</c> doesn't bind yet.
+        /// is checked, because the package's using is added later, so <c>IEnumLocalizationSet&lt;TEnum&gt;</c> doesn't bind yet.
         /// </summary>
         private static bool Binds(
             string file,

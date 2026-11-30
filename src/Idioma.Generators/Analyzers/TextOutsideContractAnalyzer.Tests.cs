@@ -45,13 +45,13 @@ public sealed class TextOutsideContractAnalyzerTests
 
         public enum OrderStatus { Pending }
 
-        public class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+        public class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
         {
             public string Pending => "Pending";
             public string Caption => "Order status";
         }
 
-        public class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+        public class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
         {
             public string Pending => "In behandeling";
             public string Caption => "Bestelstatus";
@@ -95,13 +95,13 @@ public sealed class TextOutsideContractAnalyzerTests
 
         public enum OrderStatus { Pending, Shipped }
 
-        public class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+        public class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
         {
             public string Pending => "Pending";
             {{english}}
         }
 
-        public class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+        public class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
         {
             public string Pending => "In behandeling";
             public string Shipped => "Verzonden";
@@ -224,7 +224,7 @@ public sealed class TextOutsideContractAnalyzerTests
             public enum OrderStatus { Pending }
             public enum PaymentStatus { Paid }
 
-            public class StatusLocalizationEn : ILocalizationSet<OrderStatus>, ILocalizationSet<PaymentStatus>, IStatusLocalization
+            public class StatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IEnumLocalizationSet<PaymentStatus>, IStatusLocalization
             {
                 public string Pending => "Pending";
                 public string Paid => "Paid";
@@ -248,7 +248,7 @@ public sealed class TextOutsideContractAnalyzerTests
 
             namespace TestApp;
 
-            public class DayLocalizationEn : ILocalizationSet<DayOfWeek>, IDayLocalization
+            public class DayLocalizationEn : IEnumLocalizationSet<DayOfWeek>, IDayLocalization
             {
                 public string Sunday => "Sunday";
                 public string Monday => "Monday";
@@ -276,7 +276,7 @@ public sealed class TextOutsideContractAnalyzerTests
 
             namespace TestApp;
 
-            public sealed class OrderStatusLocalizationDe : ILocalizationSet<StatusLibrary.OrderStatus>, StatusLibrary.IOrderStatusLocalization
+            public sealed class OrderStatusLocalizationDe : IEnumLocalizationSet<StatusLibrary.OrderStatus>, StatusLibrary.IOrderStatusLocalization
             {
                 public string Pending => "In Bearbeitung";
                 public string Caption => "Bestellstatus";
@@ -301,7 +301,7 @@ public sealed class TextOutsideContractAnalyzerTests
 
             public enum OrderStatus { Pending }
 
-            public class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "Pending";
                 public virtual string Caption => "Order status";
@@ -336,7 +336,7 @@ public sealed class TextOutsideContractAnalyzerTests
                 public abstract string Caption { get; }
             }
 
-            public class OrderStatusLocalizationEn : StatusTexts, ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+            public class OrderStatusLocalizationEn : StatusTexts, IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
             {
                 public string Pending => "Pending";
                 public override string Caption => "Order status";

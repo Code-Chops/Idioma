@@ -21,14 +21,14 @@ public enum OrderStatus { Pending, Shipped }
 
 // 1. A set of the enum. It's a set like any other, with a text for each member of the enum.
 // English: the default.
-public class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+public class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
 {
     public string Pending => "Pending";
     public string Shipped => "Shipped";
 }
 
 // Dutch
-public class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+public class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
 {
     public string Pending => "In behandeling";
     public string Shipped => "Verzonden";

@@ -197,8 +197,8 @@ public sealed class ILocalizationSetTests
     {
         // Assert: the generators tell this interface by its name and its one type parameter, and a set that lists it
         // is a set like any other.
-        typeof(ILocalizationSet<>).FullName.ShouldBe($"{PackageNames.LocalizationSet}`1");
-        typeof(ILocalizationSet).IsAssignableFrom(typeof(ILocalizationSet<DayOfWeek>)).ShouldBeTrue();
-        typeof(ILocalizationSet<>).GetMembers().ShouldBeEmpty();
+        typeof(IEnumLocalizationSet<>).FullName.ShouldBe($"{PackageNames.EnumLocalizationSet}`1");
+        typeof(ILocalizationSet).IsAssignableFrom(typeof(IEnumLocalizationSet<DayOfWeek>)).ShouldBeTrue();
+        typeof(IEnumLocalizationSet<>).GetMembers().ShouldBeEmpty();
     }
 }

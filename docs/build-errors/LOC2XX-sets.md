@@ -28,7 +28,7 @@ Two sets are the default-language set of one contract when their names differ on
 
 The generated class is named after the set without its language, so `OrderStatusEn` next to an enum `OrderStatus` would give a second `OrderStatus`. Rename the set, as in `OrderStatusLocalizationEn`, or the other type. A static partial class of that name is fine, because it's a part of the generated class. A namespace of that name counts too, as the folder `Texts` gives `MyApp.Texts` next to `TextsEn`.
 
-An enum in another namespace counts when the set names it by its name alone, as `ILocalizationSet<OrderStatus>` does behind `using Domain;`. Inside the set's namespace, the generated class would stand before the enum, so that name would mean the generated class.
+An enum in another namespace counts when the set names it by its name alone, as `IEnumLocalizationSet<OrderStatus>` does behind `using Domain;`. Inside the set's namespace, the generated class would stand before the enum, so that name would mean the generated class.
 
 The contract is named after the set too, so an interface `IShopLocalization` of your own next to `ShopLocalizationEn` would give a second `IShopLocalization`. Rename the set or your interface.
 
@@ -116,7 +116,7 @@ public class ShopLocalizationEnGb : ShopLocalizationEn // Texts it doesn't overr
 
 One region can't derive from another, because a region doesn't fall back to another region. `ShopLocalizationEnUs : ShopLocalizationEnGb` is LOC204.
 
-The IDE fix lists `ILocalizationSet` and the contract in place of the set it derives from. A set of an enum gets `ILocalizationSet<TEnum>` instead. Its texts become `virtual` in place of `override`, so a set that derives from it still compiles. The compiler then names each text the set lacks (`CS0535`). A region that derives from another region also gets a fix that derives from the set of its language instead, as in `ShopLocalizationEnUs : ShopLocalizationEn`.
+The IDE fix lists `ILocalizationSet` and the contract in place of the set it derives from. A set of an enum gets `IEnumLocalizationSet<TEnum>` instead. Its texts become `virtual` in place of `override`, so a set that derives from it still compiles. The compiler then names each text the set lacks (`CS0535`). A region that derives from another region also gets a fix that derives from the set of its language instead, as in `ShopLocalizationEnUs : ShopLocalizationEn`.
 
 ## LOC205
 
@@ -126,10 +126,10 @@ A contract comes from a default-language set. When the build finds none for the 
 
 ## LOC206
 
-A set's `ILocalizationSet<TEnum>` doesn't match the enums of its contract. This is a warning, with these causes:
+A set's `IEnumLocalizationSet<TEnum>` doesn't match the enums of its contract. This is a warning, with these causes:
 
-- A set of the contract of an enum lists `ILocalizationSet` instead of `ILocalizationSet<TEnum>`.
-- A set lists `ILocalizationSet<TEnum>` for an enum its contract has no texts of.
+- A set of the contract of an enum lists `ILocalizationSet` instead of `IEnumLocalizationSet<TEnum>`.
+- A set lists `IEnumLocalizationSet<TEnum>` for an enum its contract has no texts of.
 
 ```csharp
 public class OrderStatusLocalizationNl : ILocalizationSet, IOrderStatusLocalization // LOC206
@@ -140,11 +140,11 @@ public class OrderStatusLocalizationNl : ILocalizationSet, IOrderStatusLocalizat
 ```
 
 ```text
-warning LOC206: 'OrderStatusLocalizationNl' doesn't list 'ILocalizationSet<OrderStatus>', which every set of 'IOrderStatusLocalization' lists. List it in place of 'ILocalizationSet'.
-warning LOC206: 'ShopLocalizationNl' lists 'ILocalizationSet<PaymentStatus>', but 'IShopLocalization' has no texts of 'PaymentStatus'. Replace it with 'ILocalizationSet', or list it in the default-language set too.
+warning LOC206: 'OrderStatusLocalizationNl' doesn't list 'IEnumLocalizationSet<OrderStatus>', which every set of 'IOrderStatusLocalization' lists. List it in place of 'ILocalizationSet'.
+warning LOC206: 'ShopLocalizationNl' lists 'IEnumLocalizationSet<PaymentStatus>', but 'IShopLocalization' has no texts of 'PaymentStatus'. Replace it with 'ILocalizationSet', or list it in the default-language set too.
 ```
 
-List the enums the default-language set lists, in every language, and no other. Each set then shows which enum it words. The IDE fix does this for you: it lists a missing enum in place of `ILocalizationSet`, and it removes an enum of no texts. It compiles either way, because `ILocalizationSet<TEnum>` has no members.
+List the enums the default-language set lists, in every language, and no other. Each set then shows which enum it words. The IDE fix does this for you: it lists a missing enum in place of `ILocalizationSet`, and it removes an enum of no texts. It compiles either way, because `IEnumLocalizationSet<TEnum>` has no members.
 
 - An enum listed in place of the right one is reported once, as the right one missing.
 - To add an enum to the contract, list it in the default-language set. The contract takes its enums from that set.

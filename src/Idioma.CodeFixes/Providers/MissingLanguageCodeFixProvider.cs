@@ -89,7 +89,7 @@ public sealed partial class MissingLanguageCodeFixProvider : CodeFixProvider
             var (declaration, named) = compilation is null ? (set.Declaration, ImmutableSortedSet.Create<string>(StringComparer.Ordinal)) : set.NameTypes(compilation, cancellationToken);
 
             var newLine = (await set.Document.GetTextAsync(cancellationToken).ConfigureAwait(false)).ToString().Contains("\r\n") ? "\r\n" : "\n";
-            var usings = imports && declaration.Contains(SupportedLanguages.SetInterface) ? named.Add(PackageNames.Namespace) : named;
+            var usings = imports && (declaration.Contains(SupportedLanguages.SetInterface) || declaration.Contains(SupportedLanguages.EnumSetInterface)) ? named.Add(PackageNames.Namespace) : named;
             var text = Write(set.Namespace, declaration, usings, newLine);
 
             // A set of the same name in another namespace, which "Fix all" adds too, may have taken the file's name.

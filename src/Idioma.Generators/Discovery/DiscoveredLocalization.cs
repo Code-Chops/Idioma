@@ -15,7 +15,7 @@ namespace CodeChops.Idioma.Generators;
 /// <item><see cref="Language"/> is the language the build reads from its name, a culture name, or
 /// <see langword="null"/>. The registrar describes the set with it.</item>
 /// <item><see cref="BaseSetNames"/> are the concrete sets it derives from, nearest first, of any assembly.</item>
-/// <item><see cref="EnumNames"/> are the enums it lists as <c>ILocalizationSet&lt;TEnum&gt;</c>.</item>
+/// <item><see cref="EnumNames"/> are the enums it lists as <c>IEnumLocalizationSet&lt;TEnum&gt;</c>.</item>
 /// <item><see cref="Locations"/> and <see cref="OfContract"/> are empty in the registrar's share
 /// (<see cref="DiscoveredTexts.OfRegistrar"/>), so an edit of a wording leaves the registrar's pipeline as it was
 /// (<see cref="LocalizationDiscovery.ForPart(DiscoveredLocalization, DiscoveredTexts)"/>).</item>
@@ -156,7 +156,7 @@ internal readonly record struct TextOutsideEnums(string Name, DiagnosticLocation
 internal readonly record struct UndeclaredText(string Name, string DeclaringType, DiagnosticLocation Location);
 
 /// <summary>
-/// An enum a set lists as <c>ILocalizationSet&lt;TEnum&gt;</c>. <see cref="Name"/> is as a message writes it, with its
+/// An enum a set lists as <c>IEnumLocalizationSet&lt;TEnum&gt;</c>. <see cref="Name"/> is as a message writes it, with its
 /// containing types (<c>Order.Status</c>), and <see cref="Members"/> are in the order they're written.
 /// </summary>
 /// <remarks>

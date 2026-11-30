@@ -734,13 +734,13 @@ public sealed class LocalizedMembersSourceTests
                 Delivered,
             }
 
-            public sealed class ParcelStatusLocalizationEn : ILocalizationSet<ParcelStatus>, IParcelStatusLocalization
+            public sealed class ParcelStatusLocalizationEn : IEnumLocalizationSet<ParcelStatus>, IParcelStatusLocalization
             {
                 public string Picked => "Picked up";
                 public string Delivered => "Delivered";
             }
 
-            public sealed class ParcelStatusLocalizationNl : ILocalizationSet<ParcelStatus>, IParcelStatusLocalization
+            public sealed class ParcelStatusLocalizationNl : IEnumLocalizationSet<ParcelStatus>, IParcelStatusLocalization
             {
                 public string Picked => "Opgehaald";
                 public string Delivered => "Bezorgd";

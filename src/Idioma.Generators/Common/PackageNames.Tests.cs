@@ -52,7 +52,7 @@ public sealed class PackageNamesTests
     {
         // Assert: these compare a type part by part, without building its name, so each must hold for the type itself.
         PackageNames.IsLocalizationSet(FindType(PackageNames.LocalizationSet)).ShouldBeTrue();
-        PackageNames.IsLocalizationSetOfEnum(FindType($"{PackageNames.LocalizationSet}`1")).ShouldBeTrue();
+        PackageNames.IsLocalizationSetOfEnum(FindType($"{PackageNames.EnumLocalizationSet}`1")).ShouldBeTrue();
         PackageNames.IsSupportedLanguagesAttribute(FindType(PackageNames.SupportedLanguagesAttribute)).ShouldBeTrue();
         PackageNames.IsGeneratedContract(FindType("IShopLocalization")).ShouldBeTrue();
         PackageNames.IsContract(FindType("IShopLocalization")).ShouldBeTrue();

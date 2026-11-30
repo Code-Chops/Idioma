@@ -12,7 +12,7 @@ namespace CodeChops.Idioma.Internals;
 /// </para>
 /// <para>
 /// The contract of a set of an enum names its enums, as in <c>[LocalizationContract(typeof(OrderStatus))]</c>. The
-/// build then warns about a set of it that doesn't list <see cref="ILocalizationSet{TEnum}"/> of each enum, or that
+/// build then warns about a set of it that doesn't list <see cref="IEnumLocalizationSet{TEnum}"/> of each enum, or that
 /// lists another enum (<c>LOC206</c>).
 /// </para>
 /// </summary>
@@ -24,7 +24,7 @@ public sealed class LocalizationContractAttribute : Attribute
 {
     /// <summary>
     /// The enums whose members the contract has a text for, which each of its sets lists as
-    /// <see cref="ILocalizationSet{TEnum}"/>. Empty for a contract that isn't of an enum.
+    /// <see cref="IEnumLocalizationSet{TEnum}"/>. Empty for a contract that isn't of an enum.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public IReadOnlyList<Type> Enums { get; }

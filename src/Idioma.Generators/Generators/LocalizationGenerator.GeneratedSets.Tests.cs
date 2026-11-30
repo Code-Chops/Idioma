@@ -112,7 +112,7 @@ namespace CodeChops.Idioma.Tests.GeneratedSets
     /// The texts of an enum: one per member, and one that is no member, which the build warns about (LOC305) and which
     /// still works.
     /// </summary>
-    public class OrderStatusLocalizationEn : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+    public class OrderStatusLocalizationEn : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
     {
         public virtual string Pending => "Pending";
         public virtual string Shipped => "Shipped";
@@ -123,7 +123,7 @@ namespace CodeChops.Idioma.Tests.GeneratedSets
 #pragma warning restore LOC305
     }
 
-    public sealed class OrderStatusLocalizationNl : ILocalizationSet<OrderStatus>, IOrderStatusLocalization
+    public sealed class OrderStatusLocalizationNl : IEnumLocalizationSet<OrderStatus>, IOrderStatusLocalization
     {
         public string Pending => "In behandeling";
         public string Shipped => "Verzonden";

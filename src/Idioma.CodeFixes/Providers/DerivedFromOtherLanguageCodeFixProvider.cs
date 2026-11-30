@@ -63,7 +63,7 @@ public sealed class DerivedFromOtherLanguageCodeFixProvider : CodeFixProvider
         if (contracts.IsEmpty || compilation.GetTypeByMetadataName(PackageNames.LocalizationSet) is not { } localizationSet)
             return;
 
-        // A set of an enum lists ILocalizationSet<TEnum> for each enum its base set lists (LOC206).
+        // A set of an enum lists IEnumLocalizationSet<TEnum> for each enum its base set lists (LOC206).
         var setsOfEnums = baseSet.AllInterfaces.Where(PackageNames.IsLocalizationSetOfEnum).ToImmutableArray();
         var setInterfaces = setsOfEnums.IsEmpty ? [localizationSet] : setsOfEnums;
 

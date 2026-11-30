@@ -15,6 +15,6 @@ internal readonly record struct ReferencedLocalization(
 
 /// <summary>
 /// A referenced public contract of an enum's texts, with the interface its sets list in place of
-/// <c>ILocalizationSet</c>, such as <c>ILocalizationSet&lt;Lib.OrderStatus&gt;</c> (<c>LOC206</c>).
+/// <c>ILocalizationSet</c>, such as <c>IEnumLocalizationSet&lt;Lib.OrderStatus&gt;</c> (<c>LOC206</c>).
 /// </summary>
 internal readonly record struct ReferencedSetOfEnum(string Contract, string SetInterface);

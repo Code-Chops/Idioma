@@ -1,1 +1,3 @@
 #nullable enable
+CodeChops.Idioma.IEnumLocalizationSet<TEnum>
+*REMOVED*CodeChops.Idioma.ILocalizationSet<TEnum>

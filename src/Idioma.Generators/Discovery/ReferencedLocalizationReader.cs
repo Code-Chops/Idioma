@@ -71,7 +71,7 @@ internal static class ReferencedLocalizationReader
 
     /// <summary>
     /// A referenced contract of an enum, with the interface a set of it lists, such as
-    /// <c>ILocalizationSet&lt;Lib.OrderStatus&gt;</c>. <see langword="null"/> when no enum of it is accessible here.
+    /// <c>IEnumLocalizationSet&lt;Lib.OrderStatus&gt;</c>. <see langword="null"/> when no enum of it is accessible here.
     /// </summary>
     private static ReferencedSetOfEnum? ReadSetOfEnum(
         IAssemblySymbol assembly,
@@ -89,7 +89,7 @@ internal static class ReferencedLocalizationReader
             return null;
 
         var setInterface = String.Join(", ", enums.Select(static @enum =>
-            $"{SupportedLanguages.SetInterface}<{@enum.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat.WithGlobalNamespaceStyle(SymbolDisplayGlobalNamespaceStyle.Omitted))}>"));
+            $"{SupportedLanguages.EnumSetInterface}<{@enum.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat.WithGlobalNamespaceStyle(SymbolDisplayGlobalNamespaceStyle.Omitted))}>"));
 
         var referencedSetOfEnum = new ReferencedSetOfEnum(contract, setInterface);
         return referencedSetOfEnum;

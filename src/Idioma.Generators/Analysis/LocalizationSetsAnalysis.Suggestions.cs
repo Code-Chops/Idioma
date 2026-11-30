@@ -82,7 +82,7 @@ internal sealed partial record LocalizationSetsAnalysis
     }
 
     /// <summary>
-    /// What a set lists before its contract: <c>ILocalizationSet</c>, or <c>ILocalizationSet&lt;OrderStatus&gt;</c>
+    /// What a set lists before its contract: <c>ILocalizationSet</c>, or <c>IEnumLocalizationSet&lt;OrderStatus&gt;</c>
     /// for an enum's texts.
     /// </summary>
     private static string GetLocalizationSetInterface(DiscoveredLocalization defaultSet)
@@ -96,7 +96,7 @@ internal sealed partial record LocalizationSetsAnalysis
                 ? @enum.Name
                 : @enum.FullyQualifiedName;
 
-            return $"{SupportedLanguages.SetInterface}<{name}>";
+            return $"{SupportedLanguages.EnumSetInterface}<{name}>";
         }));
 
         return setInterface;
