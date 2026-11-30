@@ -24,25 +24,34 @@ A set of your library that needs constructor arguments can't register itself. Ma
 
 ## The app's languages
 
-Your users get the languages of the app itself, the project that starts, such as the one that holds `Program.cs`. Its `[assembly: SupportedLanguages]` is what `LocalizationRegistry.SupportedLanguages` returns. Its first language is the fallback for every text, library texts included. What a library declares matters only to the library's own build, which checks its own texts against it.
+The app is the project that starts, such as the one that holds `Program.cs`. Every project it references is a library, whether you wrote it or someone else did.
+Your users get the languages of the app. A library's languages don't change them. The app's `[assembly: SupportedLanguages]` decides two things:
+- the languages that `LocalizationRegistry.SupportedLanguages` returns
+- the fallback for every text, which is the app's first language
 
-So every app declares its languages, even when its own project has no texts. An app without the attribute doesn't build ([LOC101](build-errors/LOC1XX-languages.md#loc101)):
+A library's attribute only tells the library's own build which languages to check its texts in.
+
+### Every app declares its languages
+
+An app declares its languages, even when it has no texts of its own. Without the attribute, it doesn't build ([LOC101](build-errors/LOC1XX-languages.md#loc101)):
 
 ```csharp
-// In the app's own project, in Program.cs for example
+// In the app's project, in Program.cs for example
 [assembly: SupportedLanguages(defaultLanguage: "en", "en-GB", "nl")]
 ```
 
-The app's build then also checks that every library it uses has those languages (`LOC700`, below).
+The build then checks that every library the app uses has these languages ([A language the library lacks](#a-language-the-library-lacks)).
 
-Every project that starts is an app, and the languages of an app it references don't count:
+Only the project that starts counts. So these projects declare their languages too:
 
-- **An app that keeps its texts in a library** declares its languages in both projects.
-- **A host that reaches a library through another project** declares them too. The host decides, not the projects in between.
-- **The server project of a Blazor Web App** declares the same languages as its client project.
-- **A test project** declares the languages its tests read.
+- **The app of a library with your texts.** The library declares its languages for its texts, and the app declares them again.
+- **A host that reaches a library through other projects.** The host is the app, even when a project in between is an app too.
+- **The server project of a Blazor Web App.** It declares the same languages as its client project.
+- **A test project.** It declares the languages its tests read.
 
-The build takes a project for an app when it builds an executable or an Android app. A project that a host loads, such as an AWS Lambda function or an add-in of Excel, builds as a library. Set the MSBuild property `IdiomaApplication` in its project file, so the build takes it for the app:
+### A project that a host loads
+
+The build takes a project for an app when it builds an executable or an Android app. A project that a host loads builds as a library, such as an AWS Lambda function or an Excel add-in. Set the MSBuild property `IdiomaApplication` in its project file, so the build takes it for the app:
 
 ```xml
 <PropertyGroup>
@@ -50,9 +59,15 @@ The build takes a project for an app when it builds an executable or an Android 
 </PropertyGroup>
 ```
 
-Like any other app, it then declares its languages ([LOC101](build-errors/LOC1XX-languages.md#loc101)).
+Like any other app, it then declares its languages.
 
-A process that no such app starts has no languages, such as a host written in F# that loads your library. There, `LocalizationRegistry.SupportedLanguages` is empty, every culture shows its own wording, and each text falls back to its own default language.
+### A process without an app
+
+A process that no app with Idioma starts has no languages, such as an F# host that loads your library. In that process:
+
+- `LocalizationRegistry.SupportedLanguages` is empty.
+- Every culture shows its own wording.
+- Each text falls back to its own default language.
 
 ## A language the library lacks
 

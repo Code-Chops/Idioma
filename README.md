@@ -117,7 +117,7 @@ Write a text in one of three ways, and mix them as you like.
 
 #### Write a set
 
-A set (like a resx file) is a class that holds related texts in one language. Each text is a property, or a method if it takes a value. Sets suit texts you reuse.
+A set (like a resx file) is a class that holds related texts in one language. Each text is a property, or a method if it takes a value. Use a set for a text you need in more than one place.
 
 Write the set of your default language as a class whose name ends in the language code in PascalCase, such as `ShopLocalizationEn`. It lists `ILocalizationSet`, and the contract the source generator writes from it:
 
@@ -168,7 +168,7 @@ An enum gets a set of its own, which lists `ILocalizationSet<TEnum>` ([Enums](#e
 
 #### Write an inline text
 
-An inline text is written where you use it, in markup or in C#. It suits a text you use once:
+An inline text is written where you use it, in markup or in C#. Use one for a text you need in one place only:
 
 ```csharp
 public string Title => LocalizedText.Inline(en: "Orders", nl: "Bestellingen");
