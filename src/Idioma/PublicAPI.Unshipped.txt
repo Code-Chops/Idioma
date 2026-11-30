@@ -1,2 +1,1 @@
 #nullable enable
-*REMOVED*static CodeChops.Idioma.Internals.GeneratedCode.GetLocalizationSetForValues<TContract>() -> TContract?

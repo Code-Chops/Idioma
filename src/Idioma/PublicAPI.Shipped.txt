@@ -38,7 +38,6 @@ static CodeChops.Idioma.Internals.GeneratedCode.GetEnumText<TEnum>(TEnum value) 
 static CodeChops.Idioma.Internals.GeneratedCode.GetKeyedValue<TValue>(string! key, System.ReadOnlySpan<object?> values, int parameterIndex, int parameterCount, string! parameterName, bool acceptsNull) -> TValue
 static CodeChops.Idioma.Internals.GeneratedCode.GetLanguageIndexForStandaloneText(string![]! languages) -> int
 static CodeChops.Idioma.Internals.GeneratedCode.GetLocalizationSet<TContract>() -> TContract?
-static CodeChops.Idioma.Internals.GeneratedCode.GetLocalizationSetForValues<TContract>() -> TContract?
 static CodeChops.Idioma.Internals.GeneratedCode.RegisterEnumTexts<TEnum, TContract>(System.Func<TEnum, string?>! getText) -> void
 static CodeChops.Idioma.Internals.GeneratedCode.RegisterLanguages(System.Type! registrar, System.ReadOnlySpan<string!> languages, System.ReadOnlySpan<string?> scripts) -> void
 static CodeChops.Idioma.Internals.GeneratedCode.RegisterMemberTexts(string![]! languages, System.Func<System.Type!, string?, string![]?>! find) -> void
