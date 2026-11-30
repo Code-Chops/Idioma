@@ -1,5 +1,1 @@
 #nullable enable
-CodeChops.Idioma.IEnumLocalizationSet<TEnum>
-*REMOVED*CodeChops.Idioma.ILocalizationSet<TEnum>
-static CodeChops.Idioma.LocalizationRegistry.UseCurrentCulture(System.Globalization.CultureInfo! culture) -> CodeChops.Idioma.CultureScope!
-*REMOVED*static CodeChops.Idioma.LocalizationRegistry.UseCulture(System.Globalization.CultureInfo! culture) -> CodeChops.Idioma.CultureScope!
