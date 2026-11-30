@@ -16,7 +16,7 @@ using CodeChops.Idioma;
 
 A user whose language you don't support sees your default language ([Fallback order](advanced-topics.md#fallback-order)).
 
-To try another language, such as in a console app, wrap the code that reads the texts in `LocalizationRegistry.UseCulture` ([details](advanced-topics.md#another-language)).
+To try another language, such as in a console app, wrap the code that reads the texts in `LocalizationRegistry.UseCurrentCulture` ([details](advanced-topics.md#another-language)).
 
 ## Texts read once
 

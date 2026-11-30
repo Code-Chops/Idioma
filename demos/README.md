@@ -3,7 +3,7 @@
 This folder has four demos of [Idioma](../README.md). Each is a complete app in one file, which `dotnet run` runs without a project:
 
 - [`SetDemo.cs`](SetDemo.cs) writes its texts in a set per language, including a plural.
-- [`InlineTextDemo.cs`](InlineTextDemo.cs) writes its text inline, and shows it in each language with [`UseCulture`](../docs/advanced-topics.md#another-language).
+- [`InlineTextDemo.cs`](InlineTextDemo.cs) writes its text inline, and shows it in each language with [`UseCurrentCulture`](../docs/advanced-topics.md#another-language).
 - [`AttributeDemo.cs`](AttributeDemo.cs) writes its texts as attributes on a class and its properties.
 - [`EnumDemo.cs`](EnumDemo.cs) gives two enums their texts, one in each [way](../docs/enums.md): a set of the enum, and an attribute on each member.
 

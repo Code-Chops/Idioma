@@ -246,17 +246,17 @@ An app that keeps the user's language somewhere else, such as in a user profile,
 
 #### Another language
 
-To get the wording in another language, such as that of an email's recipient, wrap the block that reads the texts in `LocalizationRegistry.UseCulture`:
+To get the wording in another language, such as that of an email's recipient, wrap the block that reads the texts in `LocalizationRegistry.UseCurrentCulture`:
 
 ```csharp
-using (LocalizationRegistry.UseCulture(CultureInfo.GetCultureInfo("nl")))
+using (LocalizationRegistry.UseCurrentCulture(CultureInfo.GetCultureInfo("nl")))
 {
     // "Hallo, Anna!", whatever the user's language
     string greeting = ShopLocalization.Greeting("Anna");
 }
 ```
 
-The culture formats dates and numbers too, so the whole block is Dutch. The scope follows your code across an `await` ([details](https://github.com/Code-Chops/Idioma/blob/main/docs/advanced-topics.md#another-language)).
+It sets `CultureInfo.CurrentUICulture` and `CultureInfo.CurrentCulture`, so dates, numbers and other libraries' resx strings are Dutch too. The scope follows your code across an `await` ([details](https://github.com/Code-Chops/Idioma/blob/main/docs/advanced-topics.md#another-language)).
 
 ### Texts with parameters
 

@@ -1,13 +1,14 @@
 namespace CodeChops.Idioma;
 
 /// <summary>
-/// A block of code in which every text follows a culture you chose, such as that of an email's recipient. Create one
-/// with <see cref="LocalizationRegistry.UseCulture"/>, and dispose it to go back to the culture from before.
+/// A block of code in which <see cref="CultureInfo.CurrentUICulture"/> and <see cref="CultureInfo.CurrentCulture"/>
+/// are a culture you chose, such as that of an email's recipient. Create one with
+/// <see cref="LocalizationRegistry.UseCurrentCulture"/>, and dispose it to go back to the cultures from before.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Inside the scope, the culture is both <see cref="CultureInfo.CurrentUICulture"/>, which chooses the wording, and
-/// <see cref="CultureInfo.CurrentCulture"/>, which formats dates and numbers.
+/// The UI culture chooses the wording of every text, and the culture formats dates and numbers. Everything else that
+/// reads them follows the scope too, such as another library's resx strings and <c>ToUpper()</c>.
 /// </para>
 /// <para>
 /// The scope follows your code across an <see langword="await"/>. A scope inside another wins until it's disposed.
@@ -17,7 +18,7 @@ namespace CodeChops.Idioma;
 /// </remarks>
 /// <example>
 /// <code>
-/// using (LocalizationRegistry.UseCulture(CultureInfo.GetCultureInfo("nl-NL")))
+/// using (LocalizationRegistry.UseCurrentCulture(CultureInfo.GetCultureInfo("nl-NL")))
 /// {
 ///     var order = await orders.FindAsync(id);
 ///

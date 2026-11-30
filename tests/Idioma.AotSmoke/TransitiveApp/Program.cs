@@ -18,7 +18,7 @@ Expect("languages", string.Join(",", LocalizationRegistry.SupportedLanguages), "
 // An inline text takes an argument per language only where the generator wrote Inline for this app's languages.
 static string Orders() => LocalizedText.Inline(en: "Orders", nl: "Bestellingen");
 
-using (LocalizationRegistry.UseCulture(CultureInfo.GetCultureInfo("nl")))
+using (LocalizationRegistry.UseCurrentCulture(CultureInfo.GetCultureInfo("nl")))
 {
     Expect("text of the library for nl", GridLocalization.Title, "Raster");
     Expect("inline text for nl", Orders(), "Bestellingen");

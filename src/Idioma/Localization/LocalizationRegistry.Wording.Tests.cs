@@ -462,7 +462,7 @@ public sealed class LocalizationRegistryWordingTests
 
     /// <summary>
     /// A contract no other test uses, whose text shows two other texts in Dutch, which its method reads inside
-    /// <see cref="LocalizationRegistry.UseCulture"/>, and then the same two after it. It takes a value, so its method
+    /// <see cref="LocalizationRegistry.UseCurrentCulture"/>, and then the same two after it. It takes a value, so its method
     /// runs in a scope of the language it's worded in, also for a culture the app doesn't show.
     /// </summary>
     private interface ISetUsingCultureLocalization : ILocalizationSet
@@ -476,7 +476,7 @@ public sealed class LocalizationRegistryWordingTests
         {
             string dutch;
 
-            using (LocalizationRegistry.UseCulture(Culture("nl-NL")))
+            using (LocalizationRegistry.UseCurrentCulture(Culture("nl-NL")))
                 dutch = $"{KeptTexts.Checkout} {Cart}";
 
             return $"{count}: {dutch} / {KeptTexts.Checkout} {Cart}";
@@ -1460,10 +1460,10 @@ public sealed class LocalizationRegistryWordingTests
 
     [Test]
     [NotInParallel(nameof(LocalizationRegistry))]
-    public void GeneratedText_WhoseSetShowsTextsInsideUseCulture_ShouldShowThemInItsCulture()
+    public void GeneratedText_WhoseSetShowsTextsInsideUseCurrentCulture_ShouldShowThemInItsCulture()
     {
         // Arrange: a German user of an app that shows English and Dutch, so the text falls back to English. Its method
-        // shows two texts inside UseCulture for Dutch, and the same two after it.
+        // shows two texts inside UseCurrentCulture for Dutch, and the same two after it.
         LocalizationRegistry.Register(new SetUsingCultureLocalizationEn(), new SetKeptLocalizationNl());
 
         // Act: twice, so that the second text is worded by the set kept for it.
@@ -1471,7 +1471,7 @@ public sealed class LocalizationRegistryWordingTests
         using (new CulturesScope(uiCulture: "de-DE"))
             wordings = [UsingCultureCheckouts(2), UsingCultureCheckouts(2)];
 
-        // Assert: Dutch inside UseCulture, which wins over the language the text falls back to. Then English again.
+        // Assert: Dutch inside UseCurrentCulture, which wins over the language the text falls back to. Then English again.
         wordings.ShouldAllBe(wording => wording == "2: Afrekenen Winkelwagen / Checkout Cart");
     }
 

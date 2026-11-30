@@ -36,16 +36,16 @@ A text takes the user's culture from `CultureInfo.CurrentUICulture`, at the mome
 - **An ASP.NET Core app** gives the language of the profile to request localization, which sets the culture for each request ([details](aspnet-core.md#a-language-from-the-users-profile)).
 - **A MAUI app** sets the culture when the user picks a language ([details](maui.md#switching-languages-in-the-app)).
 - **A desktop app**, such as one with WPF, does the same ([details](desktop-and-console.md#switching-languages-while-the-app-runs)).
-- **One block of code**, such as the code that writes an email, takes `UseCulture`, as below.
+- **One block of code**, such as the code that writes an email, takes `UseCurrentCulture`, as below.
 
 A [text with parameters](#texts-with-parameters) formats its values for `CultureInfo.CurrentCulture`, as any interpolated string does.
 
 ### Another language
 
-A text gives the wording of the moment you read it. To get the wording in another language, such as that of an email's recipient, wrap the block that reads the texts in `LocalizationRegistry.UseCulture`:
+A text gives the wording of the moment you read it. To get the wording in another language, such as that of an email's recipient, wrap the block that reads the texts in `LocalizationRegistry.UseCurrentCulture`:
 
 ```csharp
-using (LocalizationRegistry.UseCulture(CultureInfo.GetCultureInfo("nl-NL")))
+using (LocalizationRegistry.UseCurrentCulture(CultureInfo.GetCultureInfo("nl-NL")))
 {
     var order = await orders.FindAsync(id);
 
@@ -56,7 +56,8 @@ using (LocalizationRegistry.UseCulture(CultureInfo.GetCultureInfo("nl-NL")))
 
 What to know:
 
-- The culture chooses the wording and formats dates and numbers, so the line is Dutch throughout.
+- `UseCurrentCulture` sets `CultureInfo.CurrentUICulture`, which chooses the wording, and `CultureInfo.CurrentCulture`, which formats dates and numbers. So the line is Dutch throughout.
+- It reaches beyond Idioma. Everything else that reads these cultures follows the scope too, such as another library's resx strings and `ToUpper()`.
 - The scope follows your code across an `await`. A task started inside it stays in it until the task ends, also when the scope ends first.
 - A scope inside another wins until it's disposed.
 - Entering a scope copies the execution context. So wrap a block of texts, not each text.
@@ -147,7 +148,7 @@ What else to know:
 
   The English wording only chooses by `salutation`, so a language that doesn't make the distinction may leave it unused (`LOC402`). Every language still shows `name`.
 
-- **Formatting values.** A value in an interpolated string is formatted for `CultureInfo.CurrentCulture`, as anywhere in C#. Inside `UseCulture`, every value follows the scope.
+- **Formatting values.** A value in an interpolated string is formatted for `CultureInfo.CurrentCulture`, as anywhere in C#. Inside `UseCurrentCulture`, every value follows the scope.
 - **A text as a value.** A text is a `string`, so pass it like any other value: `ShopLocalization.Removed(ShopLocalization.Cart)`. Both are worded at the call, for the same user, so they read in one language.
 - **A text inside a wording.** A set can read another text in its wording, as in `$"Press {ShopLocalization.Checkout} to pay"`. That text follows the language of the set. So when a text falls back to English for a Dutch user, the text inside it is English too.
 - **Inline texts.** An inline text takes a value as you write it: `LocalizedText.Inline(en: $"Hello, {name}!", nl: $"Hallo, {name}!")`. Every language uses the values that the wording of the default language shows in its interpolated strings (`LOC402`). C# builds the wording of every language before `Inline` picks one. So write a text with a costly value as a method of a set, which builds one wording.
@@ -247,7 +248,7 @@ string? checkout = LocalizationRegistry.GetLocalizationSet<IShopLocalization>(du
 
 For each contract and language, one set wins and words every text, and `GetLocalizationSet` gives that set ([which set wins](libraries-and-apps.md#which-set-wins)). So it's the set a user of the culture sees, where one of the app's languages serves the culture.
 
-A culture that none of the app's languages serves is the exception, because it gets the app's default language. In an app declaring `("en", "fr")`, `GetLocalizationSet` still gives a library's Dutch set, where a Dutch user's texts are English. For the wording a user of any culture sees, read the text inside [`UseCulture`](#another-language).
+A culture that none of the app's languages serves is the exception, because it gets the app's default language. In an app declaring `("en", "fr")`, `GetLocalizationSet` still gives a library's Dutch set, where a Dutch user's texts are English. For the wording a user of any culture sees, read the text inside [`UseCurrentCulture`](#another-language).
 
 Two more members list what's registered, such as for a check at startup or in a test:
 
@@ -277,7 +278,7 @@ Choose one of two settings in the project file ([Microsoft's docs](https://learn
 A test reads a text as your app does, so it gets the wording your sets give:
 
 ```csharp
-using (LocalizationRegistry.UseCulture(CultureInfo.GetCultureInfo("nl-NL")))
+using (LocalizationRegistry.UseCurrentCulture(CultureInfo.GetCultureInfo("nl-NL")))
 {
     Assert.Equal("Afrekenen", ShopLocalization.Checkout);
 }
@@ -286,7 +287,7 @@ using (LocalizationRegistry.UseCulture(CultureInfo.GetCultureInfo("nl-NL")))
 What to know:
 
 - **A test project declares its languages.** It's an app, so it needs `[assembly: SupportedLanguages]` ([LOC101](build-errors/LOC1XX-languages.md#loc101)). List the languages your tests read, because the languages of the app it tests don't count in the test process.
-- **Choose the culture with `UseCulture`.** It flows with the test, so tests that run in parallel each keep their own culture. Setting `CultureInfo.CurrentUICulture` works too.
+- **Choose the culture with `UseCurrentCulture`.** It flows with the test, so tests that run in parallel each keep their own culture. Setting `CultureInfo.CurrentUICulture` works too.
 - **A text always reads the sets of the whole app.** A test can't give `ShopLocalization.Checkout` a registry of its own. To read the set a culture gets, use `LocalizationRegistry.GetLocalizationSet<IShopLocalization>(culture)`.
 - **`LocalizationRegistry.Register` is for the whole process and has no undo.** A set a test registers stays for every test after it, also those that run in parallel. Register in a fixture that runs once, or keep such tests out of parallel runs.
 - **To check one set, create it.** `new ShopLocalizationNl().Checkout` needs no registry and no culture.

@@ -467,7 +467,7 @@ public sealed partial class LocalizationRegistrationPartTests
         {
             var type = reader is "app" ? appAssembly.GetType("EnumTextsApp.Pages.AppReader")! : libraryAssembly.GetType("EnumTextsLibrary.LibraryReader")!;
 
-            using (LocalizationRegistry.UseCulture(CultureInfo.GetCultureInfo(culture)))
+            using (LocalizationRegistry.UseCurrentCulture(CultureInfo.GetCultureInfo(culture)))
                 return (string)type.GetMethod("Read")!.Invoke(obj: null, [picked])!;
         }
 

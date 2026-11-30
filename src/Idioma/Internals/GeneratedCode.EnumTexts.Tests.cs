@@ -245,7 +245,7 @@ public sealed partial class GeneratedCodeTests
         var of = context.Library.GetType("LibraryWithStatus.Texts")!.GetMethod("Of")!;
         var status = context.Library.GetType("LibraryWithStatus.Status")!;
 
-        using (LocalizationRegistry.UseCulture(CultureInfo.GetCultureInfo("nl-NL")))
+        using (LocalizationRegistry.UseCurrentCulture(CultureInfo.GetCultureInfo("nl-NL")))
             return ((string)of.Invoke(null, [Enum.ToObject(status, 1)])!, (string)of.Invoke(null, [Enum.ToObject(status, 2)])!);
     }
 

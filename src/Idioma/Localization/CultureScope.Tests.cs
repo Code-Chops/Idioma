@@ -4,14 +4,14 @@ using CodeChops.Idioma.Tests.TestHelpers;
 namespace CodeChops.Idioma.Tests;
 
 /// <summary>
-/// <see cref="LocalizationRegistry.UseCulture"/> through the generated texts of <see cref="GeneratedLocalization"/>.
+/// <see cref="LocalizationRegistry.UseCurrentCulture"/> through the generated texts of <see cref="GeneratedLocalization"/>.
 /// </summary>
 public sealed class CultureScopeTests
 {
     private static CultureInfo Dutch { get; } = CultureInfo.GetCultureInfo("nl-NL");
 
     [Test]
-    public void UseCulture_ShouldGiveEveryKindOfTextItsWordingAndFormatValuesForTheCulture()
+    public void UseCurrentCulture_ShouldGiveEveryKindOfTextItsWordingAndFormatValuesForTheCulture()
     {
         // Arrange
         using var _ = new CulturesScope(uiCulture: "en-US", culture: "en-US");
@@ -20,7 +20,7 @@ public sealed class CultureScopeTests
         // Act
         string total, checkout, orders;
 
-        using (LocalizationRegistry.UseCulture(Dutch))
+        using (LocalizationRegistry.UseCurrentCulture(Dutch))
         {
             total = GeneratedLocalization.Total(1234.5m);
             checkout = GeneratedLocalization.Checkout;
@@ -38,7 +38,7 @@ public sealed class CultureScopeTests
     }
 
     [Test]
-    public async Task UseCulture_ShouldHoldAcrossAnAwait()
+    public async Task UseCurrentCulture_ShouldHoldAcrossAnAwait()
     {
         // Arrange
         using var _ = new CulturesScope(uiCulture: "en-US", culture: "en-US");
@@ -46,7 +46,7 @@ public sealed class CultureScopeTests
         // Act: the code goes on at another moment, and maybe on another thread.
         string total;
 
-        using (LocalizationRegistry.UseCulture(Dutch))
+        using (LocalizationRegistry.UseCurrentCulture(Dutch))
         {
             await Task.Delay(1).ConfigureAwait(false);
             await Task.Yield();
@@ -59,7 +59,7 @@ public sealed class CultureScopeTests
     }
 
     [Test]
-    public void UseCulture_WhereTheFlowOfTheExecutionContextIsSuppressed_ShouldPutTheCulturesBack()
+    public void UseCurrentCulture_WhereTheFlowOfTheExecutionContextIsSuppressed_ShouldPutTheCulturesBack()
     {
         // Arrange: no execution context to capture, so the scope can't put the one from before back, and sets the
         // cultures back one by one instead.
@@ -70,7 +70,7 @@ public sealed class CultureScopeTests
 
         using (ExecutionContext.SuppressFlow())
         {
-            using (LocalizationRegistry.UseCulture(Dutch))
+            using (LocalizationRegistry.UseCurrentCulture(Dutch))
                 total = GeneratedLocalization.Total(1234.5m);
         }
 
@@ -82,7 +82,7 @@ public sealed class CultureScopeTests
     }
 
     [Test]
-    public void UseCulture_InsideAnotherScope_ShouldWinUntilItIsDisposed()
+    public void UseCurrentCulture_InsideAnotherScope_ShouldWinUntilItIsDisposed()
     {
         // Arrange
         using var _ = new CulturesScope(uiCulture: "en-US", culture: "en-US");
@@ -90,9 +90,9 @@ public sealed class CultureScopeTests
         // Act
         string inner, outerAfterInner;
 
-        using (LocalizationRegistry.UseCulture(Dutch))
+        using (LocalizationRegistry.UseCurrentCulture(Dutch))
         {
-            using (LocalizationRegistry.UseCulture(CultureInfo.GetCultureInfo("en-US")))
+            using (LocalizationRegistry.UseCurrentCulture(CultureInfo.GetCultureInfo("en-US")))
                 inner = GeneratedLocalization.Total(1234.5m);
 
             outerAfterInner = GeneratedLocalization.Total(1234.5m);
@@ -104,11 +104,11 @@ public sealed class CultureScopeTests
     }
 
     [Test]
-    public void UseCulture_DisposedTwice_ShouldPutCulturesBackOnce()
+    public void UseCurrentCulture_DisposedTwice_ShouldPutCulturesBackOnce()
     {
         // Arrange
         using var _ = new CulturesScope(uiCulture: "en-US", culture: "en-US");
-        var scope = LocalizationRegistry.UseCulture(Dutch);
+        var scope = LocalizationRegistry.UseCurrentCulture(Dutch);
         scope.Dispose();
 
         // Act: a second dispose, after the culture changed again.
@@ -120,12 +120,12 @@ public sealed class CultureScopeTests
     }
 
     [Test]
-    public void UseCulture_DisposedBeforeAScopeInsideIt_ShouldEndThatScopeToo()
+    public void UseCurrentCulture_DisposedBeforeAScopeInsideIt_ShouldEndThatScopeToo()
     {
         // Arrange
         using var _ = new CulturesScope(uiCulture: "en-US", culture: "en-US");
-        var outer = LocalizationRegistry.UseCulture(CultureInfo.GetCultureInfo("en-GB"));
-        var inner = LocalizationRegistry.UseCulture(Dutch);
+        var outer = LocalizationRegistry.UseCurrentCulture(CultureInfo.GetCultureInfo("en-GB"));
+        var inner = LocalizationRegistry.UseCurrentCulture(Dutch);
 
         // Act: the outer scope ends first, and the inner one ends after it.
         outer.Dispose();
@@ -144,13 +144,13 @@ public sealed class CultureScopeTests
     }
 
     [Test]
-    public void UseCulture_MiddleOfThreeDisposedFirst_ShouldEndTheInnermostTooAndLeaveTheOutermost()
+    public void UseCurrentCulture_MiddleOfThreeDisposedFirst_ShouldEndTheInnermostTooAndLeaveTheOutermost()
     {
         // Arrange
         using var _ = new CulturesScope(uiCulture: "en-US", culture: "en-US");
-        var outermost = LocalizationRegistry.UseCulture(Dutch);
-        var middle = LocalizationRegistry.UseCulture(CultureInfo.GetCultureInfo("en-GB"));
-        var innermost = LocalizationRegistry.UseCulture(CultureInfo.GetCultureInfo("nl-BE"));
+        var outermost = LocalizationRegistry.UseCurrentCulture(Dutch);
+        var middle = LocalizationRegistry.UseCurrentCulture(CultureInfo.GetCultureInfo("en-GB"));
+        var innermost = LocalizationRegistry.UseCurrentCulture(CultureInfo.GetCultureInfo("nl-BE"));
 
         // Act: the middle scope ends first, then the innermost one, and then the outermost one.
         middle.Dispose();
@@ -174,7 +174,7 @@ public sealed class CultureScopeTests
     }
 
     [Test]
-    public async Task UseCulture_DisposedWhileATaskStartedInsideItRuns_ShouldStillHoldInThatTask()
+    public async Task UseCurrentCulture_DisposedWhileATaskStartedInsideItRuns_ShouldStillHoldInThatTask()
     {
         // Arrange: an email is started inside the scope, and the code that started it ends the scope before the email
         // reads its texts.
@@ -182,7 +182,7 @@ public sealed class CultureScopeTests
         var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Task<(string Checkout, string Total, string AfterScopeOfItsOwn)> email;
 
-        using (LocalizationRegistry.UseCulture(Dutch))
+        using (LocalizationRegistry.UseCurrentCulture(Dutch))
         {
             email = Task.Run(async () =>
             {
@@ -192,7 +192,7 @@ public sealed class CultureScopeTests
                 var total = GeneratedLocalization.Total(1234.5m);
 
                 // A scope of its own ends back in the scope the task was started in.
-                using (LocalizationRegistry.UseCulture(CultureInfo.GetCultureInfo("en-GB")))
+                using (LocalizationRegistry.UseCurrentCulture(CultureInfo.GetCultureInfo("en-GB")))
                 {
                 }
 
@@ -214,7 +214,7 @@ public sealed class CultureScopeTests
 
     [Test]
     [NotInParallel]
-    public void UseCulture_OnThreadThatFollowsTheDefaultCultures_ShouldLeaveItFollowingThem()
+    public void UseCurrentCulture_OnThreadThatFollowsTheDefaultCultures_ShouldLeaveItFollowingThem()
     {
         // Arrange: a thread that sets no culture itself, as the UI thread of a desktop app, which follows the default
         // cultures of the process. The defaults hold for the whole process, so no other test runs next to this one.
@@ -235,7 +235,7 @@ public sealed class CultureScopeTests
 
             var thread = new Thread(() =>
             {
-                using (LocalizationRegistry.UseCulture(Dutch))
+                using (LocalizationRegistry.UseCurrentCulture(Dutch))
                 {
                 }
 
@@ -248,7 +248,7 @@ public sealed class CultureScopeTests
 
                 // Code inside the scope that sets an AsyncLocal of its own, which the scope must leave as it is. So it
                 // sets the cultures from before it.
-                using (LocalizationRegistry.UseCulture(Dutch))
+                using (LocalizationRegistry.UseCurrentCulture(Dutch))
                     ownLocal.Value = new object();
 
                 uiCultureAfterScopeThatSetALocal = CultureInfo.CurrentUICulture;
@@ -272,9 +272,9 @@ public sealed class CultureScopeTests
     }
 
     [Test]
-    public void UseCulture_WithNull_ShouldThrowArgumentNullException()
+    public void UseCurrentCulture_WithNull_ShouldThrowArgumentNullException()
     {
         // Act & Assert
-        Should.Throw<ArgumentNullException>(() => LocalizationRegistry.UseCulture(null!)).ParamName.ShouldBe("culture");
+        Should.Throw<ArgumentNullException>(() => LocalizationRegistry.UseCurrentCulture(null!)).ParamName.ShouldBe("culture");
     }
 }

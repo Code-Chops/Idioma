@@ -184,13 +184,22 @@ public sealed partial class LocalizationRegistry
     }
 
     /// <summary>
-    /// Makes a culture the one every text follows until the scope is disposed, such as the culture of an email's
-    /// recipient. Wrap the block that reads the texts: <c>using (LocalizationRegistry.UseCulture(dutch)) { ... }</c>.
+    /// Sets <see cref="CultureInfo.CurrentUICulture"/> and <see cref="CultureInfo.CurrentCulture"/> until the scope is
+    /// disposed, such as to the culture of an email's recipient. Wrap the block that reads the texts:
+    /// <c>using (LocalizationRegistry.UseCurrentCulture(dutch)) { ... }</c>.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The culture chooses the wording and formats dates and numbers. The scope follows your code across an
-    /// <see langword="await"/>. See <see cref="CultureScope"/>.
+    /// This reaches beyond Idioma. Inside the scope, everything that reads these two cultures follows it, such as:
+    /// </para>
+    /// <list type="bullet">
+    /// <item>the wording of every text</item>
+    /// <item>the strings of another library's resx files</item>
+    /// <item>how dates and numbers are formatted and parsed</item>
+    /// <item>string operations that depend on the culture, such as <c>ToUpper()</c> and <c>String.Compare</c></item>
+    /// </list>
+    /// <para>
+    /// The scope follows your code across an <see langword="await"/>. See <see cref="CultureScope"/>.
     /// </para>
     /// <para>
     /// Entering a scope copies the execution context. So wrap a block of texts, not each text.
@@ -198,7 +207,7 @@ public sealed partial class LocalizationRegistry
     /// </remarks>
     /// <param name="culture">The culture texts follow inside the scope.</param>
     /// <exception cref="ArgumentNullException">When <paramref name="culture"/> is <see langword="null"/>.</exception>
-    public static CultureScope UseCulture(CultureInfo culture)
+    public static CultureScope UseCurrentCulture(CultureInfo culture)
     {
         ArgumentNullException.ThrowIfNull(culture);
 
