@@ -399,7 +399,7 @@ public sealed class InlineTextValuesAnalyzerTests
             {
                 public static void Render(string name, int count)
                 {
-            {{string.Join(Environment.NewLine, Enumerable.Range(0, textCount).Select(Statements))}}
+            {{String.Join(Environment.NewLine, Enumerable.Range(0, textCount).Select(Statements))}}
                 }
 
                 private static void Show(string text) { }

@@ -1216,7 +1216,7 @@ public sealed class LocalizationRegistryWordingTests
             KeptTexts.Checkout.ShouldBe(expected);
 
         // Act: 1,000 reads, the least of a few rounds.
-        var least = long.MaxValue;
+        var least = Int64.MaxValue;
         string? last = null;
 
         for (var round = 0; round < 3; round++)

@@ -1,7 +1,7 @@
 <Project>
   <ItemGroup>
     <!-- Code analysis and analyzers -->
-    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.343" />
+    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.344" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
     <!-- Pins the public API of the runtime package (see Idioma.csproj). -->
     <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
@@ -10,7 +10,7 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.9.0" />
     <!-- Testing packages -->
     <PackageVersion Include="Shouldly" Version="4.3.0" />
-    <PackageVersion Include="TUnit" Version="1.90.0" />
+    <PackageVersion Include="TUnit" Version="1.90.1" />
     <!-- Verify is pinned with exact ranges on purpose. Every release from the VerifyTests organization after
          1 September 2026 falls under the maintainer's paid Open Source Maintenance Fee (a build-time SponsorCheck from
          Verify 33 onward); 32.0.0 (26 August 2026) is the last stable release before that line. DiffEngine and

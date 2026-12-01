@@ -1,0 +1,12 @@
+Directory.Packages.props
+  Verify [32.0.0]
+  Verify.TUnit [32.0.0]
+  DiffEngine [20.3.1]
+  EmptyFiles [8.18.2]
+src/Idioma.CodeFixes/Idioma.CodeFixes.csproj
+  Microsoft.CodeAnalysis.CSharp.Workspaces 5.0.0
+src/Idioma.Generators/Idioma.Generators.csproj
+  Microsoft.CodeAnalysis.CSharp 5.0.0
+tests/Idioma.Tests/Idioma.Tests.csproj
+  Microsoft.CodeAnalysis.CSharp $(TestRoslynVersion)
+  Microsoft.CodeAnalysis.CSharp.Workspaces $(TestRoslynVersion)

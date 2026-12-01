@@ -5,6 +5,29 @@ CodeChops.Idioma.ExcludeFromLocalizationDiscoveryAttribute
 CodeChops.Idioma.ExcludeFromLocalizationDiscoveryAttribute.ExcludeFromLocalizationDiscoveryAttribute() -> void
 CodeChops.Idioma.IEnumLocalizationSet<TEnum>
 CodeChops.Idioma.ILocalizationSet
+CodeChops.Idioma.LocalizationRegistry
+CodeChops.Idioma.LocalizedText
+CodeChops.Idioma.SupportedLanguagesAttribute
+CodeChops.Idioma.SupportedLanguagesAttribute.DefaultLanguage.get -> string!
+CodeChops.Idioma.SupportedLanguagesAttribute.Languages.get -> System.Collections.Immutable.ImmutableArray<string!>
+CodeChops.Idioma.SupportedLanguagesAttribute.SupportedLanguagesAttribute(string! defaultLanguage, params string![]! otherLanguages) -> void
+static CodeChops.Idioma.LocalizationRegistry.DefaultLanguage.get -> string?
+static CodeChops.Idioma.LocalizationRegistry.GetLocalizationSet(System.Type! contract, System.Globalization.CultureInfo! culture) -> CodeChops.Idioma.ILocalizationSet?
+static CodeChops.Idioma.LocalizationRegistry.GetLocalizationSet<TContract>(System.Globalization.CultureInfo! culture) -> TContract?
+static CodeChops.Idioma.LocalizationRegistry.IsServed(System.Globalization.CultureInfo! culture) -> bool
+static CodeChops.Idioma.LocalizationRegistry.Register(params System.ReadOnlySpan<CodeChops.Idioma.ILocalizationSet!> sets) -> void
+static CodeChops.Idioma.LocalizationRegistry.Register<TSet>() -> void
+static CodeChops.Idioma.LocalizationRegistry.RegisterLibrarySets(params System.ReadOnlySpan<CodeChops.Idioma.ILocalizationSet!> sets) -> void
+static CodeChops.Idioma.LocalizationRegistry.RegisteredLanguages.get -> System.Collections.Immutable.ImmutableArray<string!>
+static CodeChops.Idioma.LocalizationRegistry.Sets.get -> System.Collections.Immutable.ImmutableArray<CodeChops.Idioma.ILocalizationSet!>
+static CodeChops.Idioma.LocalizationRegistry.SupportedLanguages.get -> System.Collections.Immutable.ImmutableArray<string!>
+static CodeChops.Idioma.LocalizationRegistry.UseCurrentCulture(System.Globalization.CultureInfo! culture) -> CodeChops.Idioma.CultureScope!
+static CodeChops.Idioma.LocalizedText.GetTextByMember(System.Reflection.MemberInfo! member) -> string?
+static CodeChops.Idioma.LocalizedText.GetTextByMember(System.Type! type, string! memberName) -> string?
+static CodeChops.Idioma.LocalizedText.GetTextByMember<T>(string! memberName) -> string?
+static CodeChops.Idioma.LocalizedText.GetTextOfType(System.Type! type) -> string?
+static CodeChops.Idioma.LocalizedText.GetTextOfType<T>() -> string?
+
 CodeChops.Idioma.Internals.GeneratedCode
 CodeChops.Idioma.Internals.LocalizationContractAttribute
 CodeChops.Idioma.Internals.LocalizationContractAttribute.Enums.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
@@ -26,12 +49,6 @@ CodeChops.Idioma.Internals.ShownValueAttribute.Parameter.get -> string!
 CodeChops.Idioma.Internals.ShownValueAttribute.ShownValueAttribute(string! parameter) -> void
 CodeChops.Idioma.Internals.StandaloneTextsAttribute
 CodeChops.Idioma.Internals.StandaloneTextsAttribute.StandaloneTextsAttribute() -> void
-CodeChops.Idioma.LocalizationRegistry
-CodeChops.Idioma.LocalizedText
-CodeChops.Idioma.SupportedLanguagesAttribute
-CodeChops.Idioma.SupportedLanguagesAttribute.DefaultLanguage.get -> string!
-CodeChops.Idioma.SupportedLanguagesAttribute.Languages.get -> System.Collections.Immutable.ImmutableArray<string!>
-CodeChops.Idioma.SupportedLanguagesAttribute.SupportedLanguagesAttribute(string! defaultLanguage, params string![]! otherLanguages) -> void
 static CodeChops.Idioma.Internals.GeneratedCode.CreateNullKeyException<TContract>(string? key) -> System.ArgumentNullException!
 static CodeChops.Idioma.Internals.GeneratedCode.DescribeSet<TSet>(string! languageCode, string? script = null) -> void
 static CodeChops.Idioma.Internals.GeneratedCode.GetEnumText<TEnum>(TEnum value) -> string?
@@ -45,19 +62,3 @@ static CodeChops.Idioma.Internals.GeneratedCode.RegisterSets(CodeChops.Idioma.In
 static CodeChops.Idioma.Internals.GeneratedCode.ResolveKeyedWording<TContract>(string! text, string! key, System.ReadOnlySpan<object?> values) -> string!
 static CodeChops.Idioma.Internals.GeneratedCode.ResolveWording<TContract, TDefaultSet, TValues>(string! name, System.Func<TContract!, TValues, string?>! selector, TValues values) -> string!
 static CodeChops.Idioma.Internals.GeneratedCode.ResolveWording<TContract, TDefaultSet>(string! name, System.Func<TContract!, string?>! selector) -> string!
-static CodeChops.Idioma.LocalizationRegistry.DefaultLanguage.get -> string?
-static CodeChops.Idioma.LocalizationRegistry.GetLocalizationSet(System.Type! contract, System.Globalization.CultureInfo! culture) -> CodeChops.Idioma.ILocalizationSet?
-static CodeChops.Idioma.LocalizationRegistry.GetLocalizationSet<TContract>(System.Globalization.CultureInfo! culture) -> TContract?
-static CodeChops.Idioma.LocalizationRegistry.IsServed(System.Globalization.CultureInfo! culture) -> bool
-static CodeChops.Idioma.LocalizationRegistry.Register(params System.ReadOnlySpan<CodeChops.Idioma.ILocalizationSet!> sets) -> void
-static CodeChops.Idioma.LocalizationRegistry.Register<TSet>() -> void
-static CodeChops.Idioma.LocalizationRegistry.RegisterLibrarySets(params System.ReadOnlySpan<CodeChops.Idioma.ILocalizationSet!> sets) -> void
-static CodeChops.Idioma.LocalizationRegistry.RegisteredLanguages.get -> System.Collections.Immutable.ImmutableArray<string!>
-static CodeChops.Idioma.LocalizationRegistry.Sets.get -> System.Collections.Immutable.ImmutableArray<CodeChops.Idioma.ILocalizationSet!>
-static CodeChops.Idioma.LocalizationRegistry.SupportedLanguages.get -> System.Collections.Immutable.ImmutableArray<string!>
-static CodeChops.Idioma.LocalizationRegistry.UseCurrentCulture(System.Globalization.CultureInfo! culture) -> CodeChops.Idioma.CultureScope!
-static CodeChops.Idioma.LocalizedText.GetTextByMember(System.Reflection.MemberInfo! member) -> string?
-static CodeChops.Idioma.LocalizedText.GetTextByMember(System.Type! type, string! memberName) -> string?
-static CodeChops.Idioma.LocalizedText.GetTextByMember<T>(string! memberName) -> string?
-static CodeChops.Idioma.LocalizedText.GetTextOfType(System.Type! type) -> string?
-static CodeChops.Idioma.LocalizedText.GetTextOfType<T>() -> string?

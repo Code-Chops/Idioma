@@ -608,7 +608,7 @@ namespace CodeChops.Idioma.Tests
             for (var i = 0; i < 20_000; i++)
                 sink = action();
 
-            var least = long.MaxValue;
+            var least = Int64.MaxValue;
 
             for (var round = 0; round < 3; round++)
             {
