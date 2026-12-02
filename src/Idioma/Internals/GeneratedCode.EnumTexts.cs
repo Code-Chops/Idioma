@@ -69,6 +69,10 @@ public static partial class GeneratedCode
         Debug.Assert(getText is not null);
 
         EnumTexts<TEnum>.Add(typeof(TContract).Assembly, getText);
+
+        // So a value whose enum only shows at run time reaches the texts too. The generic method writes the cast, so
+        // nothing needs code generated at run time.
+        EnumValueTexts.Register(typeof(TEnum), static value => GetEnumText((TEnum)value));
     }
 
     /// <summary>

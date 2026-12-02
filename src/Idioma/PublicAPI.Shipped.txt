@@ -25,6 +25,7 @@ static CodeChops.Idioma.LocalizationRegistry.UseCurrentCulture(System.Globalizat
 static CodeChops.Idioma.LocalizedText.GetTextByMember(System.Reflection.MemberInfo! member) -> string?
 static CodeChops.Idioma.LocalizedText.GetTextByMember(System.Type! type, string! memberName) -> string?
 static CodeChops.Idioma.LocalizedText.GetTextByMember<T>(string! memberName) -> string?
+static CodeChops.Idioma.LocalizedText.GetTextByValue(System.Enum! value) -> string!
 static CodeChops.Idioma.LocalizedText.GetTextOfType(System.Type! type) -> string?
 static CodeChops.Idioma.LocalizedText.GetTextOfType<T>() -> string?
 

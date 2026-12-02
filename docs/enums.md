@@ -98,12 +98,33 @@ public static class ParcelStatusLocalizedExtensions
 
 `LocalizedText.GetTextByMember<ParcelStatus>(nameof(ParcelStatus.Picked))` finds the same text, as it does for any member marked `[Localized]` ([Attributes](attributes.md)).
 
+## An enum your code only has at run time
+
+When the enum type is not known at compile time, call `LocalizedText.GetTextByValue` with the value:
+
+```csharp
+var status = (Enum)Enum.Parse(enumType, storedValue);
+
+string text = LocalizedText.GetTextByValue(status); // "Gepickt" for a Dutch user
+```
+
+It gives the text `GetText()` gives. It also gives a combination of flags the text of each flag, separated as `ToString()` separates them: `Lezen, Schrijven`.
+
+It finds two kinds of texts:
+
+- The texts of an enum whose members are marked `[Localized]`.
+- The texts of a set that registered them for such an enum, such as an app's set of a library's enum.
+
+The values of an enum whose texts only a set gives show as `ToString()` writes them. Call the set's `GetTextByValue` for those, as in `OrderStatusLocalization.GetTextByValue(status)`.
+
+Where your code knows the enum, call `GetText()`. It doesn't box the value or look up its enum.
+
 ## What else to know
 
 Either way:
 
 - **Members with the same value.** The first of them gives the text. So with `Default = 0` and `None = 0`, `OrderStatus.None.GetText()` shows the text of `Default`. The build warns about such a call where `None` has a text of its own ([LOC600](build-errors/LOC6XX-reading-a-text.md#loc600)). To show that text, write `OrderStatusLocalization.None` with a set, or call `GetTextByMember` with attributes.
-- **A value that isn't a member.** It shows as `ToString()` writes it, in every language, such as `Read, Write` for flags.
+- **A value that isn't a member.** It shows as `ToString()` writes it, in every language, such as `Read, Write` for flags. `LocalizedText.GetTextByValue` gives each flag its text instead ([An enum your code only has at run time](#an-enum-your-code-only-has-at-run-time)).
 
 With a set of the enum:
 

@@ -30,6 +30,27 @@ namespace CodeChops.Idioma.Tests.Members
         Collected = Picked,
     }
 
+    /// <summary>
+    /// Flags, whose combinations aren't members, and a flag without a text.
+    /// </summary>
+    [Flags]
+    public enum Permissions
+    {
+        [Localized(en: "None", nl: "Geen")]
+        None = 0,
+
+        [Localized(en: "Read", nl: "Lezen")]
+        Read = 1,
+
+        [Localized(en: "Write", nl: "Schrijven")]
+        Write = 2,
+
+        // Without a text on purpose, which the build would report (LOC501).
+#pragma warning disable LOC501
+        Delete = 4,
+#pragma warning restore LOC501
+    }
+
     public class Entity
     {
         [Localized(en: "ID", nl: "Nummer")]
@@ -445,6 +466,67 @@ namespace CodeChops.Idioma.Tests
             Should.Throw<ArgumentNullException>(() => LocalizedText.GetTextByMember(typeof(Address), null!)).ParamName.ShouldBe("memberName");
             Should.Throw<ArgumentNullException>(() => LocalizedText.GetTextByMember((MemberInfo)null!)).ParamName.ShouldBe("member");
             Should.Throw<ArgumentNullException>(() => LocalizedText.GetTextOfType(null!)).ParamName.ShouldBe("type");
+            Should.Throw<ArgumentNullException>(() => LocalizedText.GetTextByValue(null!)).ParamName.ShouldBe("value");
+        }
+
+        [Test]
+        public void GetTextByValue_OfEnumValue_ShouldGiveTheTextGetTextGives()
+        {
+            // Arrange: values as code that only has their enum at run time holds them, such as values parsed from strings.
+            var picked = (Enum)Enum.Parse(typeof(ParcelStatus), "Picked");
+            var assigned = (Enum)Enum.Parse(typeof(ParcelStatus), "1");
+
+            // Act & Assert: in the user's language and in another.
+            using (new CulturesScope("nl-NL"))
+            {
+                LocalizedText.GetTextByValue(picked).ShouldBe("Gepickt");
+                LocalizedText.GetTextByValue(picked).ShouldBe(ParcelStatus.Picked.GetText());
+                LocalizedText.GetTextByValue(assigned).ShouldBe("Toegewezen");
+            }
+
+            using (new CulturesScope("en-GB"))
+                LocalizedText.GetTextByValue(picked).ShouldBe("Picked");
+        }
+
+        [Test]
+        public void GetTextByValue_OfMemberWithoutTextOrValueThatIsNoMember_ShouldGiveWhatToStringWrites()
+        {
+            // Arrange
+            using var _ = new CulturesScope("nl-NL");
+
+            // Act & Assert: as GetText() shows them.
+            LocalizedText.GetTextByValue(ParcelStatus.Lost).ShouldBe("Lost");
+            LocalizedText.GetTextByValue((ParcelStatus)99).ShouldBe("99");
+            LocalizedText.GetTextByValue((ParcelStatus)99).ShouldBe(((ParcelStatus)99).GetText());
+        }
+
+        [Test]
+        public void GetTextByValue_OfCombinationOfFlags_ShouldGiveTheTextOfEachFlag()
+        {
+            // Arrange
+            var readWrite = (Enum)Enum.Parse(typeof(Permissions), "Read, Write");
+
+            // Act & Assert: separated as ToString() separates them. A flag without a text keeps its name.
+            using (new CulturesScope("nl-NL"))
+            {
+                LocalizedText.GetTextByValue(readWrite).ShouldBe("Lezen, Schrijven");
+                LocalizedText.GetTextByValue(Permissions.Read | Permissions.Delete).ShouldBe("Lezen, Delete");
+                LocalizedText.GetTextByValue(Permissions.None).ShouldBe("Geen");
+            }
+
+            using (new CulturesScope("en-GB"))
+                LocalizedText.GetTextByValue(readWrite).ShouldBe("Read, Write");
+        }
+
+        [Test]
+        public void GetTextByValue_OfFlagsThatNoMembersMake_ShouldGiveWhatToStringWrites()
+        {
+            // Arrange
+            using var _ = new CulturesScope("nl-NL");
+
+            // Act & Assert: ToString() writes a number where no members make the value.
+            LocalizedText.GetTextByValue((Permissions)8).ShouldBe("8");
+            LocalizedText.GetTextByValue((Permissions)9).ShouldBe("9");
         }
 
         [Test]

@@ -54,6 +54,15 @@ public sealed partial class GeneratedCodeTests
     }
 
     /// <summary>
+    /// An enum that only the test of a value whose enum shows at run time registers texts for.
+    /// </summary>
+    private enum RunTimeStatus
+    {
+        Open,
+        Closed,
+    }
+
+    /// <summary>
     /// A library with a set, which registers its sets when its code first runs, as one an app loads lazily does.
     /// </summary>
     private static byte[] LaterLibrary { get; } = GeneratorTestHelper.EmitLibraryWithGenerators("LaterLibrary", """
@@ -113,6 +122,24 @@ public sealed partial class GeneratedCodeTests
 
         // Assert
         text.ShouldBe("of the second library");
+    }
+
+    [Test]
+    public void GetTextByValue_OfEnumWithRegisteredSets_ShouldGiveTheTextOfTheSetThatWins()
+    {
+        // Arrange: a library's set and then the app's, which has no text of one member, as a set built against an older
+        // version of the enum.
+        GeneratedCode.RegisterEnumTexts<RunTimeStatus, Uri>(static _ => "of a library");
+        GeneratedCode.RegisterEnumTexts<RunTimeStatus, GeneratedCodeTests>(static value => value is RunTimeStatus.Open ? "Geopend" : null);
+
+        // Act: the values as code that only has their enum at run time holds them.
+        var open = LocalizedText.GetTextByValue((Enum)RunTimeStatus.Open);
+        var closed = LocalizedText.GetTextByValue((Enum)RunTimeStatus.Closed);
+
+        // Assert: the app's text, as GetEnumText gives it, and the name of the member that set has no text of.
+        open.ShouldBe("Geopend");
+        open.ShouldBe(GeneratedCode.GetEnumText(RunTimeStatus.Open));
+        closed.ShouldBe("Closed");
     }
 
     [Test]
