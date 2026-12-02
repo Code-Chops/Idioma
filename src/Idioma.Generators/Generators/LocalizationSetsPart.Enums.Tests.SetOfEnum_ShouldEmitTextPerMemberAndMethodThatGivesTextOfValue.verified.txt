@@ -122,12 +122,33 @@ file static class TextsByValue<TContract>
         OrderStatus.Shipped => OrderStatusLocalization.Shipped,
         _ => value.ToString(),
     };
+
+    internal static string? TextOrNullOf(OrderStatus value) => value switch
+    {
+        OrderStatus.Pending => OrderStatusLocalization.Pending,
+        OrderStatus.Shipped => OrderStatusLocalization.Shipped,
+        _ => null,
+    };
 }
 
 [GeneratedCode("CodeChops.Idioma", "{PackageVersion}"), ExcludeFromCodeCoverage]
 file static class TextKeysOf<TContract>
 {
     internal static readonly ImmutableArray<string> Keys = ["Pending", "Shipped"];
+}
+
+/// <summary>
+/// Gives the values of each enum the texts of this set, in <c>LocalizedText.GetTextByValue</c>. An enum of another assembly whose
+/// members are marked <c>[Localized]</c> there gets them in the <c>GetText()</c> of that assembly too.
+/// </summary>
+[GeneratedCode("CodeChops.Idioma", "{PackageVersion}"), ExcludeFromCodeCoverage]
+file static class EnumTextsOfThisSet
+{
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void Register()
+    {
+        RegisterEnumTexts<OrderStatus, IOrderStatusLocalization>(TextsByValue<IOrderStatusLocalization>.TextOrNullOf);
+    }
 }
 #pragma warning restore CS0612, CS0618
 #nullable restore

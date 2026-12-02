@@ -106,7 +106,7 @@ internal static class MemberTexts
 
     /// <summary>
     /// Runs the module initializers of a type's assembly and its base classes' assemblies, and gives whether that
-    /// registered something. An assembly that's only read through reflection, such as a plugin's, hasn't run its own.
+    /// registered something.
     /// </summary>
     // Not under NativeAOT, which runs every module initializer as the app starts.
     private static bool RegisterAssembliesOf(Type type)
@@ -117,18 +117,7 @@ internal static class MemberTexts
         var before = Volatile.Read(ref Sources);
 
         for (var current = type; current is not null && current != typeof(object); current = current.BaseType)
-        {
-            // A module initializer may throw, and a type that isn't of the runtime has no module to run. The lookup then
-            // finds the texts registered so far, and the exception reaches the assembly's own code when that first runs.
-            try
-            {
-                RuntimeHelpers.RunModuleConstructor(current.Module.ModuleHandle);
-            }
-            catch (Exception)
-            {
-                // Looked up without the texts of this assembly.
-            }
-        }
+            ModuleInitializers.Run(current);
 
         var registered = !ReferenceEquals(before, Volatile.Read(ref Sources));
         return registered;

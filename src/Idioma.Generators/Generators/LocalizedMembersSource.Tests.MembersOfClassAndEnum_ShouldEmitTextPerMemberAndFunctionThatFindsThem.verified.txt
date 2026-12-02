@@ -21,6 +21,7 @@ namespace CodeChops.Idioma.Generated
         internal static void Register()
         {
             CodeChops.Idioma.Internals.GeneratedCode.RegisterMemberTexts(GeneratedLocalizedText.Languages, static (type, member) => OwnLocalizedMembers.Get(type, member));
+            OwnLocalizedMembers.RegisterGetTexts();
         }
     }
 }
@@ -66,6 +67,14 @@ file static class OwnLocalizedMembers
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Registers the <c>GetText()</c> of each enum, so that <c>LocalizedText.GetTextByValue</c> gives the text it gives.
+    /// </summary>
+    internal static void RegisterGetTexts()
+    {
+        CodeChops.Idioma.Internals.GeneratedCode.RegisterGetText<Shop.Domain.PackageStatus>(static value => LocalizedTexts1.Get(value));
     }
 }
 

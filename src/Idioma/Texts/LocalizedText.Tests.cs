@@ -464,7 +464,7 @@ namespace CodeChops.Idioma.Tests
             Should.Throw<ArgumentNullException>(() => LocalizedText.GetTextByMember<Address>(null!)).ParamName.ShouldBe("memberName");
             Should.Throw<ArgumentNullException>(() => LocalizedText.GetTextByMember(null!, "City")).ParamName.ShouldBe("type");
             Should.Throw<ArgumentNullException>(() => LocalizedText.GetTextByMember(typeof(Address), null!)).ParamName.ShouldBe("memberName");
-            Should.Throw<ArgumentNullException>(() => LocalizedText.GetTextByMember((MemberInfo)null!)).ParamName.ShouldBe("member");
+            Should.Throw<ArgumentNullException>(() => LocalizedText.GetTextByMember(null!)).ParamName.ShouldBe("member");
             Should.Throw<ArgumentNullException>(() => LocalizedText.GetTextOfType(null!)).ParamName.ShouldBe("type");
             Should.Throw<ArgumentNullException>(() => LocalizedText.GetTextByValue(null!)).ParamName.ShouldBe("value");
         }
@@ -501,21 +501,33 @@ namespace CodeChops.Idioma.Tests
         }
 
         [Test]
-        public void GetTextByValue_OfCombinationOfFlags_ShouldGiveTheTextOfEachFlag()
+        public void GetText_OfCombinationOfFlags_ShouldGiveTheTextOfEachFlag()
         {
-            // Arrange
-            var readWrite = (Enum)Enum.Parse(typeof(Permissions), "Read, Write");
-
-            // Act & Assert: separated as ToString() separates them. A flag without a text keeps its name.
+            // Arrange & Act & Assert: separated as ToString() separates them. A flag without a text keeps its name.
             using (new CulturesScope("nl-NL"))
             {
-                LocalizedText.GetTextByValue(readWrite).ShouldBe("Lezen, Schrijven");
-                LocalizedText.GetTextByValue(Permissions.Read | Permissions.Delete).ShouldBe("Lezen, Delete");
-                LocalizedText.GetTextByValue(Permissions.None).ShouldBe("Geen");
+                (Permissions.Read | Permissions.Write).GetText().ShouldBe("Lezen, Schrijven");
+                (Permissions.Read | Permissions.Delete).GetText().ShouldBe("Lezen, Delete");
             }
 
             using (new CulturesScope("en-GB"))
-                LocalizedText.GetTextByValue(readWrite).ShouldBe("Read, Write");
+                (Permissions.Read | Permissions.Write).GetText().ShouldBe("Read, Write");
+        }
+
+        [Test]
+        public void GetTextByValue_OfCombinationOfFlags_ShouldGiveTheTextGetTextGives()
+        {
+            // Arrange
+            var readWrite = (Enum)Enum.Parse(typeof(Permissions), "Read, Write");
+            var readDelete = (Enum)Enum.Parse(typeof(Permissions), "Read, Delete");
+
+            // Act & Assert
+            using var _ = new CulturesScope("nl-NL");
+
+            LocalizedText.GetTextByValue(readWrite).ShouldBe("Lezen, Schrijven");
+            LocalizedText.GetTextByValue(readWrite).ShouldBe((Permissions.Read | Permissions.Write).GetText());
+            LocalizedText.GetTextByValue(readDelete).ShouldBe("Lezen, Delete");
+            LocalizedText.GetTextByValue(Permissions.None).ShouldBe("Geen");
         }
 
         [Test]
@@ -524,9 +536,25 @@ namespace CodeChops.Idioma.Tests
             // Arrange
             using var _ = new CulturesScope("nl-NL");
 
-            // Act & Assert: ToString() writes a number where no members make the value.
+            // Act & Assert: ToString() writes a number where no members make the value, and GetText() shows that too.
             LocalizedText.GetTextByValue((Permissions)8).ShouldBe("8");
             LocalizedText.GetTextByValue((Permissions)9).ShouldBe("9");
+            ((Permissions)9).GetText().ShouldBe("9");
+        }
+
+        [Test]
+        public void GetTextByValue_OfMembersWithOneValue_ShouldGiveTheTextOfTheFirst()
+        {
+            // Arrange: the later of two members of one value, as a value parsed from its name holds it.
+            var collected = (Enum)Enum.Parse(typeof(ParcelStatus), "Collected");
+
+            // Act
+            using var _ = new CulturesScope("nl-NL");
+            var text = LocalizedText.GetTextByValue(collected);
+
+            // Assert: the value can't tell the two apart, so it gives the text GetText() gives.
+            text.ShouldBe("Gepickt");
+            text.ShouldBe(ParcelStatus.Picked.GetText());
         }
 
         [Test]

@@ -3,7 +3,8 @@ namespace CodeChops.Idioma.Generators;
 /// <summary>
 /// Writes the texts of the <c>[Localized]</c> members (<see cref="LocalizedMembers"/>), and one function that finds a
 /// member's wording by type and name, so <c>LocalizedText.GetTextByMember</c> reads no attribute at run time. The
-/// registrar registers that function. An enum also gets <c>status.GetText()</c>.
+/// registrar registers that function. An enum also gets <c>status.GetText()</c>, which the registrar registers for
+/// <c>LocalizedText.GetTextByValue</c>.
 /// </summary>
 /// <remarks>
 /// A type the file can't name from the top level gets no text (<c>LOC502</c>). The file marks the assembly
@@ -24,6 +25,11 @@ internal static class LocalizedMembersSource
     private const string TextsName = "LocalizedTexts";
 
     private const string OwnTextName = "OwnText";
+
+    /// <summary>
+    /// The method of <see cref="OwnMembersName"/> that registers each enum's <c>GetText()</c>.
+    /// </summary>
+    private const string RegisterGetTextsName = "RegisterGetTexts";
 
     /// <summary>
     /// The assembly's languages in the class of <c>LocalizedText.Inline</c>, in the order of each text's wordings.
@@ -63,6 +69,14 @@ internal static class LocalizedMembersSource
                     internal static void Register()
                     {
                         {{PackageNames.GeneratedCode}}.RegisterMemberTexts({{LanguagesReference}}, static (type, member) => {{OwnMembersName}}.Get(type, member));
+            """);
+
+        var hasExtensions = model.Types.Any(static type => type.Extension is not null);
+
+        if (hasExtensions)
+            sb.AppendLine($"            {OwnMembersName}.{RegisterGetTextsName}();");
+
+        sb.AppendLine($$"""
                     }
                 }
             }
@@ -117,8 +131,12 @@ internal static class LocalizedMembersSource
         sb.AppendLine("""
                     return null;
                 }
-            }
             """);
+
+        if (hasExtensions)
+            AppendGetTextsRegistration(sb, model);
+
+        sb.AppendLine("}");
 
         for (var i = 0; i < model.Types.Length; i++)
             AppendTexts(sb, model, i);
@@ -130,6 +148,34 @@ internal static class LocalizedMembersSource
         GeneratedFile.AppendFooter(sb, warnings);
 
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// Writes the method that registers each enum's <c>GetText()</c>, so <c>LocalizedText.GetTextByValue</c> gives the
+    /// text it gives.
+    /// </summary>
+    // In the class at the top level, because a type's name inside the namespace of the registering class could bind to
+    // a namespace of the package, such as Idioma.Demos to CodeChops.Idioma.
+    private static void AppendGetTextsRegistration(StringBuilder sb, LocalizedMembersModel model)
+    {
+        sb.AppendLine($$"""
+
+                /// <summary>
+                /// Registers the <c>GetText()</c> of each enum, so that <c>LocalizedText.GetTextByValue</c> gives the text it gives.
+                /// </summary>
+                internal static void {{RegisterGetTextsName}}()
+                {
+            """);
+
+        for (var i = 0; i < model.Types.Length; i++)
+        {
+            var type = model.Types[i];
+
+            if (type.Extension is not null)
+                sb.AppendLine($"        {PackageNames.GeneratedCode}.RegisterGetText<{type.Reference}>(static value => {TextsName}{i}.Get(value));");
+        }
+
+        sb.AppendLine("    }");
     }
 
     /// <summary>
@@ -181,8 +227,13 @@ internal static class LocalizedMembersSource
                 sb.AppendLine($"        {type.Reference}.{CodeEscaping.EscapeIdentifier(text.MemberName)} => {OwnMembersName}.Word({field}),");
             }
 
+            // A combination of flags gives the text of each flag, found the same way.
+            var otherValue = type.Extension.Value.IsFlags
+                ? $"{PackageNames.GeneratedCode}.GetTextOfFlags(value, static flag => Get(flag))"
+                : "value.ToString()";
+
             sb.AppendLine($$"""
-                        _ => value.ToString(),
+                        _ => {{otherValue}},
                     };
                 """);
         }
@@ -200,6 +251,13 @@ internal static class LocalizedMembersSource
         var indent = hasNamespace ? "    " : "";
 
         var enumLink = $"<see cref=\"{extension.EnumName}\"/>";
+
+        // Two lines, because each takes the indent of its line in the holder below.
+        var (otherValues, otherValuesEnd) = extension.IsFlags
+            ? ("A combination of flags gives the text of each flag, separated as <c>ToString()</c> separates them. Another value without such a member",
+                "shows as <c>ToString()</c> writes it, such as a member that isn't marked.")
+            : ("A value without such a member shows as <c>ToString()</c> writes it. That's a member that isn't marked, or a value that isn't a",
+                "member, such as a combination of flags.");
 
         sb.AppendLine();
 
@@ -223,8 +281,8 @@ internal static class LocalizedMembersSource
                     /// The text of this value of {{enumLink}}, which the <c>[Localized]</c> of its member words.
                     /// </summary>
                     /// <remarks>
-                    /// A value without such a member shows as <c>ToString()</c> writes it. That's a member that isn't marked, or a value that isn't a
-                    /// member, such as a combination of flags.
+                    /// {{otherValues}}
+                    /// {{otherValuesEnd}}
                     /// </remarks>
                     {{accessibility}} string {{LocalizedMembers.ExtensionName}}() => {{TextsName}}{{index}}.Get(value);
                 }

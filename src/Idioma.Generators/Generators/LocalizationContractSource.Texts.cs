@@ -118,15 +118,14 @@ internal static partial class LocalizationContractSource
     }
 
     /// <summary>
-    /// Writes <c>GetTextByValue</c> and the extension <c>GetText()</c> for an enum. A value that's no member, such as a
-    /// combination of flags, shows as <c>ToString()</c> writes it.
+    /// Writes <c>GetTextByValue</c> and the extension <c>GetText()</c> for an enum. A combination of flags gives the text
+    /// of each flag, and another value that's no member shows as <c>ToString()</c> writes it.
     /// </summary>
     // Of two members of one value, the first gives its text. A member with a reserved name (LOC300) has no arm.
     private static void AppendLookup(StringBuilder sb, StringBuilder lookups, ContractFile file, LocalizedEnum @enum)
     {
         var contract = file.Contract;
         var name = file.ContractName;
-        var textsName = file.TextsName;
         var texts = file.Texts;
 
         var type = ContractTypeNames.RenderType(@enum.Type, contract.Namespace);
@@ -144,13 +143,17 @@ internal static partial class LocalizationContractSource
             ? $"<c>{LocalizationSetsAnalysis.LookupName}</c>"
             : $"<see cref=\"{LocalizationSetsAnalysis.LookupName}({type})\"/>";
 
+        var otherValues = @enum.IsFlags
+            ? "A combination of flags gives the text of each flag, separated as <c>ToString()</c> separates them. Another value that isn't a member of the enum shows as <c>ToString()</c> writes it."
+            : "A value that isn't a member of the enum, such as a combination of flags, shows as <c>ToString()</c> writes it.";
+
         sb.AppendLine();
         sb.AppendLine($"""
                 /// <summary>
                 /// The text of a value of {enumLink}{example}.
                 /// </summary>
                 /// <remarks>
-                /// A value that isn't a member of the enum, such as a combination of flags, shows as <c>ToString()</c> writes it.
+                /// {otherValues}
                 /// </remarks>
                 {GeneratedFile.ImportedCodeAttributes}
                 {(@enum.IsPublic ? "public" : "internal")} static string {LocalizationSetsAnalysis.LookupName}({type} value) => TextsByValue<{name}>.{TextOfName}(value);
@@ -172,7 +175,7 @@ internal static partial class LocalizationContractSource
                         /// The text of this value of {{enumLink}}, as in <c>status.{{LocalizationSetsAnalysis.ExtensionName}}()</c>. It's the text {{lookupLink}} gives.
                         /// </summary>
                         /// <remarks>
-                        /// A value that isn't a member of the enum, such as a combination of flags, shows as <c>ToString()</c> writes it.
+                        /// {{otherValues}}
                         /// </remarks>
                         {{GeneratedFile.ImportedCodeAttributes}}
                         {{extensionAccessibility}} string {{LocalizationSetsAnalysis.ExtensionName}}() => TextsByValue<{{name}}>.{{TextOfName}}(value);
@@ -184,38 +187,38 @@ internal static partial class LocalizationContractSource
         var typeInsideLookup = GetTypeInsideLookup(@enum, type, contract.Namespace);
 
         foreach (var member in members)
-        {
             arms.AppendLine($"        {typeInsideLookup}.{CodeEscaping.EscapeIdentifier(member.Name)} => {NameText(file, texts.First(text => String.Equals(text.Name, member.Name, StringComparison.Ordinal)))},");
-        }
 
         if (lookups.Length > 0)
             lookups.AppendLine();
+
+        // A combination of flags gives the text of each flag, found the same way.
+        var otherValue = @enum.IsFlags
+            ? $"GetTextOfFlags(value, static flag => {TextOfName}(flag))"
+            : "value.ToString()";
 
         lookups.AppendLine($$"""
                 internal static string {{TextOfName}}({{typeInsideLookup}} value) => value switch
                 {
             """);
         lookups.Append(arms);
-        lookups.AppendLine("""
-                    _ => value.ToString(),
+        lookups.AppendLine($$"""
+                    _ => {{otherValue}},
                 };
             """);
 
-        // Registered with the enum's assembly (AppendEnumTextsRegistration). A value without a text here gives null, so
-        // GetText() shows the member's [Localized] wording.
-        if (@enum.HasTextsOfItsAssembly)
-        {
-            lookups.AppendLine($$"""
+        // Registered for the enum (AppendEnumTextsRegistration). A value without a text here gives null, so the GetText()
+        // of the enum's assembly shows the member's [Localized] wording.
+        lookups.AppendLine($$"""
 
-                    internal static string? {{TextOrNullOfName}}({{typeInsideLookup}} value) => value switch
-                    {
-                """);
-            lookups.Append(arms);
-            lookups.AppendLine("""
-                        _ => null,
-                    };
-                """);
-        }
+                internal static string? {{TextOrNullOfName}}({{typeInsideLookup}} value) => value switch
+                {
+            """);
+        lookups.Append(arms);
+        lookups.AppendLine("""
+                    _ => null,
+                };
+            """);
     }
 
     /// <summary>
@@ -300,8 +303,9 @@ internal static partial class LocalizationContractSource
     }
 
     /// <summary>
-    /// Registers this set's texts for an enum of another assembly whose members are <c>[Localized]</c>, so that
-    /// assembly's <c>GetText()</c> gives them.
+    /// Registers this set's texts for each enum it lists. An enum of another assembly whose members are
+    /// <c>[Localized]</c> gets them in that assembly's <c>GetText()</c>, and every enum gets them in
+    /// <c>LocalizedText.GetTextByValue</c>.
     /// </summary>
     // A module initializer, so it runs before any code of this assembly. Not generic, which a module initializer can't
     // be, but nothing names it, so no text can hide it.
@@ -312,18 +316,18 @@ internal static partial class LocalizationContractSource
         sb.AppendLine($$"""
 
             /// <summary>
-            /// Gives the values of each enum of another assembly whose members are marked <c>[Localized]</c> there the texts of this set.
-            /// The <c>GetText()</c> of that assembly then gives them.
+            /// Gives the values of each enum the texts of this set, in <c>LocalizedText.GetTextByValue</c>. An enum of another assembly whose
+            /// members are marked <c>[Localized]</c> there gets them in the <c>GetText()</c> of that assembly too.
             /// </summary>
             {{GeneratedFile.ImportedCodeAttributes}}
-            file static class EnumTextsOfOtherAssemblies
+            file static class EnumTextsOfThisSet
             {
                 [System.Runtime.CompilerServices.ModuleInitializer]
                 internal static void Register()
                 {
             """);
 
-        foreach (var @enum in contract.Enums.Where(static @enum => @enum.HasTextsOfItsAssembly))
+        foreach (var @enum in contract.Enums)
             sb.AppendLine($"        RegisterEnumTexts<{ContractTypeNames.RenderType(@enum.Type, contract.Namespace)}, {file.ContractName}>(TextsByValue<{file.ContractName}>.{TextOrNullOfName});");
 
         sb.AppendLine("""

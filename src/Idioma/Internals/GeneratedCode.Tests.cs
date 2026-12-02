@@ -156,7 +156,7 @@ public sealed partial class GeneratedCodeTests
         // emission in the same commit.
         typeof(GeneratedCode).FullName.ShouldBe(PackageNames.GeneratedCode);
         members.Distinct(StringComparer.Ordinal).ShouldBe(
-            ["GetLanguageIndexForStandaloneText", "GetLocalizationSet", "ResolveWording", "ResolveKeyedWording", "GetKeyedValue", "CreateNullKeyException", "RegisterLanguages", "DescribeSet", "RegisterSets", "RegisterMemberTexts", "GetEnumText", "RegisterEnumTexts"],
+            ["GetLanguageIndexForStandaloneText", "GetLocalizationSet", "ResolveWording", "ResolveKeyedWording", "GetKeyedValue", "CreateNullKeyException", "RegisterLanguages", "DescribeSet", "RegisterSets", "RegisterMemberTexts", "GetEnumText", "RegisterEnumTexts", "RegisterGetText", "GetTextOfFlags"],
             ignoreOrder: true);
     }
 

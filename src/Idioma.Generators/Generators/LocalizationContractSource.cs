@@ -66,7 +66,7 @@ internal static partial class LocalizationContractSource
         if (contract is { HasTexts: true, DefaultSetListsContract: false })
             AppendDefaultSetAsContract(sb, file);
 
-        if (contract.HasTexts && contract.Enums.Any(static @enum => @enum.HasTextsOfItsAssembly))
+        if (contract is { HasTexts: true, Enums.Length: > 0 })
             AppendEnumTextsRegistration(sb, file);
 
         GeneratedFile.AppendFooter(sb, warnings);

@@ -161,23 +161,26 @@ internal readonly record struct UndeclaredText(string Name, string DeclaringType
 /// </summary>
 /// <remarks>
 /// <para>
-/// An enum of another assembly whose members are marked <c>[Localized]</c> gets its <c>GetText()</c> from that assembly
-/// (<see cref="HasTextsOfItsAssembly"/>). Where the set's assembly can call it, the set writes none of its own
-/// (<see cref="GetText"/>), because that would make every call ambiguous (<c>CS0121</c>).
+/// An enum of another assembly whose members are marked <c>[Localized]</c> gets its <c>GetText()</c> from that assembly.
+/// Where the set's assembly can call it, the set writes none of its own (<see cref="GetText"/>), because that would
+/// make every call ambiguous (<c>CS0121</c>).
 /// </para>
 /// <para>
 /// The <c>GetText()</c> a set writes for an enum of another assembly is internal, so two libraries that each give texts
 /// to <c>DayOfWeek</c> don't make a call ambiguous.
 /// </para>
 /// </remarks>
+/// <param name="IsFlags">
+/// Whether the enum is marked <see cref="FlagsAttribute"/>, so a combination of flags gives the text of each flag.
+/// </param>
 internal readonly record struct LocalizedEnum(
     EquatableArray<TypeNamePart> Type,
     string FullyQualifiedName,
     string Name,
     string Namespace,
     bool IsPublic,
+    bool IsFlags,
     EquatableArray<LocalizedEnumMember> Members,
-    bool HasTextsOfItsAssembly,
     GetTextAccessibility GetText);
 
 /// <summary>

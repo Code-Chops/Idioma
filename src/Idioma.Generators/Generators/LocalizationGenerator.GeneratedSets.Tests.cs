@@ -774,14 +774,25 @@ namespace CodeChops.Idioma.Tests
         }
 
         [Test]
-        public void GeneratedTextOfEnumValue_ThatIsNoMember_ShouldShowAsToStringWritesIt()
+        public void GeneratedTextOfEnumValue_OfCombinationOfFlags_ShouldGiveTheTextOfEachFlag()
         {
             // Arrange
             using var _ = new UICultureScope("nl-NL");
 
-            // Act & Assert: a combination of flags, and a number no member has.
-            OrderStatusLocalization.GetTextByValue(OrderStatus.Pending | OrderStatus.Shipped).ShouldBe("Pending, Shipped");
+            // Act & Assert: separated as ToString() separates them. Of two members of one value, the first gives the text.
+            OrderStatusLocalization.GetTextByValue(OrderStatus.Pending | OrderStatus.Shipped).ShouldBe("In behandeling, Verzonden");
+            OrderStatusLocalization.GetTextByValue(OrderStatus.Pending | OrderStatus.Delivered).ShouldBe("In behandeling, Bezorgd");
+        }
+
+        [Test]
+        public void GeneratedTextOfEnumValue_ThatNoFlagsMake_ShouldShowAsToStringWritesIt()
+        {
+            // Arrange
+            using var _ = new UICultureScope("nl-NL");
+
+            // Act & Assert: a number no member has, alone and with a flag.
             OrderStatusLocalization.GetTextByValue((OrderStatus)64).ShouldBe("64");
+            OrderStatusLocalization.GetTextByValue((OrderStatus)65).ShouldBe("65");
         }
 
         [Test]
@@ -813,14 +824,50 @@ namespace CodeChops.Idioma.Tests
         }
 
         [Test]
-        public void GeneratedExtensionOfEnumValue_ThatIsNoMember_ShouldShowAsToStringWritesIt()
+        public void GeneratedExtensionOfEnumValue_OfCombinationOfFlagsOrValueThatNoFlagsMake_ShouldGiveWhatGetTextByValueGives()
         {
             // Arrange
             using var _ = new UICultureScope("nl-NL");
 
             // Act & Assert: a combination of flags, and a number no member has.
-            (OrderStatus.Pending | OrderStatus.Shipped).GetText().ShouldBe("Pending, Shipped");
+            (OrderStatus.Pending | OrderStatus.Shipped).GetText().ShouldBe("In behandeling, Verzonden");
             ((OrderStatus)64).GetText().ShouldBe("64");
+        }
+
+        [Test]
+        public void LocalizedTextGetTextByValue_OfEnumWithASet_ShouldGiveTheTextGetTextGives()
+        {
+            // Arrange: values as code that only has their enum at run time holds them, such as values parsed from strings.
+            var shipped = Enum.Parse<OrderStatus>("Shipped");
+            var pendingAndShipped = Enum.Parse<OrderStatus>("Pending, Shipped");
+            var noMember = Enum.Parse<OrderStatus>("64");
+
+            // Act & Assert: in the user's language and in another.
+            using (new UICultureScope("nl-NL"))
+            {
+                LocalizedText.GetTextByValue(shipped).ShouldBe("Verzonden");
+                LocalizedText.GetTextByValue(pendingAndShipped).ShouldBe("In behandeling, Verzonden");
+                LocalizedText.GetTextByValue(pendingAndShipped).ShouldBe((OrderStatus.Pending | OrderStatus.Shipped).GetText());
+                LocalizedText.GetTextByValue(noMember).ShouldBe("64");
+            }
+
+            using (new UICultureScope("en-GB"))
+                LocalizedText.GetTextByValue(shipped).ShouldBe("Shipped");
+        }
+
+        [Test]
+        public void LocalizedTextGetTextByValue_OfMembersWithOneValue_ShouldGiveTheTextOfTheFirst()
+        {
+            // Arrange: the later of two members of one value, as a value parsed from its name holds it.
+            var arrived = Enum.Parse<OrderStatus>("Arrived");
+
+            // Act
+            using var _ = new UICultureScope("nl-NL");
+            var text = LocalizedText.GetTextByValue(arrived);
+
+            // Assert: the value can't tell the two apart, so it gives the text GetText() gives.
+            text.ShouldBe("Bezorgd");
+            text.ShouldBe(OrderStatusLocalization.GetTextByValue(OrderStatus.Delivered));
         }
 
         [Test]

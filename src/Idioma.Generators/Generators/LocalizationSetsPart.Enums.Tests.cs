@@ -643,10 +643,13 @@ public sealed partial class LocalizationSetsPartTests
     [Arguments("TextOrNullOf")]
     [Arguments("TContract")]
     [Arguments("value")]
+    [Arguments("flag")]
+    [Arguments("GetTextOfFlags")]
     public void SetOfEnumNamedLikeANameInsideTheSwitchOfItsTexts_ShouldCompile(string enumName)
     {
         // Arrange: an enum named like a method of the class that holds the switch, or like its type parameter, which
         // would hide the enum there (CS0119), and one named like the parameter of a method, which is of the enum's type.
+        // Flags, so the switch also gives a combination of flags its texts.
         var source = $$"""
             using CodeChops.Idioma;
 
@@ -654,7 +657,8 @@ public sealed partial class LocalizationSetsPartTests
 
             namespace TestApp;
 
-            public enum {{enumName}} { Pending, Shipped }
+            [System.Flags]
+            public enum {{enumName}} { Pending = 1, Shipped = 2 }
 
             public sealed class {{enumName}}LocalizationEn : IEnumLocalizationSet<{{enumName}}>, I{{enumName}}Localization
             {

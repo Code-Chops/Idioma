@@ -425,6 +425,7 @@ internal static class LocalizedMembers
                 Name: String.Join(".", chain.Select(static part => CodeEscaping.EscapeIdentifier(part.Name))),
                 HolderName: String.Join("_", chain.Select(static part => part.Name)) + ExtensionHolderSuffix,
                 IsPublic: chain.TrueForAll(static part => part.DeclaredAccessibility is Accessibility.Public),
+                IsFlags: EnumFlags.IsFlags(type),
                 CanExtend: !isInGenericType,
                 Ordinal: field is null ? -1 : GetOrdinal(type, field),
                 Value: field is { HasConstantValue: true } ? Convert.ToString(field.ConstantValue, CultureInfo.InvariantCulture) : null);
@@ -523,7 +524,7 @@ internal static class LocalizedMembers
                 .ToImmutableArray();
 
             var extension = first.Enum is { CanExtend: true } @enum && texts.Any(static text => text.MemberName is not null)
-                ? new LocalizedEnumExtension(@enum.Namespace, @enum.Name, @enum.HolderName, @enum.IsPublic)
+                ? new LocalizedEnumExtension(@enum.Namespace, @enum.Name, @enum.HolderName, @enum.IsPublic, @enum.IsFlags)
                 : (LocalizedEnumExtension?)null;
 
             model.Add(new LocalizedType(first.TypeReference, new EquatableArray<LocalizedText>(texts), extension));
@@ -606,11 +607,13 @@ internal readonly record struct UnnameableType(string Name, string Kind, string 
 /// <param name="Name">The enum as code in its namespace names it, such as <c>Order.Status</c>.</param>
 /// <param name="CanExtend">False for an enum inside a generic type.</param>
 /// <param name="Ordinal">The place of the member in its enum, or -1 for the enum's own text.</param>
+/// <param name="IsFlags">Whether the enum is marked <see cref="FlagsAttribute"/>.</param>
 internal readonly record struct LocalizedMemberEnum(
     string Namespace,
     string Name,
     string HolderName,
     bool IsPublic,
+    bool IsFlags,
     bool CanExtend,
     int Ordinal,
     string? Value);
@@ -647,8 +650,12 @@ internal readonly record struct LocalizedText(string? MemberName, EquatableArray
 /// <summary>
 /// The extension method that gives an enum value its text.
 /// </summary>
+/// <param name="IsFlags">
+/// Whether the enum is marked <see cref="FlagsAttribute"/>, so a combination of flags gives the text of each flag.
+/// </param>
 internal readonly record struct LocalizedEnumExtension(
     string Namespace,
     string EnumName,
     string HolderName,
-    bool IsPublic);
+    bool IsPublic,
+    bool IsFlags);

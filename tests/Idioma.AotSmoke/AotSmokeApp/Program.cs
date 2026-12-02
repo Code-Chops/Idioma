@@ -85,10 +85,17 @@ foreach (var (culture, city, picked, status, surname, shipped) in memberCases)
     Expect($"{culture}: text of an enum itself", LocalizedText.GetTextOfType<ParcelStatus>(), status);
     Expect($"{culture}: text of a property of the app", LocalizedText.GetTextByMember<Customer>(nameof(Customer.Surname)), surname);
     Expect($"{culture}: text of a value of an enum with a set", OrderStatus.Shipped.GetText(), shipped);
+    Expect($"{culture}: text of an enum's value held at run time", LocalizedText.GetTextByValue(ParcelStatus.Picked), picked);
+    Expect($"{culture}: text of a value of an enum with a set, held at run time", LocalizedText.GetTextByValue(OrderStatus.Shipped), shipped);
 }
 
 Expect("text of a member that isn't marked", LocalizedText.GetTextByMember<Address>(nameof(Address.Unmarked)) ?? "none", "none");
 Expect("text of an enum's value that isn't marked", ParcelStatus.Lost.GetText(), "Lost");
+
+// A combination of flags gives the text of each flag, also as a value held at run time.
+CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("nl");
+Expect("text of a combination of flags", (Access.Read | Access.Write).GetText(), "Lezen, Schrijven");
+Expect("text of a combination of flags held at run time", LocalizedText.GetTextByValue(Access.Read | Access.Write), "Lezen, Schrijven");
 
 if (failures.Count > 0)
 {
@@ -148,6 +155,17 @@ public class Customer
 public sealed class BusinessAddress : Address
 {
     public override string City { get; set; } = "";
+}
+
+// Flags, whose combinations aren't members.
+[System.Flags]
+public enum Access
+{
+    [Localized(en: "Read", nl: "Lezen", enGb: "Read")]
+    Read = 1,
+
+    [Localized(en: "Write", nl: "Schrijven", enGb: "Write")]
+    Write = 2,
 }
 
 public enum OrderStatus { Pending, Shipped }

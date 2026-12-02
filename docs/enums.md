@@ -100,7 +100,7 @@ public static class ParcelStatusLocalizedExtensions
 
 ## An enum your code only has at run time
 
-When the enum type is not known at compile time, call `LocalizedText.GetTextByValue` with the value:
+Call `LocalizedText.GetTextByValue` for a value your code holds as `Enum`, such as the values of several enums that it reads from a database:
 
 ```csharp
 var status = (Enum)Enum.Parse(enumType, storedValue);
@@ -108,14 +108,13 @@ var status = (Enum)Enum.Parse(enumType, storedValue);
 string text = LocalizedText.GetTextByValue(status); // "Gepickt" for a Dutch user
 ```
 
-It gives the text `GetText()` gives. It also gives a combination of flags the text of each flag, separated as `ToString()` separates them: `Lezen, Schrijven`.
+Your code can't call `GetText()` on such a value, because the build writes `GetText()` for each enum and not for `Enum`. `GetTextByValue` gives the text `GetText()` would give, for an enum with a set and for one with `[Localized]` members.
 
-It finds two kinds of texts:
+Where several assemblies have a set of the enum, such as `DayOfWeek` in a library and in the app, the first of these gives the text:
 
-- The texts of an enum whose members are marked `[Localized]`.
-- The texts of a set that registered them for such an enum, such as an app's set of a library's enum.
-
-The values of an enum whose texts only a set gives show as `ToString()` writes them. Call the set's `GetTextByValue` for those, as in `OrderStatusLocalization.GetTextByValue(status)`.
+1. The app's set.
+2. The set in the enum's own assembly, so the text is the one that assembly's `GetText()` gives.
+3. The set registered last. A library registers its sets when its code first runs.
 
 Where your code knows the enum, call `GetText()`. It doesn't box the value or look up its enum.
 
@@ -124,7 +123,8 @@ Where your code knows the enum, call `GetText()`. It doesn't box the value or lo
 Either way:
 
 - **Members with the same value.** The first of them gives the text. So with `Default = 0` and `None = 0`, `OrderStatus.None.GetText()` shows the text of `Default`. The build warns about such a call where `None` has a text of its own ([LOC600](build-errors/LOC6XX-reading-a-text.md#loc600)). To show that text, write `OrderStatusLocalization.None` with a set, or call `GetTextByMember` with attributes.
-- **A value that isn't a member.** It shows as `ToString()` writes it, in every language, such as `Read, Write` for flags. `LocalizedText.GetTextByValue` gives each flag its text instead ([An enum your code only has at run time](#an-enum-your-code-only-has-at-run-time)).
+- **A combination of flags.** In an enum marked `[Flags]`, it gives the text of each flag, separated as `ToString()` separates them: `Lezen, Schrijven`. A flag without a text shows its name.
+- **A value that isn't a member.** Any other such value shows as `ToString()` writes it, in every language, such as `64`.
 
 With a set of the enum:
 
@@ -140,4 +140,4 @@ With a set of the enum:
 With an attribute on each member:
 
 - **A member without `[Localized]`.** It shows its name, in every language. The build warns about it when other members of the enum are marked (`LOC501`), because that's usually a member added later. An enum with a text of its own and no marked member gets no warning, because its values may never be shown.
-- **An enum inside a generic type.** It gets no `GetText()`, and `GetTextByMember` still finds its texts.
+- **An enum inside a generic type.** It gets no `GetText()`, and `GetTextByMember` still finds its texts. `LocalizedText.GetTextByValue` shows its values as `ToString()` writes them.

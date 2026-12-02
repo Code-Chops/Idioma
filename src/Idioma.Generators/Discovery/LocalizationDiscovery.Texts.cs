@@ -397,8 +397,8 @@ internal static partial class LocalizationDiscovery
                 Name: @enum.ToDisplayString(CrefNameFormat),
                 Namespace: GetNamespaceName(@enum.ContainingNamespace),
                 IsPublic: isPublic,
+                IsFlags: EnumFlags.IsFlags(@enum),
                 Members: new EquatableArray<LocalizedEnumMember>(members.ToImmutable()),
-                HasTextsOfItsAssembly: holder is not null,
                 GetText: getText));
         }
 
