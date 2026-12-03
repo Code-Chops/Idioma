@@ -1,6 +1,6 @@
 #nullable enable
-CodeChops.Idioma.CultureScope
-CodeChops.Idioma.CultureScope.Dispose() -> void
+CodeChops.Idioma.CurrentCultureScope
+CodeChops.Idioma.CurrentCultureScope.Dispose() -> void
 CodeChops.Idioma.ExcludeFromLocalizationDiscoveryAttribute
 CodeChops.Idioma.ExcludeFromLocalizationDiscoveryAttribute.ExcludeFromLocalizationDiscoveryAttribute() -> void
 CodeChops.Idioma.IEnumLocalizationSet<TEnum>
@@ -21,7 +21,7 @@ static CodeChops.Idioma.LocalizationRegistry.RegisterLibrarySets(params System.R
 static CodeChops.Idioma.LocalizationRegistry.RegisteredLanguages.get -> System.Collections.Immutable.ImmutableArray<string!>
 static CodeChops.Idioma.LocalizationRegistry.Sets.get -> System.Collections.Immutable.ImmutableArray<CodeChops.Idioma.ILocalizationSet!>
 static CodeChops.Idioma.LocalizationRegistry.SupportedLanguages.get -> System.Collections.Immutable.ImmutableArray<string!>
-static CodeChops.Idioma.LocalizationRegistry.UseCurrentCulture(System.Globalization.CultureInfo! culture) -> CodeChops.Idioma.CultureScope!
+static CodeChops.Idioma.LocalizationRegistry.UseCurrentCulture(System.Globalization.CultureInfo! culture) -> CodeChops.Idioma.CurrentCultureScope!
 static CodeChops.Idioma.LocalizedText.GetTextByMember(System.Reflection.MemberInfo! member) -> string?
 static CodeChops.Idioma.LocalizedText.GetTextByMember(System.Type! type, string! memberName) -> string?
 static CodeChops.Idioma.LocalizedText.GetTextByMember<T>(string! memberName) -> string?

@@ -27,13 +27,13 @@ namespace CodeChops.Idioma;
 /// }
 /// </code>
 /// </example>
-public sealed class CultureScope : IDisposable
+public sealed class CurrentCultureScope : IDisposable
 {
     // The innermost scope. It flows with the code, as the thread's cultures do, so each flow keeps its own. It only tells
     // Dispose which scopes are still open, because texts read the UI culture.
-    private static AsyncLocal<CultureScope?> Entered { get; } = new();
+    private static AsyncLocal<CurrentCultureScope?> Entered { get; } = new();
 
-    private CultureScope? Surrounding { get; }
+    private CurrentCultureScope? Surrounding { get; }
 
     // ReSharper disable once InconsistentNaming - Same casing as the property of CultureInfo.
     private CultureInfo PreviousUICulture { get; }
@@ -45,7 +45,7 @@ public sealed class CultureScope : IDisposable
     private ExecutionContext? ContextBefore { get; }
     private ExecutionContext? ContextEntered { get; }
 
-    internal CultureScope(CultureInfo culture)
+    internal CurrentCultureScope(CultureInfo culture)
     {
         Debug.Assert(culture is not null);
 

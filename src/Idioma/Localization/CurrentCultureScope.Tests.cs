@@ -6,7 +6,7 @@ namespace CodeChops.Idioma.Tests;
 /// <summary>
 /// <see cref="LocalizationRegistry.UseCurrentCulture"/> through the generated texts of <see cref="GeneratedLocalization"/>.
 /// </summary>
-public sealed class CultureScopeTests
+public sealed class CurrentCultureScopeTests
 {
     private static CultureInfo Dutch { get; } = CultureInfo.GetCultureInfo("nl-NL");
 

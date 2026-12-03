@@ -199,7 +199,7 @@ public sealed partial class LocalizationRegistry
     /// <item>string operations that depend on the culture, such as <c>ToUpper()</c> and <c>String.Compare</c></item>
     /// </list>
     /// <para>
-    /// The scope follows your code across an <see langword="await"/>. See <see cref="CultureScope"/>.
+    /// The scope follows your code across an <see langword="await"/>. See <see cref="CurrentCultureScope"/>.
     /// </para>
     /// <para>
     /// Entering a scope copies the execution context. So wrap a block of texts, not each text.
@@ -207,11 +207,11 @@ public sealed partial class LocalizationRegistry
     /// </remarks>
     /// <param name="culture">The culture texts follow inside the scope.</param>
     /// <exception cref="ArgumentNullException">When <paramref name="culture"/> is <see langword="null"/>.</exception>
-    public static CultureScope UseCurrentCulture(CultureInfo culture)
+    public static CurrentCultureScope UseCurrentCulture(CultureInfo culture)
     {
         ArgumentNullException.ThrowIfNull(culture);
 
-        var scope = new CultureScope(culture);
+        var scope = new CurrentCultureScope(culture);
         return scope;
     }
 
