@@ -26,7 +26,7 @@ public sealed class KeptTextAnalyzer : DiagnosticAnalyzer
         id: KeptTextDiagnosticId,
         title: "Text kept in a static member",
         messageFormat: "'{0}' is read once, when '{1}' is initialized, so every user gets the wording of the first user's language. Read the text where you show it, such as in a property written with '=>'.",
-        category: "Design",
+        category: SharedRules.Category,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: "A text is a string with the wording for the user's language at the moment it's read. The initializer of a static field or a static property runs once, so it keeps the wording of whoever used the class first. On a server, every user then sees that language. A text inside a lambda isn't reported, because it's read when the lambda runs.",

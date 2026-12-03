@@ -60,6 +60,38 @@ public sealed class CultureFallbackTests
     }
 
     [Test]
+    [Arguments("zh-TW", "zh-Hant")]
+    [Arguments("zh-HK", "zh-Hant")]
+    [Arguments("zh-MO", "zh-Hant")]
+    [Arguments("zh-CN", "zh-Hans")]
+    [Arguments("zh-SG", "zh-Hans")]
+    public void Names_OfChineseRegionWithInvariantParent_ShouldTryItsScriptBeforeTheLanguage(string name, string withScript)
+    {
+        // Arrange: under invariant globalization the culture has no parents, and dropping the region alone would skip
+        // the name with the script, which is the culture's parent everywhere else.
+        var culture = new CultureWithParent(name, CultureInfo.InvariantCulture);
+
+        // Act & Assert: as the parent cultures give them, and for a name alone too.
+        Names(culture).ShouldBe([name, withScript, "zh"]);
+        Names(name).ShouldBe([name, withScript, "zh"]);
+        Names(CultureInfo.GetCultureInfo(name)).ShouldBe([name, withScript, "zh"]);
+    }
+
+    [Test]
+    [Arguments("nb-NO", "nb")]
+    [Arguments("nn-NO", "nn")]
+    public void Names_OfNorwegianWrittenForm_ShouldEndInNorwegian(string name, string writtenForm)
+    {
+        // Arrange & Act & Assert: Windows' own culture data gives nb and nn the parent no, and ICU gives them none. A
+        // wording for no serves a Norwegian user with either, and no is tried once.
+        Names(CultureInfo.GetCultureInfo(name)).ShouldBe([name, writtenForm, "no"]);
+        Names(new CultureWithParent(name, CultureInfo.InvariantCulture)).ShouldBe([name, writtenForm, "no"]);
+        Names(name).ShouldBe([name, writtenForm, "no"]);
+        Names(writtenForm).ShouldBe([writtenForm, "no"]);
+        Names("no").ShouldBe(["no"]);
+    }
+
+    [Test]
     public void Names_WithParentWithoutScript_ShouldTryItOnce()
     {
         // Arrange

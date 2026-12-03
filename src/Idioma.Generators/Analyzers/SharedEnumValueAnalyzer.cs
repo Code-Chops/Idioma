@@ -27,7 +27,7 @@ public sealed class SharedEnumValueAnalyzer : DiagnosticAnalyzer
         id: SharedValueDiagnosticId,
         title: "Text of an enum member asked for by a value another member has",
         messageFormat: "{0} gives the text of '{1}' for '{2}', because the two have the same value. Use '{3}' for the text of '{4}'.",
-        category: "Design",
+        category: SharedRules.Category,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: "GetText() and GetTextByValue find a text by the value, and a value can't tell two members apart. So a value gives the text of the first member with that value. A call that names a later member gets the text of that first member. A value the code only has at run time isn't reported, because no member is named there.",

@@ -111,6 +111,25 @@ public sealed class UnlistedLanguageCodeFixProviderTests
     }
 
     [Test]
+    public async Task AttributeInGeneratedFile_ShouldGetNoFix()
+    {
+        // Arrange: the file the SDK writes from the MSBuild property SupportedLanguages, which it writes again on the
+        // next build.
+        // The line endings are those of this file's checkout, so they're made one kind before the attribute is removed.
+        var generated = GeneratorTestHelper.AssemblyInfo("\"en\", \"nl\"");
+        var source = Source("\"en\", \"nl\"", "public class ShopLocalizationDe : ILocalizationSet, IShopLocalization { public string Color => \"Farbe\"; }")
+            .ReplaceLineEndings("\n")
+            .Replace($"{Attribute("\"en\", \"nl\"")}\n\n", "", StringComparison.Ordinal);
+        source.ShouldNotContain("SupportedLanguages(");
+
+        // Act
+        var fixes = await FixAsync(generated, source);
+
+        // Assert
+        fixes.ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task AttributeWithArgumentsNotWrittenAsStrings_ShouldGetNoFix()
     {
         // Arrange: a language held by a constant, after which the fix can't tell how to write another.

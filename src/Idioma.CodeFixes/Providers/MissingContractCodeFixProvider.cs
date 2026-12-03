@@ -20,7 +20,7 @@ public sealed class MissingContractCodeFixProvider : CodeFixProvider
 
     public override FixAllProvider GetFixAllProvider()
     {
-        return WellKnownFixAllProviders.BatchFixer;
+        return GeneratorDiagnosticsFixAllProvider.Batch;
     }
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)

@@ -18,7 +18,7 @@ public sealed class TextSetterAnalyzer : DiagnosticAnalyzer
         id: TextSetterDiagnosticId,
         title: "Text with a setter",
         messageFormat: "'{0}.{1}' has a setter, so its wording can change after the set is created. Remove the setter. To set the wording when the set is created, use the constructor or 'init'. To change it at run time, read it in the getter.",
-        category: "Design",
+        category: SharedRules.Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "One instance of each set serves every user. A text with a setter can get other wording after the set is created, and every user then sees it. Remove the setter. To set the wording when the set is created, assign it in the constructor or use an 'init' accessor. To change wording at run time, read it in the getter, for example from a store.",

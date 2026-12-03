@@ -60,7 +60,7 @@ public sealed class DiagnosticLocationTests
     [Test]
     [Arguments("", false)]
     [Arguments("#pragma warning disable LOC207", true)]
-    [Arguments("[System.Diagnostics.CodeAnalysis.SuppressMessage(\"Design\", \"LOC207\")]", true)]
+    [Arguments("[System.Diagnostics.CodeAnalysis.SuppressMessage(\"Idioma\", \"LOC207\")]", true)]
     public void DiagnosticAtSet_ShouldFollowSuppressionInItsSource(string suppression, bool expected)
     {
         // Arrange: a Dutch set that can't be registered automatically, which the registration generator reports at

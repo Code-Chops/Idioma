@@ -6,8 +6,8 @@ namespace CodeChops.Idioma.CodeFixes;
 public sealed partial class MissingLanguageCodeFixProvider
 {
     /// <summary>
-    /// A set to add, whose file goes next to <c>Document</c>. <c>Declaration</c> has no body, and names each type as the
-    /// diagnostic does, which <see cref="NameTypes"/> shortens once the fix is chosen.
+    /// A set to add, whose file goes next to <c>Document</c>, in <c>Folders</c>. <c>Declaration</c> has no body,
+    /// and names each type as the diagnostic does, which <see cref="NameTypes"/> shortens once the fix is chosen.
     /// </summary>
     private sealed record NewSet(
         Document Document,
@@ -15,7 +15,8 @@ public sealed partial class MissingLanguageCodeFixProvider
         string Namespace,
         string Declaration,
         string FileName,
-        string? FilePath)
+        string? FilePath,
+        IReadOnlyList<string> Folders)
     {
         /// <summary>
         /// The declaration with each type named as the new file reaches it, with the usings that takes
@@ -35,7 +36,9 @@ public sealed partial class MissingLanguageCodeFixProvider
         /// </summary>
         public NewSet WithFileName(string fileName)
         {
-            var filePath = this.FilePath is { } path && Path.GetDirectoryName(path) is { } directory ? Path.Combine(directory, fileName) : null;
+            var filePath = Path.GetDirectoryName(this.FilePath) is { } directory
+                ? Path.Combine(directory, fileName)
+                : null;
 
             var result = this with { FileName = fileName, FilePath = filePath };
             return result;
@@ -60,9 +63,15 @@ public sealed partial class MissingLanguageCodeFixProvider
             if (!diagnostic.Properties.TryGetValue(LocalizationSetsPart.SuggestedNamespaceProperty, out var @namespace) || @namespace is null)
                 @namespace = await FindNamespaceAsync(document, cancellationToken).ConfigureAwait(false);
 
+            // A diagnostic in a file the SDK generates, at the attribute the MSBuild property wrote, puts the set in the
+            // project's folder. Next to that file, it would land in obj, which the project doesn't compile.
+            var tree = await document.GetSyntaxTreeAsync(cancellationToken).ConfigureAwait(false);
+            var isGenerated = tree is not null && AnalyzerSupport.IsMarkedGenerated(tree, cancellationToken);
+
             var fileName = $"{name}.cs";
-            var filePath = document.FilePath is { } path && Path.GetDirectoryName(path) is { } directory ? Path.Combine(directory, fileName) : null;
-            var set = new NewSet(document, name, @namespace, declaration, fileName, filePath);
+            var nextTo = isGenerated ? document.Project.FilePath : document.FilePath;
+            var filePath = Path.GetDirectoryName(nextTo) is { } directory ? Path.Combine(directory, fileName) : null;
+            var set = new NewSet(document, name, @namespace, declaration, fileName, filePath, isGenerated ? [] : document.Folders);
 
             if (compilation.GetTypeByMetadataName(@namespace.Length > 0 ? $"{@namespace}.{name}" : name) is not null || IsTaken(document.Project, set))
                 return null;

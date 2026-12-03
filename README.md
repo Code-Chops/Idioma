@@ -111,6 +111,8 @@ From then on, the build checks that every text in the project has all of these l
 
 If your texts are in a library, declare your languages in the app's project too. Your users get the app's languages ([details](https://github.com/Code-Chops/Idioma/blob/main/docs/libraries-and-apps.md#the-apps-languages)).
 
+To declare them once for several projects, such as an app and its test project, set the MSBuild property `<SupportedLanguages>en;nl</SupportedLanguages>` in a `Directory.Build.props` instead ([details](https://github.com/Code-Chops/Idioma/blob/main/docs/libraries-and-apps.md#declaring-the-languages-of-many-projects-at-once)).
+
 ### Write your texts
 
 Write a text in one of three ways, and mix them as you like.
@@ -336,7 +338,7 @@ The docs cover the rest, a page per subject:
 - [Libraries that use Idioma](https://github.com/Code-Chops/Idioma/blob/main/docs/libraries-and-apps.md): writing a library, and [changing a text of a library](https://github.com/Code-Chops/Idioma/blob/main/docs/libraries-and-apps.md#changing-a-text-of-a-library) in your app.
 - [Translating your texts](https://github.com/Code-Chops/Idioma/blob/main/docs/translating.md): with an AI coding assistant, and reviewing each language in a pull request.
 - [ASP.NET Core](https://github.com/Code-Chops/Idioma/blob/main/docs/aspnet-core.md): the language of a request, labels and validation messages, and what to watch on a server.
-- [Blazor](https://github.com/Code-Chops/Idioma/blob/main/docs/blazor.md): where the sets of a Blazor Web App go, a language picker for every render mode, a link inside a text, a browser language the app doesn't have, and dates and numbers.
+- [Blazor](https://github.com/Code-Chops/Idioma/blob/main/docs/blazor.md): where the sets of a Blazor Web App go, a language picker for every render mode, a browser language the app doesn't have, and dates and numbers.
 - [.NET MAUI](https://github.com/Code-Chops/Idioma/blob/main/docs/maui.md): showing a text in XAML, the device's language, and switching languages in the app.
 - [Desktop and console apps](https://github.com/Code-Chops/Idioma/blob/main/docs/desktop-and-console.md): WPF, Windows Forms, Avalonia and console apps, texts read once, and switching languages while the app runs.
 - [What the build rejects](https://github.com/Code-Chops/Idioma/blob/main/docs/build-errors.md): every build error and warning, by its code.

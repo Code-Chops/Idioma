@@ -10,7 +10,7 @@ A set's language code is the end of its name, written in PascalCase. The build r
 
 A longer code, such as `en-GB`, `zh-Hans`, or `fil`, comes from the name when `[assembly: SupportedLanguages]` lists it. It's written in PascalCase too: `ShopLocalizationEnGb`, `ShopLocalizationZhHans`, `ShopLocalizationFil`. A set deriving from such a set serves the same language.
 
-Only the capital that starts the code counts. After it, the code matches in any letter case, so `ShopLocalizationEN` and `ShopLocalizationEnGB` work too. Without that capital, a name has no code. So `LocalizationSet` doesn't serve Estonian (`et`), and gets build warning `LOC207`. A set without a code serves no language, so the build still asks for a set of each language its contract lacks (`LOC201`).
+Only the capital that starts the code counts. After it, the code matches in any letter case, so `ShopLocalizationEN` and `ShopLocalizationEnGB` work too. Without that capital, a name has no code. So `LocalizationSet` doesn't serve Estonian (`et`), and gets build error `LOC207`. A set without a code serves no language, so the build still asks for a set of each language its contract lacks (`LOC201`).
 
 An inline text and an attribute take the same codes as parameter names, in camelCase: `nl:` where a set's name ends in `Nl`, and `enGb:`, `zhHans:`, and `fil:` for the sets above.
 
@@ -18,7 +18,9 @@ A name can also end in a listed language followed by a region. `ShopLocalization
 
 A name alone can't tell `ShopLocalizationEnGb` (British English) from `AdminUiNl` (Dutch), so the build checks what comes before the region. `ui` isn't a listed language, so `AdminUiNl` stays Dutch. `UK` isn't a region, so `ShopLocalizationEnUk` serves `uk`, which is Ukrainian. Unless you list `uk`, that's build error `LOC202`, which suggests `ShopLocalizationEnGb`. Otherwise only the last two letters count.
 
-A listed language at the end of a name wins over a region. With `no` and `de` both listed, `YesNoDe` stays German and doesn't become `no-DE`. So where `fr` and `ca` are both listed, `ShopLocalizationFrCa` is Catalan. List `fr-CA` to make it Canadian French.
+A listed language at the end of a name wins over a region. With `no` and `de` both listed, `YesNoDe` stays German and doesn't become `no-DE`.
+
+Where a name reads both ways, the name of the set's contract decides first. The contract `IShopLocalization` names its sets `ShopLocalization` plus a code, and the reading that leaves that name wins. So where `fr` and `ca` are both listed, `ShopLocalizationFrCa` is Canadian French (`fr-CA`), and the Catalan set is `ShopLocalizationCa`. A set that isn't named after its contract, such as `WebshopFrCa`, is Catalan. List `fr-CA` to make it Canadian French.
 
 Write each code as .NET names the culture. Danish is `da` and British English is `en-GB`, so `dk` and `en-UK` match no user's culture. The build warns about a language or a region that doesn't exist (`LOC103`).
 

@@ -53,7 +53,7 @@ internal sealed record LocalizationInputs(
 
         // A location holds its syntax tree, which every edit in that file renews.
         var registrarLanguages = languages.Select(static (languages, _) =>
-            languages is { } declared ? declared with { Location = default } : (DeclaredLanguages?)null);
+            languages is { } declared ? declared with { AttributeLocation = default } : (DeclaredLanguages?)null);
 
         // From the registrar's share, which editing a wording leaves as it was.
         var bindings = LocalizationDiscovery.BindContracts(context, registrarDiscovery, contractDiscovery, registrarLanguages);

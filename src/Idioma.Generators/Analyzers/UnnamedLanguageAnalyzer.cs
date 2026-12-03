@@ -28,7 +28,7 @@ public sealed class UnnamedLanguageAnalyzer : DiagnosticAnalyzer
         id: UnnamedLanguageDiagnosticId,
         title: "Language argument without its name",
         messageFormat: "Name the language of this wording: {0}. Without names, two languages can swap unnoticed.",
-        category: "Design",
+        category: SharedRules.Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "Every parameter of LocalizedText.Inline and of [Localized] is a string, so wording in the wrong position compiles and shows in the wrong language.",

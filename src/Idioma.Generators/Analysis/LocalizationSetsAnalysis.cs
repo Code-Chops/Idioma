@@ -85,11 +85,11 @@ internal sealed partial record LocalizationSetsAnalysis(
         {
             AnalyzeContracts(sets, excluded, declared, generatedContracts, contracts, provided, findings, cancellationToken);
             AnalyzeOwnContracts(sets, excluded, declared, defaultLanguage, findings);
-            AnalyzeSets(sets, declared.Codes, defaultLanguage, generatedContracts, findings);
-            ReportExcludedSetsOfUnlistedLanguages(excluded, declared.Codes, findings);
+            AnalyzeSets(sets, declared, defaultLanguage, generatedContracts, findings);
+            ReportExcludedSetsOfUnlistedLanguages(excluded, declared, findings);
             ReportDefaultSetsWithoutLanguage(sets, declared, defaultLanguage, generatedContracts, findings);
             ReportDefaultSetsOfAnotherLanguage(sets, defaultLanguage, generatedContracts, findings);
-            ReportDefaultSetsOfParentLanguage(sets, defaultLanguage, generatedContracts, findings);
+            ReportDefaultSetsOfParentLanguage(sets, declared, defaultLanguage, generatedContracts, findings);
             ReportDefaultSetsOfAnotherContract(sets, defaultLanguage, generatedContracts, findings);
             ReportUnextendableDefaultSets(unextendable, defaultLanguage, generatedContracts, findings);
             ReportSetsOfContractWithoutDefaultSet(sets, defaultLanguage, generatedContracts, findings);

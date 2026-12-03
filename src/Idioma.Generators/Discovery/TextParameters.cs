@@ -685,7 +685,7 @@ internal static class TextParameters
     }
 
     /// <summary>
-    /// The C# keyword for a type, such as <c>string</c>, or <see langword="null"/>. A keyword needs no namespace.
+    /// The C# keyword for a type, such as <see langword="string"/>, or <see langword="null"/>. A keyword needs no namespace.
     /// </summary>
     private static string? GetKeyword(INamedTypeSymbol type)
     {
@@ -735,6 +735,6 @@ internal readonly record struct RepeatedUsings(EquatableArray<string> OfFile, Eq
 /// A part of a type's name as generated code writes it: the namespace of the type it starts with, and the text up to
 /// the next type in a namespace. <c>IReadOnlyList&lt;Order?&gt;</c> is <c>IReadOnlyList&lt;</c> of
 /// <c>System.Collections.Generic</c> and <c>Order?&gt;</c> of <c>Order</c>'s namespace. A part without a namespace is
-/// text alone, such as <c>string</c>.
+/// text alone, such as <see langword="string"/>.
 /// </summary>
 internal readonly record struct TypeNamePart(string? Namespace, string Text);

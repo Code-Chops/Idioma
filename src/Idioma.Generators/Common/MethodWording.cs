@@ -75,7 +75,7 @@ internal static class MethodWording
     }
 
     /// <summary>
-    /// The branches of <c>? :</c> or the arms of a <c>switch</c> that don't throw, else <see langword="null"/>.
+    /// The branches of <c>? :</c> or the arms of a <see langword="switch"/> that don't throw, else <see langword="null"/>.
     /// </summary>
     private static IEnumerable<ExpressionSyntax>? FindChoices(ExpressionSyntax expression)
     {
@@ -193,7 +193,7 @@ internal static class MethodWording
     }
 
     /// <summary>
-    /// <c>Color</c> for <c>Shop.Color?</c>, and <see langword="null"/> for <c>int</c> or a tuple.
+    /// <c>Color</c> for <c>Shop.Color?</c>, and <see langword="null"/> for <see langword="int"/> or a tuple.
     /// </summary>
     internal static string? GetRightmostName(TypeSyntax type)
     {

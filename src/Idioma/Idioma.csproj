@@ -5,6 +5,11 @@
          The tests run on every supported runtime (see Idioma.Tests.csproj). -->
     <TargetFramework>net10.0</TargetFramework>
     <IsAotCompatible>true</IsAotCompatible>
+    <!-- The major and minor version alone, where every other assembly of the repository carries the whole version
+         (Directory.Build.props). A runtime loads no assembly older than the one a caller was built against. So a plugin
+         built with a newer patch than its host has would not load, though a patch changes nothing a caller sees. The
+         generators tell which versions run together by the major and minor version too (LOC702). -->
+    <AssemblyVersion>$([System.Text.RegularExpressions.Regex]::Replace('$(Version)', '^(\d+\.\d+).*$', '$1.0.0'))</AssemblyVersion>
   </PropertyGroup>
 
   <PropertyGroup Label="Package">
@@ -45,11 +50,16 @@
     <None Include="..\Idioma.Generators\bin\$(Configuration)\netstandard2.0\CodeChops.Idioma.Generators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
     <!-- Its code fixes, in an assembly of their own: they need the workspaces API, which a compiler does not carry. -->
     <None Include="..\Idioma.CodeFixes\bin\$(Configuration)\netstandard2.0\CodeChops.Idioma.CodeFixes.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
-    <!-- Shows the generator whether the project is an Android app (see the file). In both folders: NuGet reads build
-         for a project that references the package itself, and buildTransitive for one that gets it through another.
-         Removed and included again by its path: the item the SDK includes by itself would land in build/build. -->
-    <None Remove="build\CodeChops.Idioma.props" />
-    <None Include="build\CodeChops.Idioma.props" Pack="true" PackagePath="build;buildTransitive" />  </ItemGroup>
+    <!-- The props show the generator whether the project is an Android app, and the targets declare the languages of
+         the MSBuild property SupportedLanguages (see each file). In both folders: NuGet reads build for a project that
+         references the package itself, and buildTransitive for one that gets it through another. Under the framework
+         of the assembly in each: files next to the folder count for every framework, and NuGet would then restore the
+         package into a project on .NET 9, which gets no assembly and so only errors about types that aren't there. With
+         the folder, the restore of such a project fails and says why (NU1202). Removed and included again by their
+         paths: the items the SDK includes by itself would land in build/build. -->
+    <None Remove="build\CodeChops.Idioma.props;build\CodeChops.Idioma.targets" />
+    <None Include="build\CodeChops.Idioma.props;build\CodeChops.Idioma.targets" Pack="true" PackagePath="build/$(TargetFramework);buildTransitive/$(TargetFramework)" />
+  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="$(AssemblyName).Tests" />

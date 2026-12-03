@@ -4,8 +4,8 @@ namespace CodeChops.Idioma.Generators;
 
 /// <summary>
 /// Writes <c>LocalizedText.Inline</c> and <c>[Localized]</c> with one required parameter per language, so leaving a
-/// language out is a compile error. It reports <c>LOC102</c> and <c>LOC103</c>, and still writes the factory for the
-/// usable languages.
+/// language out is a compile error. It reports <c>LOC102</c>, <c>LOC103</c> and <c>LOC105</c>, and still writes the
+/// factory for the usable languages.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -27,6 +27,19 @@ public sealed class LocalizedTextFactoryGenerator : IIncrementalGenerator
     public const string InvalidLanguagesDiagnosticId = "LOC102";
     public const string LanguageVersionTooOldDiagnosticId = "LOC104";
     public const string UnknownLanguageCodeDiagnosticId = "LOC103";
+    public const string PropertyLanguagesLeftOutDiagnosticId = "LOC105";
+
+    /// <summary>
+    /// The key of the MSBuild property the package's targets set to <see langword="true"/> when the property
+    /// <c>SupportedLanguages</c> holds a language, which the package's props show the compiler.
+    /// </summary>
+    internal const string HasSupportedLanguagesProperty = "build_property._IdiomaHasSupportedLanguages";
+
+    /// <summary>
+    /// The key of the SDK's MSBuild property that turns off the file the package writes the attribute into, which the
+    /// package's props show the compiler.
+    /// </summary>
+    internal const string GenerateAssemblyInfoProperty = "build_property.GenerateAssemblyInfo";
 
     internal const string ClassName = "GeneratedLocalizedText";
     internal const string FactoryName = "Inline";
@@ -51,8 +64,8 @@ public sealed class LocalizedTextFactoryGenerator : IIncrementalGenerator
     private static readonly DiagnosticDescriptor InvalidLanguagesRule = new(
         id: InvalidLanguagesDiagnosticId,
         title: "Invalid language in [assembly: SupportedLanguages]",
-        messageFormat: "[assembly: SupportedLanguages] can't use one of its languages, because {0}. List each language once, as a culture name such as en or en-GB.",
-        category: "Design",
+        messageFormat: "{0} can't use one of its languages, because {1}. List each language once, as a culture name such as en or en-GB.",
+        category: SharedRules.Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "Each language must be a culture name and appear once, because it becomes a parameter of LocalizedText.Inline and is matched against the UI culture at run time.",
@@ -66,7 +79,7 @@ public sealed class LocalizedTextFactoryGenerator : IIncrementalGenerator
         id: UnknownLanguageCodeDiagnosticId,
         title: "Language code that doesn't exist",
         messageFormat: "'{0}' won't match any user's culture, because '{1}' isn't an {2} code. {3}.",
-        category: "Design",
+        category: SharedRules.Category,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: "A language code is matched against the user's UI culture at run time. A code such as dk has the form of a culture name, so it compiles and its sets are complete. Danish is da, so no user ever sees the texts of dk. The build checks a language of two letters against ISO 639-1, and a region of two letters against ISO 3166-1. It doesn't ask the cultures of the build machine, so every machine reports the same. Longer languages, scripts, and regions of three digits aren't checked.",
@@ -76,11 +89,22 @@ public sealed class LocalizedTextFactoryGenerator : IIncrementalGenerator
         id: LanguageVersionTooOldDiagnosticId,
         title: "C# version older than 14",
         messageFormat: "Idioma needs C# 14 or later, and this project uses C# {0}. Remove <LangVersion> from the project file, or set it to 14 or later.",
-        category: "Design",
+        category: SharedRules.Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "The code generated for an assembly that declares languages uses extension members, which C# 14 brings, so the generators write none of it for an older version. C# 14 is the default on .NET 10, unless the project sets an older LangVersion.",
         helpLinkUri: PackageNames.HelpLink(LanguageVersionTooOldDiagnosticId));
+
+    // A warning, because a project may declare its languages in code instead, or need none.
+    private static readonly DiagnosticDescriptor PropertyLanguagesLeftOutRule = new(
+        id: PropertyLanguagesLeftOutDiagnosticId,
+        title: "Languages of the MSBuild property left out",
+        messageFormat: "The MSBuild property SupportedLanguages declares no languages here, because {0}. {1}.",
+        category: SharedRules.Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "The package writes [assembly: SupportedLanguages] from the MSBuild property into the file the SDK generates with the assembly's version. With GenerateAssemblyInfo false, the SDK writes no such file, so the property declares nothing. The same goes for a project that doesn't compile that file, or loses the attribute from it. A project that declares its languages in code gets no warning.",
+        helpLinkUri: PackageNames.HelpLink(PropertyLanguagesLeftOutDiagnosticId));
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -95,13 +119,33 @@ public sealed class LocalizedTextFactoryGenerator : IIncrementalGenerator
             if (languages is not { } declared)
                 return;
 
+            // Such as "The MSBuild property SupportedLanguages can't use one of its languages".
+            var subject = Char.ToUpperInvariant(declared.Name[0]) + declared.Name.Substring(1);
+
             foreach (var problem in declared.Problems)
-                context.ReportDiagnostic(Diagnostic.Create(InvalidLanguagesRule, declared.Location.ToLocation(), problem));
+                context.ReportDiagnostic(Diagnostic.Create(InvalidLanguagesRule, declared.Location.ToLocation(), subject, problem));
 
             // Such as 'dk' for Danish, or 'en-UK'.
             foreach (var code in declared.Codes)
                 if (SupportedLanguages.FindUnknownPart(code) is { } unknown)
                     context.ReportDiagnostic(CreateUnknownLanguageCode(unknown, declared.Location.ToLocation()));
+        });
+
+        // The property holds languages, but no attribute does. The cause is named only where the build shows it.
+        var property = context.AnalyzerConfigOptionsProvider.Select(static (options, _) => (
+            HoldsLanguages: SupportedLanguages.PropertyHoldsLanguages(options.GlobalOptions),
+            WithoutAssemblyInfo: options.GlobalOptions.TryGetValue(GenerateAssemblyInfoProperty, out var value) && String.Equals(value, "false", StringComparison.OrdinalIgnoreCase)));
+
+        context.RegisterSourceOutput(languages.Combine(property), static (context, data) =>
+        {
+            if (data is not (null, (true, var withoutAssemblyInfo)))
+                return;
+
+            var (cause, advice) = withoutAssemblyInfo
+                ? ("<GenerateAssemblyInfo> is false", "Remove <GenerateAssemblyInfo>false</GenerateAssemblyInfo>, or declare the languages with [assembly: SupportedLanguages(\"en\", \"nl\")] in code")
+                : ("the project compiles no attribute written from it", "Declare the languages with [assembly: SupportedLanguages(\"en\", \"nl\")] in code");
+
+            context.ReportDiagnostic(Diagnostic.Create(PropertyLanguagesLeftOutRule, Location.None, cause, advice));
         });
 
         // Once, at the attribute, for all the generators.

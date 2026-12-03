@@ -13,7 +13,8 @@ namespace CodeChops.Idioma.CodeFixes;
 /// <remarks>
 /// The diagnostic carries the language to add (<see cref="LocalizationSetsPart.SuggestedNameProperty"/>). The attribute
 /// changes only where each argument is a string literal. There's no "Fix all", because one fix serves every set of the
-/// language.
+/// language. There's no fix where a tool wrote the attribute, such as the SDK from the MSBuild property
+/// <c>SupportedLanguages</c>, because the tool would write it again.
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(UnlistedLanguageCodeFixProvider))]
 [Shared]
@@ -85,7 +86,8 @@ public sealed class UnlistedLanguageCodeFixProvider : CodeFixProvider
     }
 
     /// <summary>
-    /// <c>[assembly: SupportedLanguages(...)]</c> with its constructor, or <see langword="null"/> when no file holds it.
+    /// <c>[assembly: SupportedLanguages(...)]</c> with its constructor, or <see langword="null"/> when no file holds it
+    /// or a tool wrote it (<see cref="AnalyzerSupport.IsMarkedGenerated"/>).
     /// </summary>
     private static async Task<(AttributeSyntax Syntax, IMethodSymbol? Constructor)?> FindAttributeAsync(
         Compilation compilation,
@@ -95,7 +97,8 @@ public sealed class UnlistedLanguageCodeFixProvider : CodeFixProvider
             => String.Equals(attribute.AttributeClass?.ToDisplayString(), PackageNames.SupportedLanguagesAttribute, StringComparison.Ordinal));
 
         if (attribute?.ApplicationSyntaxReference is not { } reference
-            || await reference.GetSyntaxAsync(cancellationToken).ConfigureAwait(false) is not AttributeSyntax syntax)
+            || await reference.GetSyntaxAsync(cancellationToken).ConfigureAwait(false) is not AttributeSyntax syntax
+            || AnalyzerSupport.IsMarkedGenerated(syntax.SyntaxTree, cancellationToken))
         {
             return null;
         }

@@ -250,9 +250,32 @@ public sealed partial class LocalizationRegistry
             if (DescribedLanguages.TryGetValue(current, out var described))
                 return described;
 
+        // The generated code of an assembly describes all its sets at once. So an assembly without a described set has
+        // most likely not run that code yet, and the name of the set isn't what's wrong.
+        if (!HasDescribedSet(setType.Assembly))
+        {
+            throw new InvalidOperationException(
+                $"'{setType}' has no language yet, because its assembly '{setType.Assembly.GetName().Name}' hasn't registered its sets. "
+                + "A [ModuleInitializer] of your own runs before the generated code that registers them, so read the text later, such as in Main. "
+                + "If no such code read it, the build read no language from the set's name, so end the name in the language code, as in ShopLocalizationDe.");
+        }
+
         throw new InvalidOperationException(
             $"'{setType}' has no language. The build reads a set's language from its name, so end the name in the language code, as in ShopLocalizationDe. "
             + "The class must be top-level, or nested in a public or internal class, and its project must reference Idioma.");
+    }
+
+    /// <summary>
+    /// Whether the build described a set of an assembly, which shows that the generated code of that assembly ran.
+    /// </summary>
+    // Only asked before an exception, so it may walk every described set.
+    private static bool HasDescribedSet(Assembly assembly)
+    {
+        foreach (var described in DescribedLanguages.Keys)
+            if (described.Assembly == assembly)
+                return true;
+
+        return false;
     }
 
     private static void Add(ReadOnlySpan<ILocalizationSet> sets, RegistrationTier tier)

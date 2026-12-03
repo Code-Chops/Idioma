@@ -33,7 +33,7 @@ public sealed class TextParametersAnalyzer : DiagnosticAnalyzer
         id: ParameterNamesDifferDiagnosticId,
         title: "Parameter of a text named differently than in its contract",
         messageFormat: "'{0}.{1}' names this parameter '{2}', but '{3}.{1}' names it '{4}'. Use the same parameter names in every language, so that two values of one type can't swap unnoticed.",
-        category: "Design",
+        category: SharedRules.Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "A text with parameters is a method that every language implements with the parameters of the contract. The compiler checks their types and order, but not their names. So a set that declares two parameters of one type the other way round compiles, and swaps the two values.",

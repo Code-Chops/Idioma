@@ -33,7 +33,7 @@ public sealed partial class LocalizationRegistrationPartTests
         var diagnostic = run.Diagnostics.ShouldHaveSingleItem();
         diagnostic.Id.ShouldBe(LocalizationRegistrationPart.CannotRegisterDiagnosticId);
         diagnostic.Id.ShouldBe("LOC207");
-        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
+        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
         diagnostic.GetMessage().ShouldContain("TestApp.ShopLocalizationDe");
         diagnostic.GetMessage().ShouldContain(expectedReason);
         diagnostic.GetMessage().ShouldContain("[ExcludeFromLocalizationDiscovery]");
@@ -292,7 +292,9 @@ public sealed partial class LocalizationRegistrationPartTests
         var text = run.GeneratedSources.ShouldHaveSingleItem().SourceText.ToString();
         text.ShouldContain("new TestApp.ShopLocalizationNl()");
         text.ShouldNotContain("new TestApp.ShopLocalizationDe(");
-        errors.ShouldBeEmpty();
+
+        // The one error is LOC207 itself, and none of the compiler about the generated code.
+        errors.ShouldHaveSingleItem().Id.ShouldBe("LOC207");
     }
 
     [Test]

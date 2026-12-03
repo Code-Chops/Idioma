@@ -109,13 +109,22 @@ The fix changes the text in every language of your project at once, so every set
 
 Fixing Dutch changes the default-language set too. A set that implements the text explicitly changes with it, and so does one that overrides it. So does a class or struct that implements the contract without being a set, such as a test double.
 
-Code that shows the text, as in `ShopLocalization.Greeting`, then has to pass the value, and the compiler points at each place that does.
+Code that shows the text, as in `ShopLocalization.Greeting`, then has to pass the value. The compiler points at each place that does:
+
+- with an error where a string is needed, as in `string title = ShopLocalization.Greeting;` (`CS0428`)
+- with a warning where any value is taken, as in `Console.WriteLine(ShopLocalization.Greeting)` and `@ShopLocalization.Greeting` in Razor markup (`CS8974`)
 
 The fix changes every language or none. There's no fix when:
 
 - a language's text can't become a method, such as one with a setter, one the constructor assigns, or a partial property
 - code of your project uses the text as a property of a set, such as another text that shows it, because that code would no longer compile. The override of the text in a regional set is the exception: its `base.Greeting` becomes `base.Greeting(arg0)`
 - code of your project names the text of the generated class: in `nameof(ShopLocalization.Greeting)`, or as the resource of an attribute such as `[Display(Name = nameof(ShopLocalization.Greeting), ResourceType = typeof(ShopLocalization))]`. That code would go on compiling, and the attribute would throw at run time, because it reads a property by its name
+- code of your project shows the text where the name of a method compiles without an error or a warning. Users would then see the name of a type, such as `System.Func`, in place of the wording. Read the text into a `string` there first, as in `string greeting = ShopLocalization.Greeting;`, and the fix is offered. These places take the name of a method that way:
+  - a value of an interpolated string, as in `$"{ShopLocalization.Greeting}"`
+  - a local declared with `var`, and an element of `new[] { ... }`
+  - a cast to `object`
+  - an argument that takes any delegate, as the value of an attribute in Razor markup does
+  - an argument whose type the compiler infers from it, as in `Task.FromResult(ShopLocalization.Greeting)`
 - code of your project asks for the text by its key without values, as in `ShopLocalization.GetTextByKey("Greeting")`. That would go on compiling and throw, because the text then takes values ([details](../advanced-topics.md#getting-a-text-by-its-key)). A key your code only has at run time, such as one from a database, the build can't see. Pass the values wherever such a key may name the text
 - it's the text of an enum member, in a [set of the enum](../enums.md#a-set-of-the-enum), because the contract takes that text from the enum
 - the contract's text takes no values and the contract is another assembly's or one you wrote by hand, because the fix doesn't change a contract

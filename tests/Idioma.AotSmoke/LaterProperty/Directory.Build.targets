@@ -1,0 +1,14 @@
+<Project>
+
+  <!--
+    Sets the MSBuild property SupportedLanguages for the projects of this folder. MSBuild reads a Directory.Build.targets
+    after the targets of each package, so these projects show that the package reads the property's final value.
+
+    It takes the place of the Directory.Build.targets of the folder above, which holds nothing.
+  -->
+
+  <PropertyGroup>
+    <SupportedLanguages>en;nl</SupportedLanguages>
+  </PropertyGroup>
+
+</Project>

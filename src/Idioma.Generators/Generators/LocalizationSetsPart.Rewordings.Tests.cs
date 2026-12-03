@@ -344,6 +344,24 @@ public sealed class LocalizationSetsPartRewordingsTests
     }
 
     [Test]
+    public void RewordingsOfReferencedLibrariesWithLanguagesFromTheProperty_ShouldReportLOC209WithoutALocation()
+    {
+        // Arrange & Act: the SDK wrote the attribute from <SupportedLanguages>en</SupportedLanguages> into a file it
+        // writes again, where a #pragma wouldn't last.
+        var diagnostics = GeneratorTestHelper.RunOverFilesWithBuildProperties(
+                LocalizationParts.Sets(),
+                [GeneratorTestHelper.AssemblyInfo("\"en\""), "namespace TestApp;\n\npublic static class Anchor;\n"],
+                [Shop, Shared, Other],
+                (LocalizedTextFactoryGenerator.HasSupportedLanguagesProperty, "true"))
+            .Results.ShouldHaveSingleItem().Diagnostics;
+
+        // Assert
+        var diagnostic = diagnostics.ShouldHaveSingleItem();
+        diagnostic.Id.ShouldBe("LOC209");
+        diagnostic.Location.ShouldBe(Location.None);
+    }
+
+    [Test]
     public void RewordingsOfReferencedLibrariesInApp_ShouldNameTheOneThatShows()
     {
         // Arrange & Act: the app calls the registrar of each library in the order of their names, so Shared registers

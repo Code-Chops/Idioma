@@ -120,7 +120,7 @@ public sealed partial class LocalizationRegistrationPartTests
         diagnostic.Id.ShouldBe(LocalizationRegistrationPart.AppWithoutLanguagesDiagnosticId);
         diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
         diagnostic.Location.ShouldBe(Location.None);
-        diagnostic.GetMessage().ShouldBe("'TestAssembly' is an app, but it declares no languages. Add [assembly: SupportedLanguages(\"en\", \"nl\")] with your languages, the default first.");
+        diagnostic.GetMessage().ShouldBe("'TestAssembly' is an app, but it declares no languages. Add [assembly: SupportedLanguages(\"en\", \"nl\")] with your languages, the default first, or set the MSBuild property <SupportedLanguages>en;nl</SupportedLanguages>.");
     }
 
     [Test]
@@ -351,8 +351,13 @@ public sealed partial class LocalizationRegistrationPartTests
             .Descendants("CompilerVisibleProperty")
             .Select(static property => $"build_property.{(string?)property.Attribute("Include")}");
 
-        // Assert: the generator sees only the properties the file lists. Without one, a project that sets it would
-        // silently stay a library.
-        properties.ShouldBe([LocalizationRegistrationPart.AndroidApplicationProperty, LocalizationRegistrationPart.IdiomaApplicationProperty], ignoreOrder: true);
+        // Assert: the generators see only the properties the file lists. Without one, a project that sets it would
+        // silently stay a library, or lose the languages of the MSBuild property without LOC105.
+        properties.ShouldBe(
+            [
+                LocalizationRegistrationPart.AndroidApplicationProperty, LocalizationRegistrationPart.IdiomaApplicationProperty,
+                LocalizedTextFactoryGenerator.HasSupportedLanguagesProperty, LocalizedTextFactoryGenerator.GenerateAssemblyInfoProperty,
+            ],
+            ignoreOrder: true);
     }
 }

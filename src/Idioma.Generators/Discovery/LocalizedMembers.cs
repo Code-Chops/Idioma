@@ -597,7 +597,7 @@ internal readonly record struct LocalizedMember(
 internal readonly record struct LocalizedArgument(string? Parameter, string? Wording);
 
 /// <summary>
-/// A type generated code can't name, its kind, such as <c>private</c>, and advice.
+/// A type generated code can't name, its kind, such as <see langword="private"/>, and advice.
 /// </summary>
 internal readonly record struct UnnameableType(string Name, string Kind, string Advice);
 

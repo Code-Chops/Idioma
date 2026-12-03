@@ -16,7 +16,7 @@ Other subjects have a page of their own, listed in the [README](../README.md#doc
 
 A text is a `string`. Each time you read it, it gives the wording for `CultureInfo.CurrentUICulture`, the first it finds:
 
-1. The wording for that culture, or else for its parent culture. An `en` wording serves `en-US` and `en-GB` alike, and an `en-GB` wording wins over it in Britain. A culture whose name holds its script, as `zh-Hant-TW` does on Apple platforms, tries the name without it right after itself, so a `zh-TW` wording serves it. It skips that name when the app declares it and writes it in another script by default. The build knows that script for the languages written in more than one, such as Chinese and Serbian. So `zh-Hans-TW` skips `zh-TW`, and `sr-Latn-RS` skips `sr-RS`, which is written in Cyrillic.
+1. The wording for that culture, or else for its parent culture. An `en` wording serves `en-US` and `en-GB` alike, and an `en-GB` wording wins over it in Britain. A culture whose name holds its script, as `zh-Hant-TW` does on Apple platforms, tries the name without it right after itself, so a `zh-TW` wording serves it. It skips that name when the app declares it and writes it in another script by default. The build knows that script for the languages written in more than one, such as Chinese and Serbian. So `zh-Hans-TW` skips `zh-TW`, and `sr-Latn-RS` skips `sr-RS`, which is written in Cyrillic. A `no` wording serves `nb-NO` and `nn-NO`, the two written forms of Norwegian, on every platform.
 2. The wording for the app's default language, which is the first language it declares. Library texts fall back to it too, so no screen ends up in two languages. A culture that none of the app's languages serves starts here, even when a library has its language. For example, an app declaring `("en", "fr")` shows a Dutch user a library's texts in English, like its own.
 3. The wording for the default language of the project that wrote the text.
 
@@ -172,6 +172,8 @@ string? cart = ShopLocalization.GetTextByKey("Cart"); // What ShopLocalization.C
 
 Every set is registered automatically. When an app starts, it registers the sets of every assembly it references, whether it uses that assembly or not. An assembly the app loads later, such as one a Blazor WebAssembly app loads lazily, registers its sets when its code first runs. Loading it alone doesn't. Asking for the text of one of its members with `LocalizedText.GetTextByMember` runs that code too, so a plugin's labels are found before any of its code ran.
 
+A `[ModuleInitializer]` of your own runs before that registration. A text of a set that it reads throws an `InvalidOperationException`, so read the text later, such as in `Main`.
+
 A set whose assembly's code never runs isn't registered, such as the Dutch set in an assembly that a Blazor WebAssembly app loads lazily for Dutch users. Register it yourself once the assembly is loaded, with `LocalizationRegistry.Register<TSet>()`, which creates the set with its parameterless constructor:
 
 ```csharp
@@ -190,7 +192,7 @@ A set is registered by its type, and created when a text of its contract is firs
 - A text that needs the set throws an `InvalidOperationException` that names the set, with the set's own exception inside.
 - The next text of that contract creates the set again. So a constructor that failed once, such as on a setting that wasn't loaded yet, doesn't fail its texts for good.
 
-A set that can't be registered automatically gets build warning `LOC207`, such as a set without a parameterless constructor. [LOC207](build-errors/LOC2XX-sets.md#loc207) lists every case and its fix. A member marked `[Localized]` whose text can't be registered, such as a member of a private nested type, gets warning [LOC502](build-errors/LOC5XX-inline-texts-and-attributes.md#loc502).
+A set that can't be registered automatically gets build error `LOC207`, such as a set without a parameterless constructor. [LOC207](build-errors/LOC2XX-sets.md#loc207) lists every case and its fix. A member marked `[Localized]` whose text can't be registered, such as a member of a private nested type, gets warning [LOC502](build-errors/LOC5XX-inline-texts-and-attributes.md#loc502).
 
 A nested, generic, or file-local class with your own texts isn't discovered, so its language is reported as missing (`LOC201`). Make it a top-level class that isn't generic.
 

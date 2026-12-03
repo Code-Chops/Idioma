@@ -13,7 +13,7 @@ internal sealed partial record LocalizationSetsAnalysis
 
     private static void AnalyzeSets(
         ImmutableArray<DiscoveredLocalization> sets,
-        EquatableArray<string> codes,
+        DeclaredLanguages declared,
         string defaultLanguage,
         GeneratedContracts generatedContracts,
         ImmutableArray<LocalizationSetsFinding>.Builder findings)
@@ -23,9 +23,9 @@ internal sealed partial record LocalizationSetsAnalysis
             if (set.Language is not { } language)
                 continue;
 
-            if (!IsListed(language, codes))
+            if (!IsListed(language, declared.Codes))
             {
-                findings.Add(UnlistedLanguage(set, language, codes));
+                findings.Add(UnlistedLanguage(set, language, declared));
             }
             else if (IsDerivedFromOtherLanguage(set, generatedContracts))
             {
@@ -76,12 +76,12 @@ internal sealed partial record LocalizationSetsAnalysis
     /// </summary>
     private static void ReportExcludedSetsOfUnlistedLanguages(
         ImmutableArray<DiscoveredLocalization> excluded,
-        EquatableArray<string> codes,
+        DeclaredLanguages declared,
         ImmutableArray<LocalizationSetsFinding>.Builder findings)
     {
         foreach (var set in excluded)
-            if (!IsListed(set.Language!, codes))
-                findings.Add(UnlistedLanguage(set, set.Language!, codes));
+            if (!IsListed(set.Language!, declared.Codes))
+                findings.Add(UnlistedLanguage(set, set.Language!, declared));
     }
 
     /// <summary>
@@ -128,8 +128,11 @@ internal sealed partial record LocalizationSetsAnalysis
     private static LocalizationSetsFinding UnlistedLanguage(
         DiscoveredLocalization set,
         string language,
-        EquatableArray<string> codes)
+        DeclaredLanguages declared)
     {
+        var codes = declared.Codes;
+        var listed = declared.ShortName;
+
         var isNamedAfterContract = IsNamedAfterContract(set, language);
         var meant = isNamedAfterContract ? null : GuessLongCode(set.Name, codes);
         var isGuessed = false;
@@ -154,20 +157,20 @@ internal sealed partial record LocalizationSetsAnalysis
             meant = null;
         }
 
-        var meantAdvice = nearMiss ?? $"If it's meant for '{meant}', list '{meant}' in the attribute, which its name then gives it.";
+        var meantAdvice = nearMiss ?? $"If it's meant for '{meant}', list '{meant}' in {listed}, which its name then gives it.";
 
         var advice = (meant ?? nearMiss, isLanguage) switch
         {
-            (not null, true) => $"{meantAdvice} Otherwise add '{language}' to the attribute, or remove the set.",
+            (not null, true) => $"{meantAdvice} Otherwise add '{language}' to {listed}, or remove the set.",
             (not null, false) => $"{meantAdvice} Otherwise remove the set, because '{language}' is no language.",
-            (null, true) => "Add the language to the attribute, or remove the set.",
-            (null, false) => $"'{language}' is no language, so name the set after one that the attribute lists, or remove the set.",
+            (null, true) => $"Add the language to {listed}, or remove the set.",
+            (null, false) => $"'{language}' is no language, so name the set after one that {listed} lists, or remove the set.",
         };
 
         var unlistedLanguageFinding = new LocalizationSetsFinding(
             LocalizationSetsRule.UnlistedLanguage,
             set.Location,
-            new EquatableArray<string>([set.Name, language, advice]),
+            new EquatableArray<string>([set.Name, language, advice, declared.Name]),
             SuggestedName: meant ?? (isLanguage ? language : null),
             AlternativeName: meant is not null && isGuessed && isLanguage ? language : null);
 

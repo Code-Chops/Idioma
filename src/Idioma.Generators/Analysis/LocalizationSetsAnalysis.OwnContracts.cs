@@ -51,8 +51,8 @@ internal sealed partial record LocalizationSetsAnalysis
 
                 findings.Add(new LocalizationSetsFinding(
                     LocalizationSetsRule.MissingLanguage,
-                    declared.Location,
-                    new EquatableArray<string>([contract, code, suggestion]),
+                    declared.AttributeLocation,
+                    new EquatableArray<string>([contract, code, suggestion, declared.Name]),
                     SuggestedName: setName,
                     NewSet: newSet));
             }

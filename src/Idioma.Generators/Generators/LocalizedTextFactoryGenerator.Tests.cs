@@ -485,7 +485,7 @@ public sealed class LocalizedTextFactoryGeneratorTests
         // Assert: at the name of the attribute.
         var diagnostic = result.Results.ShouldHaveSingleItem().Diagnostics.ShouldHaveSingleItem();
         diagnostic.Id.ShouldBe("LOC100");
-        diagnostic.GetMessage().ShouldBe("[Localized] takes a wording per language, but this assembly declares no languages. Add [assembly: SupportedLanguages(\"en\", \"nl\")] with your languages, the default first.");
+        diagnostic.GetMessage().ShouldBe("[Localized] takes a wording per language, but this assembly declares no languages. Add [assembly: SupportedLanguages(\"en\", \"nl\")] with your languages, the default first, or set the MSBuild property <SupportedLanguages>en;nl</SupportedLanguages>.");
         diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan).ShouldBe("Localized");
     }
 
@@ -621,6 +621,71 @@ public sealed class LocalizedTextFactoryGeneratorTests
         diagnostics.Select(static diagnostic => diagnostic.Id).ShouldBe(["LOC103", "LOC103"]);
         diagnostics[0].GetMessage().ShouldStartWith("'jp' won't match");
         diagnostics[1].GetMessage().ShouldStartWith("'en-UK' won't match");
+    }
+
+    [Test]
+    public void LanguagesFromTheProperty_ShouldBeReportedWithoutALocation()
+    {
+        // Arrange & Act: the file the SDK writes from <SupportedLanguages>en;dk;"nl"</SupportedLanguages>, with the quotes
+        // the package's targets escape.
+        var result = GeneratorTestHelper.RunWithBuildProperties(new LocalizedTextFactoryGenerator(), GeneratorTestHelper.AssemblyInfo("\"en\", \"dk\", \"\\\"nl\\\"\""), [],
+            (LocalizedTextFactoryGenerator.HasSupportedLanguagesProperty, "true"));
+
+        // Assert: the messages name the property, which you change, and point to no file, because the SDK writes that one
+        // again.
+        var diagnostics = result.Results.ShouldHaveSingleItem().Diagnostics;
+        diagnostics.Select(static diagnostic => diagnostic.Id).ShouldBe(["LOC102", "LOC103"]);
+        diagnostics[0].GetMessage().ShouldBe("The MSBuild property SupportedLanguages can't use one of its languages, because '\"nl\"' isn't a culture name. List each language once, as a culture name such as en or en-GB.");
+        diagnostics[1].GetMessage().ShouldStartWith("'dk' won't match");
+        diagnostics.ShouldAllBe(static diagnostic => diagnostic.Location == Location.None);
+    }
+
+    [Test]
+    public void LanguagesInAGeneratedFileWithoutTheProperty_ShouldBeReportedAtTheAttribute()
+    {
+        // Arrange & Act: another tool wrote the attribute into a generated file, such as an <AssemblyAttribute> item of
+        // the project, and the property holds no language.
+        var result = Run(GeneratorTestHelper.AssemblyInfo("\"en\", \"dk\", \"n\""));
+
+        // Assert: as for an attribute written by hand.
+        var diagnostics = result.Results.ShouldHaveSingleItem().Diagnostics;
+        diagnostics.Select(static diagnostic => diagnostic.Id).ShouldBe(["LOC102", "LOC103"]);
+        diagnostics[0].GetMessage().ShouldStartWith("[assembly: SupportedLanguages] can't use one of its languages, because 'n' isn't a culture name.");
+        diagnostics.ShouldAllBe(static diagnostic => diagnostic.Location.IsInSource);
+    }
+
+    [Test]
+    [Arguments("false", "The MSBuild property SupportedLanguages declares no languages here, because <GenerateAssemblyInfo> is false. Remove <GenerateAssemblyInfo>false</GenerateAssemblyInfo>, or declare the languages with [assembly: SupportedLanguages(\"en\", \"nl\")] in code.")]
+    [Arguments("true", "The MSBuild property SupportedLanguages declares no languages here, because the project compiles no attribute written from it. Declare the languages with [assembly: SupportedLanguages(\"en\", \"nl\")] in code.")]
+    public void PropertyWithLanguagesWithoutAnAttribute_ShouldReportLOC105(string generateAssemblyInfo, string expected)
+    {
+        // Arrange & Act: the property holds languages, but no attribute does. The SDK writes none with GenerateAssemblyInfo
+        // false, and else the cause lies elsewhere, such as a target that removes the attribute.
+        var result = GeneratorTestHelper.RunWithBuildProperties(new LocalizedTextFactoryGenerator(), "namespace TestApp;", [],
+            (LocalizedTextFactoryGenerator.HasSupportedLanguagesProperty, "true"),
+            (LocalizedTextFactoryGenerator.GenerateAssemblyInfoProperty, generateAssemblyInfo));
+
+        // Assert: the cause only where the build shows it.
+        var diagnostic = result.Results.ShouldHaveSingleItem().Diagnostics.ShouldHaveSingleItem();
+        diagnostic.Id.ShouldBe(LocalizedTextFactoryGenerator.PropertyLanguagesLeftOutDiagnosticId);
+        diagnostic.Id.ShouldBe("LOC105");
+        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
+        diagnostic.GetMessage().ShouldBe(expected);
+        diagnostic.Location.ShouldBe(Location.None);
+    }
+
+    [Test]
+    [Arguments("true", "using CodeChops.Idioma;\n\n[assembly: SupportedLanguages(\"en\", \"nl\")]\n")]
+    [Arguments("", "namespace TestApp;")]
+    public void LanguagesInCodeOrPropertyWithoutLanguages_ShouldReportNoLOC105(string hasLanguages, string source)
+    {
+        // Arrange & Act: the languages in code, with GenerateAssemblyInfo false, or a property without a language, which
+        // the build passes as empty.
+        var result = GeneratorTestHelper.RunWithBuildProperties(new LocalizedTextFactoryGenerator(), source, [],
+            (LocalizedTextFactoryGenerator.HasSupportedLanguagesProperty, hasLanguages));
+
+        // Assert
+        result.Results.ShouldHaveSingleItem().Diagnostics.ShouldBeEmpty();
     }
 
     [Test]

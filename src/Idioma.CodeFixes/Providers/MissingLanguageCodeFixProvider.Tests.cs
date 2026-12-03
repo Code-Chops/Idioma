@@ -303,6 +303,31 @@ public sealed class MissingLanguageCodeFixProviderTests
     }
 
     [Test]
+    public async Task LibraryMissingLanguage_LanguagesFromTheProperty_ShouldGetASetInTheProjectsFolder()
+    {
+        // Arrange: the app supports German through the MSBuild property, so the SDK wrote the attribute into a file in
+        // obj.
+        var assemblyInfo = GeneratorTestHelper.AssemblyInfo("\"en\", \"de\"");
+
+        // Act
+        var fixes = await CodeFixTestHelper.FixWithAddedFilesAsync(new MissingLanguageCodeFixProvider(), LocalizationParts.Sets(), [ShopLibrary], assemblyInfo);
+
+        // Assert: in the project's folder, with the project's default namespace, which the test project lacks. Next to
+        // the generated file, it would land in obj, which the project doesn't compile.
+        var (path, text) = fixes.ShouldHaveSingleItem().Added.ShouldHaveSingleItem();
+        path.Replace(oldChar: '\\', newChar: '/').ShouldBe("/TestAssembly/ShopLocalizationDe.cs");
+        text.ShouldBe("""
+            using CodeChops.Idioma;
+            using MissingLanguageFixShop;
+
+            public class ShopLocalizationDe : ILocalizationSet, IShopLocalization
+            {
+            }
+
+            """);
+    }
+
+    [Test]
     public async Task LibraryMissingLanguage_FileWithoutNamespace_ShouldGetASetInTheGlobalNamespace()
     {
         // Arrange: the test project has no default namespace.

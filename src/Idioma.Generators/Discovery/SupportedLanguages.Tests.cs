@@ -276,6 +276,8 @@ public sealed class SupportedLanguagesTests
     [Arguments("ShopLocalizationDeDe", "de", "ShopLocalization", "de-DE")]
     [Arguments("ShopLocalizationNoNo", "en,no", "ShopLocalization", "no-NO")]
     [Arguments("ShopLocalizationFrCa", "fr,ca", "ShopLocalization", "fr-CA")] // Canadian French, not Catalan
+    [Arguments("WebshopFrCa", "fr,ca", "ShopLocalization", null)] // Catalan, because the name isn't its contract's
+    [Arguments("WebshopFrCa", "fr,ca,fr-CA", "ShopLocalization", "fr-CA")]
     [Arguments("YesNoDe", "en,no,de", "YesNo", null)]
     [Arguments("ConfirmYesNoNo", "en,no", "Shop", "no-NO")] // A contract of no reading leaves the rules as they are
     public void FindNamedLanguage_ShouldTakeTheReadingThatLeavesTheNameOfItsContract(string typeName, string codes, string baseName, string? expected)

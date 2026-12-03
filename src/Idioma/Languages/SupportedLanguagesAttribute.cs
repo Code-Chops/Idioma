@@ -21,6 +21,12 @@ namespace CodeChops.Idioma;
 /// <see cref="LocalizedText.GetTextOfType{T}()"/> that of a type.</item>
 /// </list>
 /// <para>
+/// To declare the same languages in several projects, such as an app and its test project, set the MSBuild property
+/// in place of the attribute: <c>&lt;SupportedLanguages&gt;en;nl&lt;/SupportedLanguages&gt;</c>. In a
+/// <c>Directory.Build.props</c>, it serves every project below it. The package writes this attribute from it, the
+/// default language first.
+/// </para>
+/// <para>
 /// Every text is a <see cref="string"/>. It holds the wording for the user's language at the moment you read it. Read
 /// a text where you show it, because a string kept in a static field stays in the language of the first user.
 /// </para>

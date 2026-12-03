@@ -19,7 +19,8 @@ namespace CodeChops.Idioma;
 /// <item>No text can be named <c>GetTextByValue</c> (<c>LOC300</c>).</item>
 /// <item>Members that share a value each need a text, and <c>GetTextByValue</c> gives the first one's. Naming another,
 /// as in <c>OrderStatus.None.GetText()</c>, is build warning <c>LOC600</c>.</item>
-/// <item>A value that isn't a member, such as combined flags, shows as <see cref="Enum.ToString()"/> writes it.</item>
+/// <item>A value that isn't a member shows as <see cref="Enum.ToString()"/> writes it. A combination of flags is the
+/// exception. In an enum marked <see cref="FlagsAttribute"/>, each flag gives its own text.</item>
 /// <item>A text that isn't a member is build warning <c>LOC305</c>, because <c>GetTextByValue</c> never gives it.</item>
 /// </list>
 /// </remarks>

@@ -28,7 +28,7 @@ public sealed class SetOfEnumAnalyzer : DiagnosticAnalyzer
         id: SetOfEnumDiagnosticId,
         title: Title,
         messageFormat: "{0}. {1}.",
-        category: "Design",
+        category: SharedRules.Category,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: Description,

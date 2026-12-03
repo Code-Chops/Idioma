@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace CodeChops.Idioma.Generators;
@@ -21,15 +22,34 @@ internal static class SupportedLanguages
     /// </summary>
     public static IncrementalValueProvider<DeclaredLanguages?> Read(IncrementalGeneratorInitializationContext context)
     {
+        var propertyHoldsLanguages = context.AnalyzerConfigOptionsProvider.Select(static (options, _) => PropertyHoldsLanguages(options.GlobalOptions));
+
+        // An attribute in a generated file comes from the MSBuild property only when the property holds languages,
+        // because another tool may write one there too, such as an <AssemblyAttribute> item of the project.
         var provider = context.SyntaxProvider
             .ForAttributeWithMetadataName(
                 fullyQualifiedMetadataName: PackageNames.SupportedLanguagesAttribute,
                 predicate: static (node, _) => node is CompilationUnitSyntax,
-                transform: static (context, _) => FromAttribute(context.Attributes[0]))
+                transform: static (context, cancellationToken) => FromAttribute(context.Attributes[0], cancellationToken))
             .Collect()
-            .Select(static (declarations, _) => declarations.Length > 0 ? declarations[0] : (DeclaredLanguages?)null);
+            .Combine(propertyHoldsLanguages)
+            .Select(static (data, _) => data.Left.Length > 0
+                ? data.Left[0] with { IsFromProperty = data.Left[0].IsFromProperty && data.Right }
+                : (DeclaredLanguages?)null);
 
         return provider;
+    }
+
+    /// <summary>
+    /// Whether the MSBuild property <c>SupportedLanguages</c> holds a language, as the package's targets show the
+    /// compiler (<see cref="LocalizedTextFactoryGenerator.HasSupportedLanguagesProperty"/>).
+    /// </summary>
+    public static bool PropertyHoldsLanguages(AnalyzerConfigOptions options)
+    {
+        var holdsLanguages = options.TryGetValue(LocalizedTextFactoryGenerator.HasSupportedLanguagesProperty, out var value)
+                             && String.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+
+        return holdsLanguages;
     }
 
     /// <summary>
@@ -369,7 +389,7 @@ internal static class SupportedLanguages
         return hasRegion;
     }
 
-    private static DeclaredLanguages FromAttribute(AttributeData attribute)
+    private static DeclaredLanguages FromAttribute(AttributeData attribute, CancellationToken cancellationToken)
     {
         var codes = ImmutableArray.CreateBuilder<string>();
         var problems = ImmutableArray.CreateBuilder<string>();
@@ -406,16 +426,22 @@ internal static class SupportedLanguages
             ? DiagnosticLocation.From(Location.Create(reference.SyntaxTree, reference.Span))
             : default;
 
+        // The package's targets write the attribute from the MSBuild property into the file the SDK generates. Read keeps
+        // this only where the property holds languages.
+        var isFromProperty = attribute.ApplicationSyntaxReference is { } written && AnalyzerSupport.IsMarkedGenerated(written.SyntaxTree, cancellationToken);
+
         return new DeclaredLanguages(
             defaultLanguage,
             new EquatableArray<string>(codes.ToImmutable()),
             new EquatableArray<string>(problems.ToImmutable()),
-            location);
+            location,
+            isFromProperty);
     }
 
     /// <summary>
-    /// The languages the attribute lists, in order, with <see langword="null"/> for one written as <c>null</c>. A null
-    /// list of other languages counts as one. A constant the compiler can't read yet is left out.
+    /// The languages the attribute lists, in order, with <see langword="null"/> for one written as
+    /// <see langword="null"/>. A null list of other languages counts as one. A constant the compiler can't read yet is
+    /// left out.
     /// </summary>
     private static IEnumerable<(string? Code, bool IsDefault)> ReadArguments(AttributeData attribute)
     {
@@ -693,15 +719,45 @@ internal readonly record struct UnknownLanguagePart(
 
 /// <summary>
 /// What an assembly's attribute declares: the default language, the valid languages in order, what's wrong with the
-/// others, and where the attribute is.
+/// others, and where the attribute is. <see cref="IsFromProperty"/> tells whether the MSBuild property
+/// <c>SupportedLanguages</c> wrote it, into a file the SDK generates.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The default language is <see langword="null"/> when the first argument isn't a usable language (<c>LOC102</c>). The
 /// next language doesn't take its place, so nothing is held to a default language then. Otherwise it's the first of
 /// <see cref="Codes"/>.
+/// </para>
+/// <para>
+/// A diagnostic about the languages goes at <see cref="Location"/>. Only one with a code fix goes at
+/// <see cref="AttributeLocation"/>.
+/// </para>
 /// </remarks>
 internal readonly record struct DeclaredLanguages(
     string? DefaultLanguage,
     EquatableArray<string> Codes,
     EquatableArray<string> Problems,
-    DiagnosticLocation Location);
+    DiagnosticLocation AttributeLocation,
+    bool IsFromProperty)
+{
+    /// <summary>
+    /// The declaration as a message names it: <c>[assembly: SupportedLanguages]</c>, or the MSBuild property that wrote
+    /// it, because a change goes there.
+    /// </summary>
+    public string Name => this.IsFromProperty ? "the MSBuild property SupportedLanguages" : "[assembly: SupportedLanguages]";
+
+    /// <summary>
+    /// The declaration as a message names it a second time: <c>the attribute</c> or <c>the property</c>.
+    /// </summary>
+    public string ShortName => this.IsFromProperty ? "the property" : "the attribute";
+
+    /// <summary>
+    /// Where a diagnostic about the languages goes: at the attribute, or nowhere when the MSBuild property wrote it. The
+    /// SDK writes that file again, so a change or a <c>#pragma</c> in it doesn't last.
+    /// </summary>
+    /// <remarks>
+    /// A diagnostic with a code fix goes at <see cref="AttributeLocation"/> instead, because the IDE offers a fix only at
+    /// a location.
+    /// </remarks>
+    public DiagnosticLocation Location => this.IsFromProperty ? default : this.AttributeLocation;
+}

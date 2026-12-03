@@ -404,6 +404,22 @@ public sealed partial class LocalizationRegistryTests
     }
 
     [Test]
+    public void LanguageCode_OfTypeWhoseAssemblyDescribedNoSet_ShouldThrowNamingAReadBeforeRegistration()
+    {
+        // Arrange: a type of an assembly whose generated code described no set, as every set is while a module
+        // initializer of the user's own runs, before the generated one. .NET's own assembly stands in for it.
+        var type = typeof(Uri);
+
+        // Act
+        var exception = Should.Throw<InvalidOperationException>(() => LocalizationRegistry.GetLanguageCode(type));
+
+        // Assert: it names the cause that needs no rename, and still the name for a set the build read no language from.
+        exception.Message.ShouldContain($"'{type}' has no language yet, because its assembly '{type.Assembly.GetName().Name}' hasn't registered its sets.");
+        exception.Message.ShouldContain("A [ModuleInitializer] of your own runs before the generated code that registers them");
+        exception.Message.ShouldContain("as in ShopLocalizationDe");
+    }
+
+    [Test]
     public void Register_OfSetTheBuildDidNotSee_ShouldThrowNamingTheTypeAndTheFix()
     {
         // Arrange: a private nested set, which generated code can't name, so nothing describes it, whatever its name.

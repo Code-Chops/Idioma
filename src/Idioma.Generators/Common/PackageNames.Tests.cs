@@ -84,19 +84,41 @@ public sealed class PackageNamesTests
     [Test]
     public void EveryDiagnostic_ShouldLinkToItsOwnSection()
     {
-        // Arrange: every descriptor the generators and analyzers declare.
+        // Arrange
+        var descriptors = FindDescriptors();
+
+        // Assert: all thirty-five codes, each with one descriptor, so that an IDE lists each code once, with one title.
+        var codes = descriptors.Select(static descriptor => descriptor.Id).Distinct(StringComparer.Ordinal).ToArray();
+        codes.Length.ShouldBe(35);
+        descriptors.Length.ShouldBe(codes.Length);
+
+        foreach (var descriptor in descriptors)
+            descriptor.HelpLinkUri.ShouldBe(PackageNames.HelpLink(descriptor.Id), descriptor.Id);
+    }
+
+    [Test]
+    public void EveryDiagnostic_ShouldHaveTheCategoryOfThePackage()
+    {
+        // Arrange
+        var descriptors = FindDescriptors();
+
+        // Assert: a category of its own. An .editorconfig line that sets the severity of a category of the .NET SDK,
+        // such as "Design", would otherwise turn these codes off too.
+        foreach (var descriptor in descriptors)
+            descriptor.Category.ShouldBe("Idioma", descriptor.Id);
+    }
+
+    /// <summary>
+    /// Every descriptor the generators and analyzers declare.
+    /// </summary>
+    private static DiagnosticDescriptor[] FindDescriptors()
+    {
         var descriptors = typeof(PackageNames).Assembly.GetTypes()
             .SelectMany(static type => type.GetFields(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public))
             .Where(static field => field.FieldType == typeof(DiagnosticDescriptor))
             .Select(static field => (DiagnosticDescriptor)field.GetValue(null)!)
             .ToArray();
 
-        // Assert: all thirty-four codes, each with one descriptor, so that an IDE lists each code once, with one title.
-        var codes = descriptors.Select(static descriptor => descriptor.Id).Distinct(StringComparer.Ordinal).ToArray();
-        codes.Length.ShouldBe(34);
-        descriptors.Length.ShouldBe(codes.Length);
-
-        foreach (var descriptor in descriptors)
-            descriptor.HelpLinkUri.ShouldBe(PackageNames.HelpLink(descriptor.Id), descriptor.Id);
+        return descriptors;
     }
 }

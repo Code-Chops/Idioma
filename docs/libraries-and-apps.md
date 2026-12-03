@@ -49,6 +49,27 @@ Only the project that starts counts. So these projects declare their languages t
 - **The server project of a Blazor Web App.** It declares the same languages as its client project.
 - **A test project.** It declares the languages its tests read.
 
+### Declaring the languages of many projects at once
+
+Set the MSBuild property `SupportedLanguages` in place of the attribute. In a `Directory.Build.props` next to your solution, it serves every project below it:
+
+```xml
+<Project>
+  <PropertyGroup>
+    <SupportedLanguages>en;en-GB;nl</SupportedLanguages>
+  </PropertyGroup>
+</Project>
+```
+
+The package writes `[assembly: SupportedLanguages("en", "en-GB", "nl")]` from it into each project that gets the package, also through another project or package. A project without the package ignores the property.
+
+- **The order.** Separate the languages by semicolons, the default first.
+- **A project of its own.** A project that sets the property in its project file declares its own languages. An empty value turns it off, so the project can declare them in code.
+- **Not both.** A project with the property and the attribute in code doesn't build (`CS0579`). Remove one of the two.
+- **In your own files.** Set the property in a project file or a `Directory.Build.props`, not on the command line or in a package. From there, it also reaches projects that declare their languages in code, and those don't build (`CS0579`).
+
+The SDK writes the attribute into the file it generates with the assembly's version. A build error about your languages names the property, because you change the property and not that file. A project that turns that file off, with `<GenerateAssemblyInfo>false</GenerateAssemblyInfo>`, declares its languages in code. Without them, the build warns that the property declares nothing ([LOC105](build-errors/LOC1XX-languages.md#loc105)).
+
 ### A project that a host loads
 
 The build takes a project for an app when it builds an executable or an Android app. A project that a host loads builds as a library, such as an AWS Lambda function or an Excel add-in. Set the MSBuild property `IdiomaApplication` in its project file, so the build takes it for the app:

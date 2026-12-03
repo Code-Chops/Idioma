@@ -10,7 +10,7 @@ A library you reference has no set for one of your languages. The message names 
 error LOC700: No set serves 'Shop.IShopLocalization' in 'de', which this assembly supports. Add 'class ShopLocalizationDe : ILocalizationSet, Shop.IShopLocalization'.
 ```
 
-The IDE fix adds that class in a file of its own, without texts, as the fix of [LOC201](LOC2XX-sets.md#loc201) does. The file goes next to the one that lists your languages, and the class gets that file's namespace. It names the contract after a `using` of its namespace, as in `using Shop;` and `IShopLocalization`, and writes its full name only where the short one would mean another type. The enum of a set of an enum, in `IEnumLocalizationSet<OrderStatus>`, is named the same way. "Fix all" adds a set for every library and language at once.
+The IDE fix adds that class in a file of its own, without texts, as the fix of [LOC201](LOC2XX-sets.md#loc201) does. The file goes next to the one that lists your languages, and the class gets that file's namespace. With the MSBuild property `SupportedLanguages`, the file goes in the project's folder, and the class gets the project's default namespace. It names the contract after a `using` of its namespace, as in `using Shop;` and `IShopLocalization`, and writes its full name only where the short one would mean another type. The enum of a set of an enum, in `IEnumLocalizationSet<OrderStatus>`, is named the same way. "Fix all" adds a set for every library and language at once.
 
 See [a language the library lacks](../libraries-and-apps.md#a-language-the-library-lacks).
 
@@ -24,14 +24,14 @@ warning LOC701: 'Shop' has standalone texts without 'de', which this assembly su
 
 The texts on the members of a library's enum count too, even where your app gives that enum its languages with a set of the enum ([Enums](../enums.md#a-set-of-the-enum)). The library's build marks only that it has standalone texts, not which, so the warning can't tell they're covered.
 
-To accept it, add `LOC701` to `<NoWarn>` in the project file, or put `#pragma warning disable LOC701` around `[assembly: SupportedLanguages]`, where it's reported.
+To accept it, add `LOC701` to `<NoWarn>` in the project file, or put `#pragma warning disable LOC701` around `[assembly: SupportedLanguages]`, where it's reported. With the MSBuild property `SupportedLanguages`, the warning points to no file, so only `<NoWarn>` turns it off.
 
 ## LOC702
 
 A library you reference was built with a version of Idioma that your version may not run. Your app runs every library with the one version of the package it references. A new major version may change what a library built with an earlier one calls: the code the generator wrote into it, and Idioma's own API. So such a library could fail when your app starts, before `Main`:
 
 ```text
-error LOC702: 'Shop' was built with CodeChops.Idioma 0.14.0, and this project uses 0.15.0. Code built with 0.14.0 may not run with 0.15.0, so update 'Shop' to a version built with 0.15.0, or rebuild it.
+error LOC702: 'Shop' was built with CodeChops.Idioma 0.14, and this project uses 0.15. Code built with 0.14 may not run with 0.15, so update 'Shop' to a version built with 0.15, or rebuild it.
 ```
 
 Below 1.0, a new minor version may break a library too, as semantic versioning lets anything change there. A library built with a newer version than yours may call what your version doesn't have yet. So these are reported:

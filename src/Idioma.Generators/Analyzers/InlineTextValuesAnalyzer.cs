@@ -387,8 +387,8 @@ public sealed partial class InlineTextValuesAnalyzer : DiagnosticAnalyzer
         }
 
         /// <summary>
-        /// Adds what a local is assigned after its declaration. Another kind of write, such as a <c>ref</c> argument,
-        /// sets <see cref="ReadsUnreadableLocal"/>.
+        /// Adds what a local is assigned after its declaration. Another kind of write, such as a
+        /// <see langword="ref"/> argument, sets <see cref="ReadsUnreadableLocal"/>.
         /// </summary>
         private void AddWrites(ILocalSymbol local, IOperation read, CancellationToken cancellationToken)
         {

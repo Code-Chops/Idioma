@@ -75,6 +75,8 @@ A set whose name ends in a region of a listed language, such as `ShopLocalizatio
 
 The IDE fix adds the language at the end of the attribute. A set whose name ends in a longer code of an unlisted language, such as `ShopLocalizationFrBE`, adds that code (`fr-BE`), which its name then gives it. Neither the message nor the fix advises a code that is no language, such as `gb`, because that would only give [LOC103](LOC1XX-languages.md#loc103). Every other contract then lacks a set for that language, which is [LOC201](#loc201), and its fix adds the sets.
 
+With the MSBuild property `SupportedLanguages`, there's no IDE fix. Add the language to the property ([details](../libraries-and-apps.md#declaring-the-languages-of-many-projects-at-once)).
+
 A name in PascalCase can mean either of two languages. `ShopLocalizationFrBe` may be Belgian French, or Belarusian (`be`) after a word. Where `fr` isn't listed, the message names both, and the IDE offers a fix for each, `fr-BE` first.
 
 ## LOC203
@@ -154,7 +156,7 @@ List the enums the default-language set lists, in every language, and no other. 
 
 ## LOC207
 
-A set can't be registered automatically, so its texts won't be found. This is a warning. The generated code that registers sets needs:
+A set can't be registered automatically, so its texts won't be found. The generated code that registers sets needs:
 
 - a parameterless constructor
 - no `required` members
@@ -166,7 +168,7 @@ Fix the cause, or mark the set `[ExcludeFromLocalizationDiscovery]` and register
 - In an app, pass it to `LocalizationRegistry.Register`.
 - In a library, pass it to `LocalizationRegistry.RegisterLibrarySets`, so an app's set still rewords its texts.
 
-A set marked `[ExcludeFromLocalizationDiscovery]` still needs the language code in its name, because `LocalizationRegistry.Register` throws for a set without a language. Such a set gets this warning too, and the message says it can't be registered by hand. Rename it, or derive a class from it whose name ends in the code.
+A set marked `[ExcludeFromLocalizationDiscovery]` still needs the language code in its name, because `LocalizationRegistry.Register` throws for a set without a language. Such a set gets this error too, and the message says it can't be registered by hand. Rename it, or derive a class from it whose name ends in the code.
 
 A set marked `[Obsolete]` registers as before. The generated code turns off the warning that naming it reports, so a build that treats warnings as errors doesn't stop there.
 

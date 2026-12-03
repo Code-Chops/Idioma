@@ -100,6 +100,7 @@ internal sealed partial record LocalizationSetsAnalysis
     /// </summary>
     private static void ReportDefaultSetsOfParentLanguage(
         ImmutableArray<DiscoveredLocalization> sets,
+        DeclaredLanguages declared,
         string defaultLanguage,
         GeneratedContracts generatedContracts,
         ImmutableArray<LocalizationSetsFinding>.Builder findings)
@@ -129,7 +130,7 @@ internal sealed partial record LocalizationSetsAnalysis
             findings.Add(new LocalizationSetsFinding(
                 LocalizationSetsRule.CannotExtend,
                 set.Location,
-                new EquatableArray<string>([set.Name, $"its name gives '{language}', and the default language is '{defaultLanguage}'", $"Rename it to {suggestedName}, or make '{language}' the default language in [assembly: SupportedLanguages]."]),
+                new EquatableArray<string>([set.Name, $"its name gives '{language}', and the default language is '{defaultLanguage}'", $"Rename it to {suggestedName}, or make '{language}' the default language in {declared.Name}."]),
                 SuggestedName: suggestedName));
         }
     }

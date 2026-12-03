@@ -49,13 +49,13 @@ public static partial class LocalizationSetsPart
     private static readonly DiagnosticDescriptor MissingLanguageRule = Error(
         MissingLanguageDiagnosticId,
         "Contract lacks a language",
-        "'{0}' has no set for '{1}', which [assembly: SupportedLanguages] requires. Add {2}. A class without ILocalizationSet doesn't count as a set, and neither does a struct, or a nested, generic, or file-local class.",
+        "'{0}' has no set for '{1}', which {3} requires. Add {2}. A class without ILocalizationSet doesn't count as a set, and neither does a struct, or a nested, generic, or file-local class.",
         "Every contract needs a set for each language of [assembly: SupportedLanguages], just as every inline text takes wording for each. That includes a listed region, such as en-GB next to en. Its set derives from the set of its language and holds only the texts that differ.");
 
     private static readonly DiagnosticDescriptor UnlistedLanguageRule = Error(
         UnlistedLanguageDiagnosticId,
         "Localization set for an unlisted language",
-        "'{0}' is a set for '{1}', which [assembly: SupportedLanguages] doesn't list. {2}",
+        "'{0}' is a set for '{1}', which {3} doesn't list. {2}",
         "[assembly: SupportedLanguages] is the only list of languages the assembly supports, and only sets of those languages are checked for completeness. This also holds for a set marked [ExcludeFromLocalizationDiscovery]. An app shows a culture outside its list in its default language, so registering such a set by hand wouldn't make it show.");
 
     private static readonly DiagnosticDescriptor DerivedFromOtherLanguageRule = Error(
@@ -98,7 +98,7 @@ public static partial class LocalizationSetsPart
         id: LibraryCannotBeTranslatedDiagnosticId,
         title: "Referenced library's standalone texts can't be translated",
         messageFormat: "'{0}' has standalone texts without '{1}', which this assembly supports. No set added here can translate them, so users of '{1}' will see them in '{2}'.",
-        category: "Design",
+        category: SharedRules.Category,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: "Nothing outside a library can add a language to its standalone texts, which are those it writes with LocalizedText.Inline and with [Localized] on a member. A library that wants to be translatable writes its texts in sets.",
@@ -124,13 +124,13 @@ public static partial class LocalizationSetsPart
 
     private static DiagnosticDescriptor Error(string id, string title, string message, string description)
     {
-        var error = new DiagnosticDescriptor(id, title, message, "Design", DiagnosticSeverity.Error, isEnabledByDefault: true, description, PackageNames.HelpLink(id));
+        var error = new DiagnosticDescriptor(id, title, message, SharedRules.Category, DiagnosticSeverity.Error, isEnabledByDefault: true, description, PackageNames.HelpLink(id));
         return error;
     }
 
     private static DiagnosticDescriptor Warning(string id, string title, string message, string description)
     {
-        var warning = new DiagnosticDescriptor(id, title, message, "Design", DiagnosticSeverity.Warning, isEnabledByDefault: true, description, PackageNames.HelpLink(id));
+        var warning = new DiagnosticDescriptor(id, title, message, SharedRules.Category, DiagnosticSeverity.Warning, isEnabledByDefault: true, description, PackageNames.HelpLink(id));
         return warning;
     }
 

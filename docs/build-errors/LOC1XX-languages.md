@@ -4,7 +4,7 @@ Each code has an example and the fix. The [list of every code](../build-errors.m
 
 ## LOC100
 
-A set lists `ILocalizationSet` next to a contract of its own assembly, but the assembly declares no languages. The generator needs the languages to write the contract. Add `[assembly: SupportedLanguages("en", "nl")]` with your languages, the default first.
+A set lists `ILocalizationSet` next to a contract of its own assembly, but the assembly declares no languages. The generator needs the languages to write the contract. Add `[assembly: SupportedLanguages("en", "nl")]` with your languages, the default first. Or set the MSBuild property `<SupportedLanguages>en;nl</SupportedLanguages>` ([details](../libraries-and-apps.md#declaring-the-languages-of-many-projects-at-once)).
 
 A set that rewords a library's set, or adds a language to a library's contract, needs no languages.
 
@@ -16,10 +16,10 @@ The IDE fix declares the languages that an `Inline` call or a `[Localized]` name
 
 ## LOC101
 
-The project builds an app, and it declares no languages. Add `[assembly: SupportedLanguages("en", "nl")]` with your languages, the default first.
+The project builds an app, and it declares no languages. Add `[assembly: SupportedLanguages("en", "nl")]` with your languages, the default first. Or set the MSBuild property `<SupportedLanguages>en;nl</SupportedLanguages>`, which can serve all your apps and test projects at once ([details](../libraries-and-apps.md#declaring-the-languages-of-many-projects-at-once)).
 
 ```text
-error LOC101: 'Shop.Server' is an app, but it declares no languages. Add [assembly: SupportedLanguages("en", "nl")] with your languages, the default first.
+error LOC101: 'Shop.Server' is an app, but it declares no languages. Add [assembly: SupportedLanguages("en", "nl")] with your languages, the default first, or set the MSBuild property <SupportedLanguages>en;nl</SupportedLanguages>.
 ```
 
 The app's attribute decides the languages your users get, and its first language is the fallback for every text. A library's attribute only describes the library's own texts. So an app declares its languages even when it has no texts of its own:
@@ -37,6 +37,8 @@ The build takes a project for an app when it builds an executable or an Android 
 `[assembly: SupportedLanguages]` lists a language that isn't a culture name, or lists one twice. Both are build errors. List each language once, as a culture name such as `en` or `en-GB`.
 
 A code that has the form of a culture name but names no language, such as `dk` for Danish, is [LOC103](#loc103).
+
+With the MSBuild property `SupportedLanguages`, the message names the property. A quote around a language counts as part of it, so write `<SupportedLanguages>en;nl</SupportedLanguages>`, not `"en";"nl"`.
 
 ## LOC103
 
@@ -74,7 +76,7 @@ The warning is reported at `[assembly: SupportedLanguages]`, for a language it l
 
 `se` gets no warning, because it's Northern Sami. Swedish is `sv`.
 
-The build carries its own lists of codes, so it reports the same on every machine. A list can lag behind its standard. If your code is right, turn the warning off with `#pragma warning disable LOC103` around the attribute.
+The build carries its own lists of codes, so it reports the same on every machine. A list can lag behind its standard. If your code is right, turn the warning off with `#pragma warning disable LOC103` around the attribute. With the MSBuild property `SupportedLanguages`, the warning points to no file, so turn it off with `<NoWarn>$(NoWarn);LOC103</NoWarn>` in the project file.
 
 ## LOC104
 
@@ -87,3 +89,13 @@ error LOC104: Idioma needs C# 14 or later, and this project uses C# 13.0. Remove
 The code generated for your languages uses extension members, which C# 14 brings. So the generators write none of it, and the compiler reports what your code then misses, such as the contract of a set (`CS0246`) or `LocalizedText.Inline` (`CS0117`).
 
 A library that declares no languages builds with an older version, such as one that only references a library that uses Idioma. An app always declares its languages ([LOC101](#loc101)), so it needs C# 14.
+
+## LOC105
+
+The MSBuild property `SupportedLanguages` holds languages, but the project doesn't get them. This is a warning. The usual cause is that the project turns off the file the SDK generates with the assembly's version. Remove `<GenerateAssemblyInfo>false</GenerateAssemblyInfo>`, or declare the languages with `[assembly: SupportedLanguages("en", "nl")]` in code.
+
+```text
+warning LOC105: The MSBuild property SupportedLanguages declares no languages here, because <GenerateAssemblyInfo> is false. Remove <GenerateAssemblyInfo>false</GenerateAssemblyInfo>, or declare the languages with [assembly: SupportedLanguages("en", "nl")] in code.
+```
+
+The package writes `[assembly: SupportedLanguages]` from the property into that file, so without it the property declares nothing. The message names `<GenerateAssemblyInfo>` only when it's false. Otherwise it says that the project compiles no attribute written from the property, as when a target of your own removes the file or the attribute. A project that declares its languages in code gets no warning. A project that needs no languages, such as a library without texts, sets an empty `<SupportedLanguages></SupportedLanguages>` instead ([details](../libraries-and-apps.md#declaring-the-languages-of-many-projects-at-once)).

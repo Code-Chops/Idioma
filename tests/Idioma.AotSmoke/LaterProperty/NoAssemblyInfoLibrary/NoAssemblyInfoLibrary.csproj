@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A library that turns off the file the SDK generates with the assembly's version, so the MSBuild property that the
+    Directory.Build.targets of its folder sets declares nothing. The generators warn about it (LOC105), which run.sh
+    checks. That warning needs the property the package's targets show the compiler, so it also shows that their target
+    still runs before the compiler's properties are written.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <!-- The version run.sh packed; any in the folder, the highest, when it is not told. -->
+    <IdiomaVersion Condition="'$(IdiomaVersion)' == ''">*</IdiomaVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CodeChops.Idioma" Version="$(IdiomaVersion)" />
+  </ItemGroup>
+
+</Project>

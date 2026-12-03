@@ -244,7 +244,7 @@ public sealed class UnnamedLanguageAnalyzerTests
         // Assert
         var diagnostic = diagnostics.ShouldHaveSingleItem();
         diagnostic.Id.ShouldBe("LOC100");
-        diagnostic.GetMessage().ShouldBe("LocalizedText.Inline takes a wording per language, but this assembly declares no languages. Add [assembly: SupportedLanguages(\"en\", \"nl\")] with your languages, the default first.");
+        diagnostic.GetMessage().ShouldBe("LocalizedText.Inline takes a wording per language, but this assembly declares no languages. Add [assembly: SupportedLanguages(\"en\", \"nl\")] with your languages, the default first, or set the MSBuild property <SupportedLanguages>en;nl</SupportedLanguages>.");
     }
 
     [Test]

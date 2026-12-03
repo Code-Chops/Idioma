@@ -1,0 +1,49 @@
+<Project>
+
+  <!--
+    Declares the project's languages from the MSBuild property SupportedLanguages, as [assembly: SupportedLanguages]
+    does in code. Set it once, such as in a Directory.Build.props, and every project that gets this package declares
+    the same languages:
+
+      <SupportedLanguages>en;nl</SupportedLanguages>
+
+    - The languages are separated by semicolons, the default first. Spaces around them don't count.
+    - A project sets its own value to declare other languages, or an empty one to declare them in code.
+    - A value without a language, such as only semicolons, declares none.
+    - A project that also has the attribute in code doesn't build (CS0579), so remove one of the two.
+    - The SDK writes the attribute into the file it generates with the assembly's version (GenerateAssemblyInfo). So the
+      generators find it as they find one in code, and so does an assembly that references this one. Without that file,
+      the generators warn that the property declares nothing (LOC105).
+
+    Only items and a target read the property, and both get its final value. So a value that a project file or a
+    Directory.Build.targets sets counts too, though MSBuild reads both after this file.
+  -->
+  <ItemGroup>
+    <!-- Unescaped, so an escaped semicolon (%3B) separates two languages too. -->
+    <_IdiomaSupportedLanguage Include="$([MSBuild]::Unescape('$(SupportedLanguages)'))" Condition="'$(SupportedLanguages)' != ''" />
+  </ItemGroup>
+
+  <!-- Only with a language, because an attribute without one doesn't compile. MSBuild drops blank entries, so a value of
+       only spaces or semicolons gives none. -->
+  <ItemGroup Condition="'@(_IdiomaSupportedLanguage)' != ''">
+    <!-- Each language escaped for C#, so a quote, a backslash or a line break reaches the generators. They report it as
+         a language that isn't a culture name (LOC102), where the compiler would report a syntax error. C# takes U+0085,
+         U+2028 and U+2029 for line breaks too. -->
+    <AssemblyAttribute Include="CodeChops.Idioma.SupportedLanguagesAttribute">
+      <_Parameter1>@(_IdiomaSupportedLanguage->Replace('\', '\\')->Replace('"', '\"')->Replace('&#13;', '\r')->Replace('&#10;', '\n')->Replace('&#x85;', '\u0085')->Replace('&#x2028;', '\u2028')->Replace('&#x2029;', '\u2029')->'"%(Identity)"', ', ')</_Parameter1>
+      <_Parameter1_IsLiteral>true</_Parameter1_IsLiteral>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <!--
+    Shows the generators that the property holds a language (see the .props file). In a target, because a property set
+    while MSBuild reads this file would keep the value from before a Directory.Build.targets. It runs before the target
+    that writes the properties the compiler sees.
+  -->
+  <Target Name="_IdiomaShowSupportedLanguages" BeforeTargets="GenerateMSBuildEditorConfigFileCore" Condition="'@(_IdiomaSupportedLanguage)' != ''">
+    <PropertyGroup>
+      <_IdiomaHasSupportedLanguages>true</_IdiomaHasSupportedLanguages>
+    </PropertyGroup>
+  </Target>
+
+</Project>

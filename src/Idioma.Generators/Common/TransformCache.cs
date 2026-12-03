@@ -26,9 +26,9 @@ namespace CodeChops.Idioma.Generators;
 /// transform that reads one, as discovery reads a wording, reads it in its own node or in a file it recorded.
 /// </para>
 /// <para>
-/// An edit of a declaration, such as a text added to a set, a base list or a <c>using</c>, makes every node be read
-/// anew, as it did before this cache. Narrowing that further would need to know every member of another class a
-/// transform reads, such as one a <c>nameof</c> in a wording names.
+/// An edit of a declaration, such as a text added to a set, a base list or a <see langword="using"/>, makes every
+/// node be read anew, as it did before this cache. Narrowing that further would need to know every member of another
+/// class a transform reads, such as one a <see langword="nameof"/> in a wording names.
 /// </para>
 /// </remarks>
 // The results live as long as their nodes, so a file that's gone takes its results with it. The cache serves an IDE,

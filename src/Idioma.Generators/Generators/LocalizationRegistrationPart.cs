@@ -68,21 +68,21 @@ public static class LocalizationRegistrationPart
     private static readonly DiagnosticDescriptor AppWithoutLanguagesRule = new(
         id: AppWithoutLanguagesDiagnosticId,
         title: "App without languages",
-        messageFormat: "'{0}' is an app, but it declares no languages. Add [assembly: SupportedLanguages(\"en\", \"nl\")] with your languages, the default first.",
-        category: "Design",
+        messageFormat: "'{0}' is an app, but it declares no languages. Add [assembly: SupportedLanguages(\"en\", \"nl\")] with your languages, the default first, or set the MSBuild property <SupportedLanguages>en;nl</SupportedLanguages>.",
+        category: SharedRules.Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "An app's [assembly: SupportedLanguages] decides the languages its users get. Its first language is the fallback for every text, including the texts of the libraries the app uses. So every app declares its languages, even one without texts of its own, such as a test project or the server project of a Blazor Web App. A library's attribute only describes the library's own texts.",
+        description: "An app's [assembly: SupportedLanguages] decides the languages its users get. Its first language is the fallback for every text, including the texts of the libraries the app uses. So every app declares its languages, even one without texts of its own, such as a test project or the server project of a Blazor Web App. A library's attribute only describes the library's own texts. The MSBuild property <SupportedLanguages>en;nl</SupportedLanguages> declares the languages as the attribute does, such as for every project of a Directory.Build.props.",
         helpLinkUri: PackageNames.HelpLink(AppWithoutLanguagesDiagnosticId));
 
     private static readonly DiagnosticDescriptor CannotRegisterRule = new(
         id: CannotRegisterDiagnosticId,
         title: "Localization set can't be registered",
         messageFormat: "'{0}' can't be registered {1} because {2}, so its texts won't be found. {3}.",
-        category: "Design",
-        defaultSeverity: DiagnosticSeverity.Warning,
+        category: SharedRules.Category,
+        defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Sets are registered automatically, by generated code that creates an instance of each. That needs a top-level class with a parameterless constructor, and a language code. The code is the end of the class name, starting with a capital (two letters, as in ShopLocalizationNl, or a longer code that [assembly: SupportedLanguages] lists, as in ShopLocalizationEnGb, or a region of a language it lists). The build reads it, because the registry files a set under its language without creating it. Without this warning, a set that can't be registered would silently leave its texts in their default language. A nested or file-local set is reported only when it rewords another assembly's texts. A set marked [ExcludeFromLocalizationDiscovery] is registered by hand, and it's reported only without a language code, because LocalizationRegistry.Register throws for it.",
+        description: "Sets are registered automatically, by generated code that creates an instance of each. That needs a top-level class with a parameterless constructor, and a language code. The code is the end of the class name, starting with a capital (two letters, as in ShopLocalizationNl, or a longer code that [assembly: SupportedLanguages] lists, as in ShopLocalizationEnGb, or a region of a language it lists). The build reads it, because the registry files a set under its language without creating it. Without this error, a set that can't be registered would silently leave its texts in their default language. A nested or file-local set is reported only when it rewords another assembly's texts. A set marked [ExcludeFromLocalizationDiscovery] is registered by hand, and it's reported only without a language code, because LocalizationRegistry.Register throws for it.",
         helpLinkUri: PackageNames.HelpLink(CannotRegisterDiagnosticId));
 
     internal static void Initialize(IncrementalGeneratorInitializationContext context, LocalizationInputs inputs)
@@ -97,7 +97,7 @@ public static class LocalizationRegistrationPart
         var allSets = discovery.Select(static (discovery, _) => discovery.Sets);
         var allReportedSets = reported.Select(static (discovery, _) => discovery.Sets);
 
-        // An excluded set is registered by hand, so it gets no registration and no warning about one.
+        // An excluded set is registered by hand, so it gets no registration and no error about one.
         var sets = allSets.Select(static (sets, _) => new EquatableArray<DiscoveredLocalization>(sets
             .Where(static set => !set.IsExcluded)
             .ToImmutableArray()));

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    An app whose languages come from the MSBuild property, which the Directory.Build.targets of its folder sets after the
+    package's targets. It checks that they register when it runs.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- The version run.sh packed; any in the folder, the highest, when it is not told. -->
+    <IdiomaVersion Condition="'$(IdiomaVersion)' == ''">*</IdiomaVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CodeChops.Idioma" Version="$(IdiomaVersion)" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A project on a framework older than the package's, which gets no assembly from it. Its restore must fail and name
+    the frameworks the package supports (NU1202), which run.sh checks. The package's MSBuild files sit under the
+    framework of its assembly for that. Next to that folder they count for every framework, and this project would
+    restore, and then get only errors about types that aren't there.
+
+    It holds no code, because it's never built.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <!-- The version run.sh packed; any in the folder, the highest, when it is not told. -->
+    <IdiomaVersion Condition="'$(IdiomaVersion)' == ''">*</IdiomaVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CodeChops.Idioma" Version="$(IdiomaVersion)" />
+  </ItemGroup>
+
+</Project>

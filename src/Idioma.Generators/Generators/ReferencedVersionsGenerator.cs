@@ -11,8 +11,9 @@ namespace CodeChops.Idioma.Generators;
 /// with an exception that names no library.
 /// </para>
 /// <para>
-/// The version is read from the library's reference to the package's assembly, which has the package version
-/// (Directory.Build.props). A generator rather than an analyzer, because the diagnostic belongs to no syntax or symbol.
+/// The version is read from the library's reference to the package's assembly, which has the major and minor version
+/// of the package (Idioma.csproj). A generator rather than an analyzer, because the diagnostic belongs to no syntax or
+/// symbol.
 /// </para>
 /// </remarks>
 [Generator(LanguageNames.CSharp)]
@@ -24,7 +25,7 @@ public sealed class ReferencedVersionsGenerator : IIncrementalGenerator
         id: OtherVersionDiagnosticId,
         title: "Library built with an incompatible version of Idioma",
         messageFormat: "'{0}' was built with CodeChops.Idioma {1}, and this project uses {2}. Code built with {1} may not run with {2}, so {3}.",
-        category: "Design",
+        category: SharedRules.Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "An app runs every library with the one version of the package it references. A new major version may change what a library built with an earlier one calls: the code the source generator wrote into it, and the package's own API. Below 1.0, so may a new minor version. A library built with a newer version may call what the app's version doesn't have yet. So such a library could fail when the app starts, and the build reports it instead.",
@@ -98,11 +99,11 @@ public sealed class ReferencedVersionsGenerator : IIncrementalGenerator
     }
 
     /// <summary>
-    /// A version such as <c>0.15.0</c>, without the assembly version's revision.
+    /// A version such as <c>0.15</c>: the major and minor version, which are all the assembly version has of the package's.
     /// </summary>
     private static string FormatVersion(Version version)
     {
-        var formatted = version.Revision > 0 ? version.ToString() : version.ToString(3);
+        var formatted = version.ToString(2);
         return formatted;
     }
 }

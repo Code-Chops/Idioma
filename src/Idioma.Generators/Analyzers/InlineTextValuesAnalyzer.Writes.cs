@@ -29,7 +29,7 @@ public sealed partial class InlineTextValuesAnalyzer
     }
 
     /// <summary>
-    /// The assignments and <c>ref</c> arguments of an operation tree, found in one pass and looked up by local.
+    /// The assignments and <see langword="ref"/> arguments of an operation tree, found in one pass and looked up by local.
     /// </summary>
     private sealed class Writes
     {
@@ -39,8 +39,8 @@ public sealed partial class InlineTextValuesAnalyzer
         private Dictionary<ILocalSymbol, List<IOperation>> Assigned { get; } = new(SymbolEqualityComparer.Default);
 
         /// <summary>
-        /// The locals read anywhere in the target of another kind of write, such as a deconstruction or a <c>ref</c>
-        /// argument.
+        /// The locals read anywhere in the target of another kind of write, such as a deconstruction or a
+        /// <see langword="ref"/> argument.
         /// </summary>
         private HashSet<ILocalSymbol> WrittenUnreadably { get; } = new(SymbolEqualityComparer.Default);
 

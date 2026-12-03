@@ -32,7 +32,9 @@ namespace CodeChops.Idioma.CodeFixes;
 /// <item>a wording whose closing quote is missing.</item>
 /// <item>a text that can't be a method, such as one with a setter, one the constructor assigns, or a partial property.</item>
 /// <item>a text other code uses as a property of a set, because that code would stop compiling.</item>
-/// <item>a text code names on the generated class, in <c>nameof</c> or as an attribute's resource, because that would fail at run time.</item>
+/// <item>a text code names on the generated class, in <see langword="nameof"/> or as an attribute's resource, because that would fail at run time.</item>
+/// <item>a text code shows where the name of a method compiles without an error or a warning, such as in an
+/// interpolated string, because users would see the name of a type.</item>
 /// <item>a text of an enum member, which the contract takes from the enum.</item>
 /// <item>a text of a contract the build doesn't generate here, because the fix doesn't change a contract.</item>
 /// <item>a property that overrides one of another assembly.</item>
@@ -552,14 +554,17 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
     /// </summary>
     /// <remarks>
     /// <para>
-    /// A read through the contract or the generated class doesn't count, because the compiler then points at each
-    /// place that must pass the value. Neither does a <c>base.Greeting</c> read in the text itself.
+    /// A read through the contract or the generated class doesn't count where the compiler then points at the place
+    /// that must pass the value: with an error where a string is needed, and with a warning where any value is taken
+    /// (CS8974). Neither does a <c>base.Greeting</c> read in the text itself.
     /// </para>
     /// <para>These uses of the generated class do count, because they keep compiling but fail at run time:</para>
     /// <list type="bullet">
     /// <item><c>nameof(ShopLocalization.NameRequired)</c>.</item>
     /// <item>an attribute that reads the text as a resource (<see cref="ResourceNamedTexts"/>).</item>
     /// <item><c>ShopLocalization.GetTextByKey("Greeting")</c> with a constant key (<see cref="IsAskedForByKeyWithoutValues"/>).</item>
+    /// <item>a read the compiler takes a method's name for without a word, as in <c>$"{ShopLocalization.Greeting}"</c>
+    /// (<see cref="IsTakenAsMethodName"/>).</item>
     /// </list>
     /// </remarks>
     /// <param name="semanticModel">
@@ -611,7 +616,9 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
                     continue;
 
                 if (properties.Contains(used.OriginalDefinition)
-                    || (used.IsStatic && generatedClasses.Contains(used.ContainingType) && IsInNameof(identifier)))
+                    || (used.IsStatic
+                        && generatedClasses.Contains(used.ContainingType)
+                        && (IsInNameof(identifier) || IsTakenAsMethodName(identifier, model, cancellationToken))))
                 {
                     return true;
                 }
@@ -713,6 +720,148 @@ public sealed partial class PlaceholderCodeFixProvider : CodeFixProvider
                 return true;
 
         return false;
+    }
+
+    /// <summary>
+    /// Whether a read of a text of the generated class would go on compiling once the text is a method, without an
+    /// error or a warning. Users would then see the name of a type, such as
+    /// <c>System.Func`2[System.Object,System.String]</c>, in place of the wording.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The name of a method without a call is a delegate, and the compiler takes a delegate for a value in these places
+    /// without a word:
+    /// </para>
+    /// <list type="bullet">
+    /// <item>a value of an interpolated string, as in <c>$"{ShopLocalization.Greeting}"</c>.</item>
+    /// <item>the value of a local declared with <see langword="var"/>, and an element of <c>new[] { ... }</c>.</item>
+    /// <item>a cast to <see cref="object"/> or to <see cref="Delegate"/>.</item>
+    /// <item>an argument of a parameter that takes any delegate, as Razor passes the value of an attribute, or of one
+    /// whose type the compiler infers from the argument alone (<see cref="TakesAnyDelegate"/>).</item>
+    /// </list>
+    /// <para>
+    /// Everywhere else the compiler reports the read: an error where a string is needed, and warning CS8974 where an
+    /// <see cref="object"/> is taken, as in <c>Console.WriteLine(ShopLocalization.Greeting)</c>.
+    /// </para>
+    /// </remarks>
+    private static bool IsTakenAsMethodName(
+        IdentifierNameSyntax identifier,
+        SemanticModel model,
+        CancellationToken cancellationToken)
+    {
+        // The read as a whole: ShopLocalization.Greeting, also inside brackets or before a '!'.
+        ExpressionSyntax read = identifier;
+
+        while ((read.Parent is MemberAccessExpressionSyntax { Name: var name } && name == read)
+               || read.Parent is ParenthesizedExpressionSyntax
+               || read.Parent is PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression })
+        {
+            read = (ExpressionSyntax)read.Parent;
+        }
+
+        var isTakenAsMethodName = read.Parent switch
+        {
+            InterpolationSyntax => true,
+            EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Type.IsVar: true } } } => true,
+            InitializerExpressionSyntax { Parent: ImplicitArrayCreationExpressionSyntax } => true,
+            CastExpressionSyntax cast => IsObjectOrAnyDelegate(model.GetTypeInfo(cast.Type, cancellationToken).Type),
+            ArgumentSyntax argument => TakesAnyDelegate(argument, model, cancellationToken),
+            _ => false,
+        };
+
+        return isTakenAsMethodName;
+    }
+
+    /// <summary>
+    /// Whether the method an argument is passed to, or another one of that name, takes any delegate in its place:
+    /// a <see cref="Delegate"/>, or a value of a type the compiler infers from this argument alone, as the
+    /// <c>T</c> of <c>Task.FromResult&lt;T&gt;(T)</c>.
+    /// </summary>
+    /// <remarks>
+    /// Every method of the name counts, because the compiler chooses again once the argument is no string. So
+    /// Razor's <c>AddAttribute</c> counts, which takes a string and also a <see cref="MulticastDelegate"/>.
+    /// </remarks>
+    private static bool TakesAnyDelegate(
+        ArgumentSyntax argument,
+        SemanticModel model,
+        CancellationToken cancellationToken)
+    {
+        if (argument.Parent is not ArgumentListSyntax { Parent: ExpressionSyntax call } arguments
+            || model.GetSymbolInfo(call, cancellationToken).Symbol is not IMethodSymbol called)
+        {
+            return false;
+        }
+
+        // An extension method called on a value is declared with that value as its first parameter.
+        var declared = called.ReducedFrom ?? called;
+        var isReduced = called.ReducedFrom is not null;
+        var index = arguments.Arguments.IndexOf(argument) + (isReduced ? 1 : 0);
+        var parameterName = argument.NameColon?.Name.Identifier.ValueText;
+
+        // Type arguments written out leave the compiler nothing to infer.
+        var infersTypes = call is not InvocationExpressionSyntax { Expression: GenericNameSyntax or MemberAccessExpressionSyntax { Name: GenericNameSyntax } };
+
+        var candidates = declared.MethodKind is MethodKind.Constructor
+            ? declared.ContainingType.InstanceConstructors
+            : declared.ContainingType.GetMembers(declared.Name).OfType<IMethodSymbol>();
+
+        foreach (var candidate in candidates)
+        {
+            var definition = candidate.OriginalDefinition;
+
+            if (isReduced && !definition.IsExtensionMethod)
+                continue;
+
+            var parameter = parameterName is not null
+                ? definition.Parameters.FirstOrDefault(parameter => String.Equals(parameter.Name, parameterName, StringComparison.Ordinal))
+                : index < definition.Parameters.Length
+                    ? definition.Parameters[index]
+                    : definition.Parameters.LastOrDefault() is { IsParams: true } last ? last : null;
+
+            if (parameter is null)
+                continue;
+
+            var type = GetTypeOfArgument(parameter);
+
+            if (IsAnyDelegate(type))
+                return true;
+
+            // Inferred from this argument alone. With the type in a second parameter, as in Equal<T>(T, T), a string
+            // there makes the read an error.
+            if (infersTypes
+                && type is ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Method }
+                && definition.Parameters.Count(other => SymbolEqualityComparer.Default.Equals(GetTypeOfArgument(other), type)) is 1)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// The type an argument of a parameter has: its type, or the element type of a <see langword="params"/> array.
+    /// </summary>
+    private static ITypeSymbol GetTypeOfArgument(IParameterSymbol parameter)
+    {
+        var type = parameter is { IsParams: true, Type: IArrayTypeSymbol array } ? array.ElementType : parameter.Type;
+        return type;
+    }
+
+    private static bool IsObjectOrAnyDelegate(ITypeSymbol? type)
+    {
+        var isObjectOrAnyDelegate = type is { SpecialType: SpecialType.System_Object } or { TypeKind: TypeKind.Dynamic } || IsAnyDelegate(type);
+        return isObjectOrAnyDelegate;
+    }
+
+    /// <summary>
+    /// Whether a type is <see cref="Delegate"/> or <see cref="MulticastDelegate"/>, which every method's name converts
+    /// to.
+    /// </summary>
+    private static bool IsAnyDelegate(ITypeSymbol? type)
+    {
+        var isAnyDelegate = type is { SpecialType: SpecialType.System_Delegate or SpecialType.System_MulticastDelegate };
+        return isAnyDelegate;
     }
 
     /// <summary>

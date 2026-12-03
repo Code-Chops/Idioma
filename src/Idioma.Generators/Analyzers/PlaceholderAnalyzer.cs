@@ -32,7 +32,7 @@ public sealed class PlaceholderAnalyzer : DiagnosticAnalyzer
         id: PlaceholderDiagnosticId,
         title: "Placeholder in the wording of a text",
         messageFormat: "{0} holds the placeholder {1}. Nothing fills it in, so users would see {1} as written. {2}.",
-        category: "Design",
+        category: SharedRules.Category,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: "A text shows its wording as written, so a format-string placeholder such as {0} reaches the user with its braces. In a set, write a text with a value as a method, which every language implements with the same parameters. In an inline text, write the value into the wording of every language. A text on a member, written with [Localized], can't take a value.",

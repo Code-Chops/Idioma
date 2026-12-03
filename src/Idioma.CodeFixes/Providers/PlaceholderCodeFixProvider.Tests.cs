@@ -586,6 +586,73 @@ public sealed class PlaceholderCodeFixProviderTests
     }
 
     [Test]
+    [Arguments("""public static string Read() => $"Say: {ShopLocalization.Greeting}";""")]
+    [Arguments("""public static string Read() => $"Say: {(ShopLocalization.Greeting!),10}";""")]
+    [Arguments("""public static object Read() { var greeting = ShopLocalization.Greeting; return greeting; }""")]
+    [Arguments("""public static object Read() => new[] { ShopLocalization.Greeting };""")]
+    [Arguments("""public static object Read() => (object)ShopLocalization.Greeting;""")]
+    [Arguments("""public static object Read() => System.Threading.Tasks.Task.FromResult(ShopLocalization.Greeting);""")]
+    [Arguments("""
+        public static void Read() => AddAttribute("title", ShopLocalization.Greeting);
+        private static void AddAttribute(string name, string? value) { }
+        private static void AddAttribute(string name, System.MulticastDelegate? value) { }
+        """)]
+    public async Task TextThatCodeShowsWhereTheCompilerTakesAMethodNameWithoutAWord_ShouldGetNoFix(string usage)
+    {
+        // Arrange: a read that goes on compiling once the text is a method, without an error or a warning. The name of a
+        // method is a delegate there, so users would see the name of its type in place of the wording. The last one is
+        // how Razor passes the value of an attribute.
+        var source = $$"""
+            {{Sets(EnglishGreetingWithPlaceholder, DutchGreeting)}}
+
+            public static class Usage
+            {
+                {{Indent(usage)}}
+            }
+            """;
+
+        // Act
+        var fixes = await FixAsync(source);
+
+        // Assert
+        (await GeneratorTestHelper.AnalyzeAsync(new PlaceholderAnalyzer(), source, [])).ShouldContain(diagnostic => diagnostic.Id == "LOC403");
+        fixes.ShouldBeEmpty();
+    }
+
+    [Test]
+    [Arguments("""public static string Read() => ShopLocalization.Greeting;""")]
+    [Arguments("""public static string Read() => "Say: " + ShopLocalization.Greeting;""")]
+    [Arguments("""public static void Read() => System.Console.WriteLine(ShopLocalization.Greeting);""")]
+    [Arguments("""
+        public static bool Read() => AreEqual("Hello!", ShopLocalization.Greeting);
+        private static bool AreEqual<T>(T expected, T actual) => Equals(expected, actual);
+        """)]
+    [Arguments("""
+        public static string Read() => Check<string>(ShopLocalization.Greeting);
+        private static T Check<T>(T value) => value;
+        """)]
+    public async Task TextThatCodeShowsWhereTheCompilerReportsAMethodName_ShouldGetItsFix(string usage)
+    {
+        // Arrange: a read the compiler reports once the text is a method, so the place that must pass the value is
+        // found. It's an error where a string is needed, also as the second value of one type or with the type
+        // written out, and a warning where an object is taken (CS8974).
+        var source = $$"""
+            {{Sets(EnglishGreetingWithPlaceholder, DutchGreeting)}}
+
+            public static class Usage
+            {
+                {{Indent(usage)}}
+            }
+            """;
+
+        // Act
+        var fixes = await FixAsync(source);
+
+        // Assert
+        fixes.Length.ShouldBe(1);
+    }
+
+    [Test]
     [Arguments("""public string Greeting => "Hallo!"; public string Welcome => $"{Greeting} Welkom!";""", """public virtual string Welcome => "Welcome!";""")]
     [Arguments("""public string Greeting => "Hallo!"; public string Welcome => this.Greeting + " Welkom!";""", """public virtual string Welcome => "Welcome!";""")]
     [Arguments("""public string Greeting => "Hallo!"; public string Welcome => "Welkom!";""", """public virtual string Welcome => "Welcome!"; public static string Read() => new ShopLocalizationNl().Greeting;""")]
@@ -1098,7 +1165,7 @@ public sealed class PlaceholderCodeFixProviderTests
     }
 
     /// <summary>
-    /// A British set that rewords the English text it derives from, reading that text with <c>base</c>.
+    /// A British set that rewords the English text it derives from, reading that text with <see langword="base"/>.
     /// </summary>
     private static string SetsWithBritish(string british) => $$"""
         #nullable enable

@@ -57,6 +57,39 @@ public sealed partial class LocalizationSetsPartTests
     }
 
     [Test]
+    public void LanguagesFromTheProperty_ShouldBeNamedAsThePropertyInTheMessages()
+    {
+        // Arrange & Act: the file the SDK writes from <SupportedLanguages>en;nl;de</SupportedLanguages>, next to sets for
+        // en, nl and fr.
+        var result = GeneratorTestHelper.RunOverFilesWithBuildProperties(LocalizationParts.Sets(), [GeneratorTestHelper.AssemblyInfo("\"en\", \"nl\", \"de\""), """
+            using CodeChops.Idioma;
+
+            namespace TestApp;
+
+            public class ShopLocalizationEn : ILocalizationSet, IShopLocalization
+            {
+                public virtual string Color => "Color";
+            }
+
+            public class ShopLocalizationNl : ILocalizationSet, IShopLocalization
+            {
+                public string Color => "Kleur";
+            }
+
+            public class ShopLocalizationFr : ILocalizationSet, IShopLocalization
+            {
+                public string Color => "Couleur";
+            }
+            """], [], (LocalizedTextFactoryGenerator.HasSupportedLanguagesProperty, "true"));
+
+        // Assert: you change the property, so the messages name it, and not the attribute it wrote.
+        var diagnostics = result.Results.ShouldHaveSingleItem().Diagnostics;
+        diagnostics.Select(static diagnostic => diagnostic.Id).ShouldBe([LocalizationSetsPart.MissingLanguageDiagnosticId, LocalizationSetsPart.UnlistedLanguageDiagnosticId]);
+        diagnostics[0].GetMessage().ShouldStartWith("'ShopLocalization' has no set for 'de', which the MSBuild property SupportedLanguages requires.");
+        diagnostics[1].GetMessage().ShouldBe("'ShopLocalizationFr' is a set for 'fr', which the MSBuild property SupportedLanguages doesn't list. Add the language to the property, or remove the set.");
+    }
+
+    [Test]
     public void SetWhoseContractLeavesAnUnlistedLanguage_ShouldReportLOC202ForThatLanguage()
     {
         // Arrange & Act: ConfirmYesNoDe reads as no-DE too, where no is listed. Its contract leaves ConfirmYesNo, so it's

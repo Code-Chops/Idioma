@@ -69,14 +69,14 @@ public sealed class ReferencedVersionsGeneratorTests
     public void LibraryBuiltWithAnotherMajorVersion_ShouldReportLOC702()
     {
         // Arrange: the major version before the one the tests reference, which below 1.0 is the minor version before it.
-        var builtWith = PackageVersion.Major > 0 ? $"{PackageVersion.Major - 1}.0.0" : $"0.{PackageVersion.Minor - 1}.0";
-        var library = LibraryBuiltWith($"{builtWith}.0");
+        var builtWith = PackageVersion.Major > 0 ? $"{PackageVersion.Major - 1}.0" : $"0.{PackageVersion.Minor - 1}";
+        var library = LibraryBuiltWith($"{builtWith}.0.0");
 
         // Act
         var run = GeneratorTestHelper.Run(new ReferencedVersionsGenerator(), "namespace TestApp;", library);
 
         // Assert
-        var used = PackageVersion.ToString(3);
+        var used = PackageVersion.ToString(2);
         var diagnostic = run.Diagnostics.ShouldHaveSingleItem();
         diagnostic.Id.ShouldBe(ReferencedVersionsGenerator.OtherVersionDiagnosticId);
         diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
@@ -89,14 +89,14 @@ public sealed class ReferencedVersionsGeneratorTests
     public void LibraryBuiltWithANewerVersion_ShouldReportLOC702AdvisingToUpdateThePackage()
     {
         // Arrange: the next major version, which below 1.0 is the next minor version.
-        var builtWith = PackageVersion.Major > 0 ? $"{PackageVersion.Major + 1}.0.0" : $"0.{PackageVersion.Minor + 1}.0";
-        var library = LibraryBuiltWith($"{builtWith}.0");
+        var builtWith = PackageVersion.Major > 0 ? $"{PackageVersion.Major + 1}.0" : $"0.{PackageVersion.Minor + 1}";
+        var library = LibraryBuiltWith($"{builtWith}.0.0");
 
         // Act
         var run = GeneratorTestHelper.Run(new ReferencedVersionsGenerator(), "namespace TestApp;", library);
 
         // Assert
-        var used = PackageVersion.ToString(3);
+        var used = PackageVersion.ToString(2);
         run.Diagnostics.ShouldHaveSingleItem().GetMessage(CultureInfo.InvariantCulture).ShouldBe(
             $"'Shop' was built with CodeChops.Idioma {builtWith}, and this project uses {used}. Code built with {builtWith} may not run with {used}, so update CodeChops.Idioma in this project to {builtWith} or later.");
     }

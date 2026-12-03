@@ -11,7 +11,7 @@ namespace CodeChops.Idioma.CodeFixes;
 /// </summary>
 /// <remarks>
 /// Only a member of a set of the enum gets the fix. A <c>[Localized]</c> member's text would come from
-/// <c>LocalizedText.GetTextByMember</c> as a <c>string?</c>, which could break code that takes a <c>string</c>.
+/// <c>LocalizedText.GetTextByMember</c> as a <c>string?</c>, which could break code that takes a <see langword="string"/>.
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(SharedEnumValueCodeFixProvider))]
 [Shared]

@@ -31,10 +31,44 @@ fi
 cd "$here"
 # The package restored by an earlier run has the same version as the one packed now, and would stand in for it.
 rm -rf obj/publish obj/packages/codechops.idioma
+
+# What each project kept of that restore goes too. NuGet restores nothing for a project whose packages have the versions
+# of its last restore, and keeps the paths it wrote then. A package packed now with its MSBuild files in another folder
+# would then give the project none of them, without a word.
+find . -name project.assets.json -path '*/obj/*' -not -path './obj/*' -delete
 dotnet publish AotSmokeApp/AotSmokeApp.csproj -c Release -o obj/publish "-p:IdiomaVersion=$version"
 
 obj/publish/AotSmokeApp
 
 # An app that gets the package only through the library it references gets the source generator too, so its languages
-# register. The app checks that when it runs.
+# register. The app checks that when it runs. It declares them with the MSBuild property SupportedLanguages, so it also
+# shows that the package's buildTransitive targets reach it.
 dotnet run --project TransitiveApp/TransitiveApp.csproj -c Release "-p:IdiomaVersion=$version"
+
+# A value of the property that a Directory.Build.targets sets, after the package's targets, counts too. The app checks
+# that its languages register when it runs.
+dotnet run --project LaterProperty/LaterPropertyApp/LaterPropertyApp.csproj -c Release "-p:IdiomaVersion=$version"
+
+# A project that turns off the file the SDK generates with the assembly's version gets no languages from the property,
+# and the generators warn about it. Rebuilt, because a project that's up to date reports no warnings.
+output="$(dotnet build LaterProperty/NoAssemblyInfoLibrary/NoAssemblyInfoLibrary.csproj -c Release --no-incremental "-p:IdiomaVersion=$version" 2>&1)"
+
+if ! grep -q "warning LOC105: .*because <GenerateAssemblyInfo> is false" <<< "$output"; then
+  echo "$output"
+  echo "NoAssemblyInfoLibrary got no LOC105 for the property it can't use." >&2
+  exit 1
+fi
+
+echo "Idioma property without the SDK's generated file smoke test: OK"
+
+# A project on a framework older than the package's gets no assembly from it. Its restore fails and names the frameworks
+# the package supports, where a restore that succeeds leaves only errors about types that aren't there.
+output="$(dotnet restore OlderFramework/OlderFramework.csproj "-p:IdiomaVersion=$version" 2>&1 || true)"
+
+if ! grep -q "error NU1202: .*CodeChops.Idioma" <<< "$output"; then
+  echo "$output"
+  echo "OlderFramework restored the package, though it's on a framework the package doesn't support." >&2
+  exit 1
+fi
+
+echo "Idioma older framework smoke test: OK"

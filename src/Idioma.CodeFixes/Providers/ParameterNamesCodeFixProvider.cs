@@ -215,7 +215,7 @@ public sealed class ParameterNamesCodeFixProvider : CodeFixProvider
     }
 
     /// <summary>
-    /// The parameter an identifier refers to, also in <c>nameof</c> or a <c>&lt;param&gt;</c> or <c>&lt;paramref&gt;</c>.
+    /// The parameter an identifier refers to, also in <see langword="nameof"/> or a <c>&lt;param&gt;</c> or <c>&lt;paramref&gt;</c>.
     /// </summary>
     private static ISymbol? FindParameter(
         IdentifierNameSyntax identifier,

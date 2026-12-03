@@ -12,4 +12,16 @@
     <CompilerVisibleProperty Include="IdiomaApplication" />
   </ItemGroup>
 
+  <!--
+    Shows the source generators where the languages come from.
+    - _IdiomaHasSupportedLanguages: true when the MSBuild property SupportedLanguages holds a language (see the .targets
+      file). A message about the languages then names the property, and the generators warn when no attribute holds
+      them (LOC105).
+    - GenerateAssemblyInfo: false when the SDK writes no file to put that attribute in, which that warning then names.
+  -->
+  <ItemGroup>
+    <CompilerVisibleProperty Include="_IdiomaHasSupportedLanguages" />
+    <CompilerVisibleProperty Include="GenerateAssemblyInfo" />
+  </ItemGroup>
+
 </Project>

@@ -22,6 +22,7 @@ The first digit of a code names its subject.
 | [`LOC102`](build-errors/LOC1XX-languages.md#loc102)                                       | An invalid or repeated language                             |
 | [`LOC103`](build-errors/LOC1XX-languages.md#loc103) (warning)                             | A language code that doesn't exist, such as `dk`            |
 | [`LOC104`](build-errors/LOC1XX-languages.md#loc104)                                       | A C# version older than 14                                  |
+| [`LOC105`](build-errors/LOC1XX-languages.md#loc105) (warning)                             | A `SupportedLanguages` property that declares nothing       |
 | **[Sets](build-errors/LOC2XX-sets.md)**                                                   |                                                             |
 | [`LOC200`](build-errors/LOC2XX-sets.md#loc200) (code fix)                                 | A default-language set the generator can't use              |
 | [`LOC201`](build-errors/LOC2XX-sets.md#loc201) (code fix)                                 | A language without a set                                    |
@@ -30,7 +31,7 @@ The first digit of a code names its subject.
 | [`LOC204`](build-errors/LOC2XX-sets.md#loc204) (code fix)                                 | A set deriving from another language, as `nl` from `en`     |
 | [`LOC205`](build-errors/LOC2XX-sets.md#loc205) (code fix)                                 | A set that doesn't list its contract                        |
 | [`LOC206`](build-errors/LOC2XX-sets.md#loc206) (warning, code fix)                        | A set whose enums don't match its contract                  |
-| [`LOC207`](build-errors/LOC2XX-sets.md#loc207) (warning)                                  | A set that can't be registered                              |
+| [`LOC207`](build-errors/LOC2XX-sets.md#loc207)                                            | A set that can't be registered                              |
 | [`LOC208`](build-errors/LOC2XX-sets.md#loc208) (warning)                                  | A rewording that doesn't reach a library's regional set     |
 | [`LOC209`](build-errors/LOC2XX-sets.md#loc209) (warning)                                  | Two rewordings of one set, of which only one shows          |
 | **[Texts of a set](build-errors/LOC3XX-texts-of-a-set.md)**                               |                                                             |

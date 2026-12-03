@@ -1,9 +1,11 @@
 using System.Collections.Immutable;
+using CodeChops.Idioma.Generators;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Text;
 
 namespace CodeChops.Idioma.Tests.TestHelpers;
 
@@ -54,7 +56,7 @@ internal static class CodeFixTestHelper
     internal static Task<(ImmutableArray<string> Sources, ImmutableArray<(string Path, string Text)> Added)> FixAllWithAddedFilesAsync(
         CodeFixProvider provider, IIncrementalGenerator generator, MetadataReference[] references, params string[] sources)
     {
-        return FixAllAsync(provider, Generate(generator), references, sources);
+        return FixAllAsync(provider, Generate(generator), reportedByGenerator: true, references, sources);
     }
 
     /// <summary>
@@ -207,7 +209,7 @@ internal static class CodeFixTestHelper
     /// </summary>
     internal static async Task<ImmutableArray<string>> FixAllAfterGeneratorsAsync(CodeFixProvider provider, DiagnosticAnalyzer analyzer, params string[] sources)
     {
-        var (fixedSources, _) = await FixAllAsync(provider, AnalyzeAfterGenerators(analyzer), [], sources);
+        var (fixedSources, _) = await FixAllAsync(provider, AnalyzeAfterGenerators(analyzer), reportedByGenerator: false, [], sources);
         return fixedSources;
     }
 
@@ -220,7 +222,7 @@ internal static class CodeFixTestHelper
     internal static async Task<ImmutableArray<string>> FixAllAsync(CodeFixProvider provider, IIncrementalGenerator generator, FixAllScope scope, int fromFile,
         params string[] sources)
     {
-        var (projects, _) = await FixAllAsync(provider, Generate(generator), scope, (0, fromFile), [], [new TestProject(DefaultProjectName, sources)]);
+        var (projects, _) = await FixAllAsync(provider, Generate(generator), reportedByGenerator: true, scope, (0, fromFile), [], [new TestProject(DefaultProjectName, sources)]);
         return projects[0];
     }
 
@@ -233,7 +235,7 @@ internal static class CodeFixTestHelper
     internal static async Task<ImmutableArray<string>> FixAllAfterGeneratorsAsync(CodeFixProvider provider, DiagnosticAnalyzer analyzer, FixAllScope scope, int fromFile,
         params string[] sources)
     {
-        var (projects, _) = await FixAllAsync(provider, AnalyzeAfterGenerators(analyzer), scope, (0, fromFile), [], [new TestProject(DefaultProjectName, sources)]);
+        var (projects, _) = await FixAllAsync(provider, AnalyzeAfterGenerators(analyzer), reportedByGenerator: false, scope, (0, fromFile), [], [new TestProject(DefaultProjectName, sources)]);
         return projects[0];
     }
 
@@ -246,7 +248,7 @@ internal static class CodeFixTestHelper
     internal static async Task<ImmutableArray<ImmutableArray<string>>> FixAllAsync(CodeFixProvider provider, IIncrementalGenerator generator, FixAllScope scope,
         (int Project, int File) from, params TestProject[] projects)
     {
-        var (fixedProjects, _) = await FixAllAsync(provider, Generate(generator), scope, from, [], projects);
+        var (fixedProjects, _) = await FixAllAsync(provider, Generate(generator), reportedByGenerator: true, scope, from, [], projects);
         return fixedProjects;
     }
 
@@ -259,7 +261,7 @@ internal static class CodeFixTestHelper
     internal static async Task<ImmutableArray<ImmutableArray<string>>> FixAllAfterGeneratorsAsync(CodeFixProvider provider, DiagnosticAnalyzer analyzer,
         FixAllScope scope, (int Project, int File) from, params TestProject[] projects)
     {
-        var (fixedProjects, _) = await FixAllAsync(provider, AnalyzeAfterGenerators(analyzer), scope, from, [], projects);
+        var (fixedProjects, _) = await FixAllAsync(provider, AnalyzeAfterGenerators(analyzer), reportedByGenerator: false, scope, from, [], projects);
         return fixedProjects;
     }
 
@@ -267,9 +269,9 @@ internal static class CodeFixTestHelper
     /// "Fix all" in the solution of one project, started from the first diagnostic that has a fix.
     /// </summary>
     private static async Task<(ImmutableArray<string> Sources, ImmutableArray<(string Path, string Text)> Added)> FixAllAsync(
-        CodeFixProvider provider, Func<Compilation, Task<ImmutableArray<Diagnostic>>> diagnose, MetadataReference[] references, string[] sources)
+        CodeFixProvider provider, Func<Compilation, Task<ImmutableArray<Diagnostic>>> diagnose, bool reportedByGenerator, MetadataReference[] references, string[] sources)
     {
-        var (projects, added) = await FixAllAsync(provider, diagnose, FixAllScope.Solution, from: null, references, [new TestProject(DefaultProjectName, sources)]);
+        var (projects, added) = await FixAllAsync(provider, diagnose, reportedByGenerator, FixAllScope.Solution, from: null, references, [new TestProject(DefaultProjectName, sources)]);
         return (projects[0], added);
     }
 
@@ -277,8 +279,12 @@ internal static class CodeFixTestHelper
     /// "Fix all" in a scope, started from the first diagnostic that has a fix in the file at <paramref name="from"/>,
     /// or in any file when that is <see langword="null"/>.
     /// </summary>
+    /// <param name="reportedByGenerator">
+    /// Whether a generator reports the diagnostics. "Fix all" is then handed none of them, as in an IDE, which finds the
+    /// diagnostics of a "Fix all" by asking its analyzers. So the fix must find them itself.
+    /// </param>
     private static async Task<(ImmutableArray<ImmutableArray<string>> Projects, ImmutableArray<(string Path, string Text)> Added)> FixAllAsync(
-        CodeFixProvider provider, Func<Compilation, Task<ImmutableArray<Diagnostic>>> diagnose, FixAllScope scope, (int Project, int File)? from,
+        CodeFixProvider provider, Func<Compilation, Task<ImmutableArray<Diagnostic>>> diagnose, bool reportedByGenerator, FixAllScope scope, (int Project, int File)? from,
         MetadataReference[] references, TestProject[] projects)
     {
         using var workspace = new AdhocWorkspace();
@@ -320,7 +326,7 @@ internal static class CodeFixTestHelper
         if (document is null || actions.Count is 0)
             throw new InvalidOperationException("No diagnostic has a fix where \"Fix all\" starts, so an IDE offers none there.");
 
-        var diagnosticProvider = new FixedDiagnostics(diagnostics);
+        var diagnosticProvider = new FixedDiagnostics(reportedByGenerator ? new Dictionary<ProjectId, ImmutableArray<Diagnostic>>() : diagnostics);
         var key = actions[0].EquivalenceKey;
 
         var context = scope is FixAllScope.Project
@@ -460,16 +466,21 @@ internal static class CodeFixTestHelper
                 compilationOptions: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary),
                 parseOptions: GeneratorTestHelper.ParseOptions,
                 projectReferences: project.References.Select(name => new ProjectReference(projectIds[name])),
-                metadataReferences: [.. GeneratorTestHelper.References, .. references]));
+                metadataReferences: [.. GeneratorTestHelper.References, .. references],
+                filePath: $"/{project.Name}/{project.Name}.csproj"));
 
             // A file path each: a generator's diagnostic names its file by path, which is how an IDE finds the document.
+            // A file a tool wrote goes in obj, as the files the SDK writes do (GeneratorTestHelper.AssemblyInfo).
             var documentIds = new List<DocumentId>();
             foreach (var source in project.Sources)
             {
                 var name = $"File{documentIds.Count}.cs";
                 var documentId = DocumentId.CreateNewId(projectId);
+                var isGenerated = AnalyzerSupport.IsMarkedGenerated(CSharpSyntaxTree.ParseText(source), CancellationToken.None);
 
-                solution = solution.AddDocument(documentId, name, source, filePath: $"/{project.Name}/{name}");
+                solution = isGenerated
+                    ? solution.AddDocument(DocumentInfo.Create(documentId, name, ["obj"], loader: TextLoader.From(TextAndVersion.Create(SourceText.From(source), VersionStamp.Create())), filePath: $"/{project.Name}/obj/{name}"))
+                    : solution.AddDocument(documentId, name, source, filePath: $"/{project.Name}/{name}");
                 documentIds.Add(documentId);
             }
 
@@ -488,21 +499,24 @@ internal static class CodeFixTestHelper
     {
         public override Task<IEnumerable<Diagnostic>> GetDocumentDiagnosticsAsync(Document document, CancellationToken cancellationToken)
         {
-            return Task.FromResult(Of(document.Project).Where(diagnostic => diagnostic.Location.IsInSource
-                                                                            && String.Equals(diagnostic.Location.GetLineSpan().Path, document.FilePath, StringComparison.Ordinal)));
+            return Task.FromResult(this.Of(document.Project).Where(diagnostic => diagnostic.Location.IsInSource
+                                                                              && String.Equals(diagnostic.Location.GetLineSpan().Path, document.FilePath, StringComparison.Ordinal)));
         }
 
         public override Task<IEnumerable<Diagnostic>> GetProjectDiagnosticsAsync(Project project, CancellationToken cancellationToken)
         {
-            return Task.FromResult(Of(project).Where(static diagnostic => !diagnostic.Location.IsInSource));
+            return Task.FromResult(this.Of(project).Where(static diagnostic => !diagnostic.Location.IsInSource));
         }
 
         public override Task<IEnumerable<Diagnostic>> GetAllDiagnosticsAsync(Project project, CancellationToken cancellationToken)
         {
-            return Task.FromResult(Of(project));
+            return Task.FromResult(this.Of(project));
         }
 
-        private IEnumerable<Diagnostic> Of(Project project) => diagnostics.TryGetValue(project.Id, out var found) ? found : [];
+        private IEnumerable<Diagnostic> Of(Project project)
+        {
+            return diagnostics.TryGetValue(project.Id, out var found) ? found : [];
+        }
     }
 }
 

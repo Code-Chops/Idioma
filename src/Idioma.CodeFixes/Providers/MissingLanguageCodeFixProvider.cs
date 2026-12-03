@@ -8,8 +8,9 @@ namespace CodeChops.Idioma.CodeFixes;
 
 /// <summary>
 /// Fixes a contract without a set for one of the languages (<c>LOC201</c>, or <c>LOC700</c> for a library's contract).
-/// It adds the set in a file of its own next to the diagnostic's file. A region of a language that has a set derives
-/// from that set instead.
+/// It adds the set in a file of its own next to the diagnostic's file, or in the project's folder when a tool wrote that
+/// file (<see cref="AnalyzerSupport.IsMarkedGenerated"/>). A region of a language that has a set derives from that set
+/// instead.
 /// </summary>
 /// <remarks>
 /// The new set has no texts, so the compiler names each missing one and a translation is never filled in with another
@@ -95,7 +96,7 @@ public sealed partial class MissingLanguageCodeFixProvider : CodeFixProvider
             // A set of the same name in another namespace, which "Fix all" adds too, may have taken the file's name.
             var placed = FindFileNames(set).Select(set.WithFileName).First(candidate => !IsTaken(project, candidate));
 
-            solution = solution.AddDocument(DocumentId.CreateNewId(project.Id), placed.FileName, text, set.Document.Folders, placed.FilePath);
+            solution = solution.AddDocument(DocumentId.CreateNewId(project.Id), placed.FileName, text, set.Folders, placed.FilePath);
         }
 
         return solution;
@@ -201,7 +202,7 @@ public sealed partial class MissingLanguageCodeFixProvider : CodeFixProvider
 
     private sealed class AddSetsFixAllProvider : FixAllProvider
     {
-        public static AddSetsFixAllProvider Instance { get; } = new();
+        public static FixAllProvider Instance { get; } = new GeneratorDiagnosticsFixAllProvider(new AddSetsFixAllProvider());
 
         public override IEnumerable<FixAllScope> GetSupportedFixAllScopes()
         {

@@ -23,7 +23,7 @@ public sealed class HiddenTextAnalyzer : DiagnosticAnalyzer
         id: HiddenTextDiagnosticId,
         title: "Text hidden instead of overridden",
         messageFormat: "'{0}.{1}' hides '{2}.{1}' instead of overriding it, so users of {3} won't see its wording. {4}.",
-        category: "Design",
+        category: SharedRules.Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "A set that derives from another implements the contract through the class it derives from. A member that hides a text of that class, as one marked 'new' does, is never shown, because the contract calls the member it hides. Override the text instead, which needs it to be virtual. Where it can't be, list the contract again next to the class the set derives from, which maps the contract to the set's own member.",
